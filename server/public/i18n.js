@@ -3,20 +3,6 @@
 // Papers (titles, values, units, printed ranges, flags) are never translated: they are shown the way they are printed.
 (function(){
 const NE={
-// Four Pillars (decided 5 Dec 2026)
-"Four Pillars":"चार स्तम्भ",
-"Your own reflection on the past four weeks":"बितेका चार हप्ताबारे तपाईंको आफ्नै चिन्तन",
-"Delete this reflection":"यो चिन्तन मेटाउनुहोस्",
-"Choose a number from 1 to 5.":"१ देखि ५ सम्मको एउटा अङ्क छान्नुहोस्।",
-"This question has no such option.":"यो प्रश्नमा त्यस्तो विकल्प छैन।",
-"Choose from the list shown.":"देखाइएको सूचीबाट छान्नुहोस्।",
-"That choice stands alone. Choose only it, or something else.":"त्यो विकल्प एक्लै छानिन्छ। त्यही मात्र, वा अरू केही छान्नुहोस्।",
-"Choose one.":"एउटा छान्नुहोस्।",
-"Choose up to three.":"बढीमा तीनवटा छान्नुहोस्।",
-"Unknown question.":"नचिनिएको प्रश्न।",
-"Answer at least one question, or skip this for now.":"कम्तीमा एउटा प्रश्नको उत्तर दिनुहोस्, वा अहिलेलाई छोड्नुहोस्।",
-"Up to 60 reflections can be kept. Delete an old one first.":"बढीमा ६० चिन्तन राख्न सकिन्छ। पहिले पुरानो एउटा मेटाउनुहोस्।",
-"No such reflection.":"यस्तो चिन्तन छैन।",
 // Sign-in
 "Can't reach Abhilekh right now. You are still signed in.":"अहिले अभिलेखमा पुग्न सकिएन। तपाईं अझै साइन इन हुनुहुन्छ।",
 "Try again":"पुनः प्रयास गर्नुहोस्",
@@ -545,7 +531,6 @@ function doAttr(e,a){
 function walk(root){
   if(root.nodeType===3){if(!/^(SCRIPT|STYLE)$/.test(root.parentNode&&root.parentNode.nodeName||''))doText(root);return}
   if(root.nodeType!==1||/^(SCRIPT|STYLE)$/.test(root.nodeName))return;
-  if(root.getAttribute&&root.getAttribute('translate')==='no')return; // already written in the chosen language (Four Pillars)
   AT.forEach(a=>doAttr(root,a));
   for(const c of root.childNodes)walk(c);
 }
@@ -553,8 +538,8 @@ let TITLE0=document.title;
 function setTitle(){const t=document.title;document.title=lang==='ne'?tr(TITLE0):TITLE0;void t}
 const mo=new MutationObserver(list=>{
   for(const m of list){
-    if(m.type==='childList'){const p=m.target;if(!(p&&p.closest&&p.closest('[translate="no"]')))m.addedNodes.forEach(walk)}
-    else if(m.type==='characterData'){const p=m.target.parentElement;if(!(p&&p.closest&&p.closest('[translate="no"]')))doText(m.target)}
+    if(m.type==='childList')m.addedNodes.forEach(walk);
+    else if(m.type==='characterData')doText(m.target);
     else if(m.type==='attributes')doAttr(m.target,m.attributeName);
   }
 });

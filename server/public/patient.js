@@ -142,13 +142,12 @@ function closePhoto(){const v=document.getElementById('viewer');if(v)v.remove()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePhoto()});
 function tab(name){
   closePhoto();
-  for(const t of ['home','papers','share','check','pillars'])$('tab-'+t).style.display=t===name?'':'none';
+  for(const t of ['home','papers','share','check'])$('tab-'+t).style.display=t===name?'':'none';
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
   scrollTo(0,0);
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 $('tileShow').onclick=()=>tab('share');
-$('tilePillars').onclick=()=>window.PILLARS&&window.PILLARS.open();
 const VIEWS={list:['vList','Menu'],pk:['vPk','Fingerprint or face'],pin:['vPin','Change PIN'],help:['vHelp','Help'],me:['vMe','My details'],dl:['vDl','Download my record'],del:['vDel','Delete my account']};
 function openMenu(v){$('ov').style.display='';for(const k in VIEWS)$(VIEWS[k][0]).style.display=k===v?'':'none';$('sheetTitle').textContent=VIEWS[v][1];$('acctBtn').setAttribute('aria-expanded',true);pkErr();$('pinMsg').textContent='';if(v==='pk'&&$('pkAdd').style.display!=='none')$('pkPin').focus()}
 function closeMenu(){$('ov').style.display='none';$('acctBtn').setAttribute('aria-expanded',false)}
@@ -523,7 +522,7 @@ function paperCard(p){
   return card;
 }
 function paint(){
-  paintPeople();if(window.PILLARS)window.PILLARS.refresh();
+  paintPeople();
   $('tilePhoto').disabled=!REC.photos;$('tilePhotoSub').textContent=REC.photos?'Kept exactly as taken':'Coming soon';
   const n=REC.docs.length+(REC.papers||[]).length;
   $('homeTitle').textContent=REC.label?'Papers of '+REC.label.replace(/^papers of\s+/i,''):'Hello';

@@ -9,7 +9,6 @@
 // view is kept per session, and changing it needs the PIN (or fingerprint/face), so a shared phone does not open someone else's papers.
 // Photos (M1): "Add a paper" keeps the photo exactly as taken (SHA-256, never changed or overwritten) in the originals store.
 // A photo is not read yet and cannot be shared: only papers the patient has confirmed reach a doctor.
-import { reflectionOf, MAX_REFLECTIONS } from './pillars.mjs';
 import http from 'node:http';
 import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync } from 'node:fs';
 import { randomBytes, createHash } from 'node:crypto';
@@ -131,7 +130,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       if (req.method === 'POST' && !String(req.headers['content-type'] || '').startsWith('application/json') && path !== '/api/papers') return send(res, 415, { error: 'Send JSON.' });
       if (req.method === 'GET' && path === '/healthz') return send(res, 200, { ok: true });
       if (req.method === 'GET' && path === '/') return file(res, 'patient.html');
-      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/bs-months.json' || path === '/pillars.js' || path === '/pillars.json')) return file(res, path.slice(1));
+      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/bs-months.json')) return file(res, path.slice(1));
       if (req.method === 'GET' && /^\/s\/[a-z0-9]+$/.test(path)) return file(res, 'doctor.html'); // the shell shows nothing; data comes from /api/s/:id
 
       if (await auth.route(req, res, path, { ip, send, readJson })) return;
@@ -149,7 +148,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       // owner's decision: no age is typed and none is computed). Never reconciled with an age a paper prints.
       const detailsOf = r => { const d = r.details || {}; return { dob: d.dob || null, calendar: d.calendar || null, sex: d.sex || null, updated: d.updated || null }; };
       const hasDetails = r => { const d = detailsOf(r); return !!(d.dob || d.sex); };
-      const summary = () => { const r = mine(); return { label: r.name, person: r.id, people: acct().people.map(p => ({ id: p.id, name: p.name, papers: p.docs.length + p.papers.length })), docs: r.docs.map(d => ({ id: d.id, title: d.title, facility: d.facility, date: d.date_as_written, origin: d.origin || 'sample', paper: d.paperId || null, results: d.results.map(({ img, ...r }) => r), medicines: d.medicines || [] })).reverse(), papers: r.papers.map(paperOut).reverse(), stated: { allergies: (r.stated && r.stated.allergies) || [] }, details: detailsOf(r), reflections: (r.reflections || []).slice().reverse(), photos: photos || testMode, testMode, minutes: ALLOWED_MINUTES, help: { whatsapp: helpWhatsapp } }; };
+      const summary = () => { const r = mine(); return { label: r.name, person: r.id, people: acct().people.map(p => ({ id: p.id, name: p.name, papers: p.docs.length + p.papers.length })), docs: r.docs.map(d => ({ id: d.id, title: d.title, facility: d.facility, date: d.date_as_written, origin: d.origin || 'sample', paper: d.paperId || null, results: d.results.map(({ img, ...r }) => r), medicines: d.medicines || [] })).reverse(), papers: r.papers.map(paperOut).reverse(), stated: { allergies: (r.stated && r.stated.allergies) || [] }, details: detailsOf(r), photos: photos || testMode, testMode, minutes: ALLOWED_MINUTES, help: { whatsapp: helpWhatsapp } }; };
       if (req.method === 'GET' && path === '/api/record') return send(res, 200, summary());
       if (req.method === 'POST' && path === '/api/record/sample') { // copy the invented SAMPLE papers into THIS account only; asking twice adds nothing
         const r = mine();
@@ -230,7 +229,6 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
           person: { name: r.name || null },
           details_told: hasDetails(r) ? { ...detailsOf(r), source: 'Told by the patient · not from a paper' } : null,
           allergies_told: ((r.stated && r.stated.allergies) || []).map(({ substance, reaction, added }) => ({ substance, reaction, added, source: 'Told by the patient · not from a paper' })),
-          reflections_told: (r.reflections || []).map(x => ({ ...x, source: 'Four Pillars reflection · told by the patient · not from a paper' })),
           papers: [...checked, ...unchecked] });
       }
 
@@ -271,28 +269,6 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         r.stated.allergies = list.filter(a => a.id !== mp[1]);
         save();
         return send(res, 200, summary());
-      }
-
-      // --- Four Pillars reflection (decided 5 Dec 2026): the patient's own answers, kept in her record only. Reflection,
-      // never advice: nothing is scored, compared or interpreted here (rules in pillars.mjs). Saving needs no PIN, like
-      // adding an allergy; deleting needs the PIN. Not offered in shares: a doctor does not see it.
-      if (req.method === 'POST' && path === '/api/reflections') {
-        const out = reflectionOf(await readJson(req));
-        if (out.error) return send(res, 400, { error: out.error });
-        const r = mine(); r.reflections = r.reflections || [];
-        if (r.reflections.length >= MAX_REFLECTIONS) return send(res, 400, { error: 'Up to 60 reflections can be kept. Delete an old one first.' });
-        r.reflections.push({ id: 'f' + randomBytes(6).toString('hex'), at: new Date(now()).toISOString(), ...out.ok });
-        save(); return send(res, 201, summary());
-      }
-      mp = path.match(/^\/api\/reflections\/(f[0-9a-f]+)\/delete$/);
-      if (req.method === 'POST' && mp) {
-        const b = await readJson(req);
-        const ok = auth.confirm(cur.account, b);
-        if (!ok.ok) return send(res, ok.status, ok);
-        const r = mine(), list = r.reflections || [];
-        if (!list.some(x => x.id === mp[1])) return send(res, 404, { error: 'No such reflection.' });
-        r.reflections = list.filter(x => x.id !== mp[1]);
-        save(); return send(res, 200, summary());
       }
 
       // --- Deleting (decided 26 Nov 2026). The patient deletes a paper or her whole account, confirmed with her PIN or
