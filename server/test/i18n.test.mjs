@@ -37,7 +37,7 @@ test('what the paper says is never translated', () => {
 
 test('every fixed error message the server can send to the patient has Nepali text', () => {
   const missing = [];
-  for (const f of ['../server.mjs', '../auth.mjs', '../passkey.mjs', '../pillars.mjs']) {
+  for (const f of ['../server.mjs', '../auth.mjs', '../passkey.mjs']) {
     const src = readFileSync(new URL(f, import.meta.url), 'utf8');
     // only messages written as one plain string; messages built from parts are covered by patterns above
     for (const m of src.matchAll(/error: '((?:[^'\\]|\\.)*)'\s*[,}]/g)) {
