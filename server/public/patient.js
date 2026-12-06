@@ -34,11 +34,12 @@ function render(){
 async function load(){try{SH=(await api('/api/shares')).shares;if(REC.docs){REC=await api('/api/record');paintForm()}render();if(REC.docs)paint()}catch(e){if(e.status===401)return showAuth();throw e}}
 window.addEventListener('langchange',()=>{if(SH&&document.getElementById('shares'))render()});
 let PHONE='',TICKET='';
-const show=(...ids)=>['stepWelcome','stepPhone','stepCode','stepPin'].forEach(i=>$(i).style.display=ids.includes(i)?'':'none');
+const show=(...ids)=>{['stepWelcome','stepPhone','stepCode','stepPin'].forEach(i=>$(i).style.display=ids.includes(i)?'':'none');const t=document.querySelector('.tryfirst');if(t)t.style.display=ids.includes('stepPhone')||ids.includes('stepWelcome')?'':'none'};
 function showDown(){$('app').style.display='none';$('auth').style.display='none';$('down').style.display=''}
 $('downRetry').onclick=()=>enter();
 let OTHER=false;
 async function showAuth(){
+  leaveGuest();
   $('down').style.display='none';$('app').style.display='none';$('auth').style.display='';show('stepPhone');head(true);
   if(OTHER)return;
   try{const h=await api('/api/auth/hello');
@@ -121,12 +122,33 @@ $('pkOff').onclick=async()=>{pkErr();try{const me=await post('/api/auth/passkey/
 let started=false;
 async function enter(){
   let me;try{me=await api('/api/me')}catch(e){return e.status===401?showAuth():showDown()}
-  $('down').style.display='none';closeMenu();tab('home');
+  leaveGuest();$('down').style.display='none';closeMenu();tab('home');
   $('auth').style.display='none';$('app').style.display='';$('who-am-i').textContent='Signed in: '+(me.label||me.phone);pkShow(me);
   $('paused').style.display=me.sharesPausedUntil?'':'none';
   if(me.sharesPausedUntil)$('paused').textContent='Your PIN was reset with a new code, so new shares are paused until '+fmt(me.sharesPausedUntil)+'. You can still stop shares.';
   if(!started){started=true;await setup()}else await load();
 }
+// ---- Try it first (6 Dec 2026): a read-only SAMPLE record, no account. Invented papers only; nothing is saved. ----
+// Anything that would add, save or share (marked data-acct) asks to sign in instead.
+let GUEST=false;
+async function startGuest(){
+  authErr();
+  try{REC=await api('/api/sample')}catch(e){return authErr(e)}
+  GUEST=true;SH=[];
+  $('auth').style.display='none';$('down').style.display='none';$('app').style.display='';
+  $('guestBar').style.display='';$('guestNeed').style.display='none';$('paused').style.display='none';
+  closeMenu();tab('home');paint();
+}
+function leaveGuest(){if(!GUEST)return;GUEST=false;REC={docs:[]};$('guestBar').style.display='none';$('guestNeed').style.display='none'}
+$('tryFirst').onclick=startGuest;
+$('guestOut').onclick=()=>{OTHER=false;showAuth()};
+$('guestNeedIn').onclick=$('guestOut').onclick;
+$('guestNeedStay').onclick=()=>{$('guestNeed').style.display='none'};
+document.addEventListener('click',e=>{
+  if(!GUEST||!e.target.closest('[data-acct]'))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  $('guestNeed').style.display='';$('guestNeed').scrollIntoView({block:'center',behavior:'smooth'});
+},true);
 // Enlarged photo inside the app (26 Nov 2026): the tab bar stays at the bottom; nothing opens outside Abhilekh.
 function viewPhoto(id){
   closePhoto();
@@ -289,7 +311,7 @@ function deleteBox(url,label){
       e.target.disabled=true;err.textContent='';
       try{REC=await post(url,{pin:pin.value});paint();paintForm();await load()}catch(x){err.textContent=x.message;e.target.disabled=false}}},label),
       el('button',{class:'sec',type:'button',style:'margin-top:6px',onclick:()=>{box.style.display='none';open.style.display=''}},'Cancel')),err);
-  const open=el('button',{class:'orig',type:'button',style:'color:#a01212',onclick:()=>{box.style.display='';open.style.display='none';pin.focus()}},label);
+  const open=el('button',{class:'orig',type:'button','data-acct':'',style:'color:#a01212',onclick:()=>{box.style.display='';open.style.display='none';pin.focus()}},label);
   return [open,box];
 }
 $('pkNudgeBtn').onclick=()=>openMenu('pk');
@@ -521,26 +543,73 @@ function paperCard(p){
   card.append(el('div',{},...deleteBox('/api/papers/'+p.id+'/delete','Delete this paper')));
   return card;
 }
+// ---- Kind of paper (6 Dec 2026): one tap to see only lab results, medicines, X-rays and scans, or other papers. ----
+// The kind comes from the paper itself (what the readers saw, as checked by the patient), never from a guess about health.
+// A paper can be in two kinds (a lab report with medicines on it). Papers not checked yet show under All only.
+const KINDS=[['all','All'],['lab','Lab results'],['med','Medicines'],['img','X-ray and scans'],['other','Other']];
+let KIND='all';
+function kindsOf(d){
+  const k=[],t=d.kind||(d.title==='Prescription'?'prescription':d.title==='Lab report'?'lab_report':'');
+  if(t==='lab_report'||(d.results&&d.results.length))k.push('lab');
+  if(t==='prescription'||(d.medicines&&d.medicines.length))k.push('med');
+  if(t==='imaging_report')k.push('img');
+  if(!k.length)k.push('other');
+  return k;
+}
+function paintKinds(){
+  const box=$('kinds');box.replaceChildren();
+  const count={all:REC.docs.length+(REC.papers||[]).filter(p=>p.status!=='confirmed').length};
+  for(const d of REC.docs)for(const k of kindsOf(d))count[k]=(count[k]||0)+1;
+  if(!REC.docs.length){box.style.display='none';KIND='all';return}
+  box.style.display='';if(KIND!=='all'&&!count[KIND])KIND='all';
+  for(const[k,label]of KINDS){
+    if(k!=='all'&&!count[k])continue; // a kind with no papers is not shown
+    box.append(el('button',{type:'button',class:KIND===k?'on':'','aria-pressed':String(KIND===k),onclick:()=>{KIND=k;paint()}},el('span',{},label),' '+count[k]));
+  }
+}
+// ---- Allergies and medicines, pinned at the top of My papers (6 Dec 2026). For showing a doctor: exactly as written,
+// each with where it comes from. Abhilekh does not decide which medicines are current: it lists what each paper says.
+function paintPin(){
+  const c=$('pinCard');c.replaceChildren();
+  c.append(el('b',{},'Allergies and medicines'),el('p',{class:'mute',style:'margin:4px 0 8px'},'As written on your papers and as told by you. Abhilekh does not check them and gives no advice.'));
+  c.append(el('div',{class:'pinhead'},'Allergies'));
+  const told=STATED();
+  for(const a of told)c.append(el('div',{class:'res'},el('div',{class:'t'},a.substance),a.reaction?el('div',{},a.reaction):'',el('div',{class:'mute'},'Told by you · not from a paper')));
+  c.append(el('div',{class:'mute'},told.length?'Abhilekh does not read allergies from papers yet. Look at the photos too.':'None told by you. Abhilekh does not read allergies from papers yet, so look at the photos too.'));
+  c.append(el('button',{class:'orig',type:'button','data-acct':'',onclick:()=>{$('toldCard').scrollIntoView({block:'start',behavior:'smooth'});setTimeout(()=>$('toldWhat').focus(),400)}},'Add an allergy you know'));
+  c.append(el('div',{class:'pinhead'},'Medicines written on your papers'));
+  const withMeds=REC.docs.filter(d=>(d.medicines||[]).length);
+  if(!withMeds.length)c.append(el('div',{class:'mute'},'No medicines on your checked papers yet.'));
+  for(const d of withMeds){
+    const g=el('div',{class:'pingroup'},el('div',{class:'mute'},[d.title,d.facility,d.date].filter(Boolean).join(' · ')));
+    for(const m of d.medicines){const row=el('div',{class:'res'});medRows(row,m.as_written,m.register,m.dose,m.duration);g.append(row)}
+    if(d.paper)g.append(el('button',{class:'orig',type:'button',onclick:()=>viewPhoto(d.paper)},'See the photo'));
+    c.append(g);
+  }
+}
 function paint(){
   paintPeople();
-  $('tilePhoto').disabled=!REC.photos;$('tilePhotoSub').textContent=REC.photos?'Kept exactly as taken':'Coming soon';
+  $('tilePhoto').disabled=!REC.photos&&!GUEST;$('tilePhotoSub').textContent=REC.photos||GUEST?'Kept exactly as taken':'Coming soon';
+  $('toldAddBox').style.display=GUEST?'none':'';if(GUEST)$('pkNudge').style.display='none';
   const n=REC.docs.length+(REC.papers||[]).length;
   $('homeTitle').textContent=REC.label?'Papers of '+REC.label.replace(/^papers of\s+/i,''):'Hello';
   $('labelBtn').textContent=REC.label?'Change name':'Add a name for this record';
   $('firstUse').style.display=n?'none':'';
-  $('tileShow').disabled=!REC.docs.length;$('tileShowSub').textContent=REC.docs.length?'Choose papers, set the time':'Add a checked paper first';
+  $('tileShow').disabled=!REC.docs.length&&!GUEST;$('tileShowSub').textContent=REC.docs.length?'Choose papers, set the time':'Add a checked paper first';
   const hc=$('homeCards');hc.replaceChildren();
   if(n){
     const live=SH.filter(s=>s.state==='live').length;
     const ready=(REC.papers||[]).filter(p=>p.status==='ready').length;
     hc.append(el('button',{class:'card',style:'width:100%;text-align:left;font-weight:400;color:var(--ink)',onclick:()=>tab('papers')},el('b',{},n+' paper'+(n>1?'s':'')),el('div',{class:'mute'},ready?ready+' ready to check':'Tap to see them')));
-    hc.append(el('button',{class:'card',style:'width:100%;text-align:left;font-weight:400;color:var(--ink)',onclick:()=>tab('share')},el('b',{},live?live+' active share'+(live>1?'s':''):'Nothing is being shared'),el('div',{class:'mute'},live?'Tap to see who looked':'Only you can see your papers')));
+    hc.append(el('button',{class:'card',style:'width:100%;text-align:left;font-weight:400;color:var(--ink)',...(GUEST?{'data-acct':''}:{}),onclick:()=>tab('share')},el('b',{},live?live+' active share'+(live>1?'s':''):'Nothing is being shared'),el('div',{class:'mute'},live?'Tap to see who looked':'Only you can see your papers')));
   }
-  paintTold();
+  paintTold();paintPin();
   const pl=$('papers');pl.replaceChildren();
   if(!n)pl.append(el('div',{class:'card mute'},'No papers yet. Photograph a paper from Home.'));
-  for(const p of REC.papers||[])if(p.status!=='confirmed')pl.append(paperCard(p));
+  paintKinds();
+  if(KIND==='all')for(const p of REC.papers||[])if(p.status!=='confirmed')pl.append(paperCard(p));
   for(const d of REC.docs){
+    if(KIND!=='all'&&!kindsOf(d).includes(KIND))continue;
     const card=el('div',{class:'card'});
     const body=el('div',{style:'display:none'},resultRows(d));
     card.append(el('div',{},d.origin==='sample'?el('span',{class:'chip'},'SAMPLE'):el('span',{class:'chip'},'Checked by you')),el('div',{class:'t',style:'margin-top:6px'},d.title),el('div',{class:'mute'},d.facility+' · '+d.date),
@@ -580,8 +649,15 @@ const GERR={expired:'That sign-in took too long or came from another browser. Tr
       $('pinIntro').textContent=r.isNew?'Welcome. Choose a 6-digit PIN. Google signs you in on any device; the PIN protects sharing.':'Set a new PIN. Other devices are signed out, and new shares wait 24 hours. You can still stop shares at once.';
       show('stepPin');$('pin1').focus()}catch(e){showAuth();authErr(e)}
     return}
+  if(window.i18n&&!i18n.chosen())return langFirst(); // first visit on this phone: language first, then sign-in
   enter();
 })();
+// ---- First screen (6 Dec 2026): choose the language before anything else. One tap; Nepali is picked by default. ----
+function langFirst(){
+  for(const i of ['auth','app','down'])$(i).style.display='none';
+  $('langPick').style.display='';
+  document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{i18n.set(b.dataset.pick);$('langPick').style.display='none';enter()});
+}
 
 // ---- PIN keypad: big number buttons, dots that fill, and the next step happens by itself at six digits ----
 // The original <input> stays (hidden) so the rest of the page reads and writes its value as before.

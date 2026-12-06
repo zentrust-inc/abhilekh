@@ -163,6 +163,30 @@ A share includes them only if the patient ticks "Allergies you told Abhilekh" (t
 the doctor then sees them in their own box, "Told by the patient · not from a paper". A share may hold only these.
 API: `POST /api/stated/allergies` `{ substance, reaction? }`, `POST /api/stated/allergies/:id/delete` `{ pin }`.
 
+## Language first, Try it first, kinds of paper, allergies and medicines (6 Dec 2026)
+
+From the review of svastheya.in (build plan, "Added 6 Dec 2026").
+
+- **Language first.** On a phone that has never chosen, the first screen is the language: big chips in their own script,
+  नेपाली picked by default, English, and नेपाल भाषा and मैथिली shown as Planned (not tappable). One tap sets it and goes on
+  to sign-in. The app is in Nepali until English is chosen (it no longer follows the phone's language). The choice is kept on
+  the phone only (`abhLang`) and changes from the switch on every screen.
+- **Try it first.** "Try it first, without an account" on the sign-in screen opens a read-only SAMPLE record of Parbati
+  Udaharan, a fictional patient: the SAMPLE urine report, a SAMPLE prescription and a SAMPLE told allergy
+  (`data/sample-guest.json`, every name marked fictional). `GET /api/sample` is the one patient-side endpoint that needs no
+  sign-in, on purpose: it returns only that invented data, sets no cookie and saves nothing. A yellow bar says it is SAMPLE
+  and nothing is saved. Anything that would add, save or share (photo, Show a doctor, Sharing, menu, names, family, delete,
+  adding an allergy) asks to sign in instead. Every other `/api/` path still answers 401 without a session.
+- **Kind of paper.** Chips above the list on My papers: All · Lab results · Medicines · X-ray and scans · Other, each with
+  its count; a kind with no papers is not shown. The kind is what the readers saw on the paper, as checked by the patient
+  (now kept as `kind` on each checked paper); older papers fall back on their title and on whether they have results or
+  medicines. A paper can be in two kinds. Papers not checked yet show under All only. The readers do not yet tell an X-ray or
+  scan report apart (they say lab report, prescription or other), so those land in Other for now.
+- **Allergies and medicines**, pinned at the top of My papers: allergies told by the patient (marked "Told by you · not from
+  a paper") and every medicine written on her checked papers, grouped by paper with the paper's title, place and date as
+  printed, and a tap to the photo. It says plainly that Abhilekh does not read allergies from papers yet. It does not say
+  which medicines are current: deciding that would be interpretation, so it lists what each paper says.
+
 ## What it does not do yet
 
 - **Photos are kept, not read.** Reading them with the two readers is M2; confirming them in the app is M3.

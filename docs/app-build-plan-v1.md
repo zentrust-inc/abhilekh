@@ -115,6 +115,8 @@ Dr. Shrestha approved these after reviewing Svastheya, an Indian family health-r
 
 Not borrowed: email-and-password sign-in, doctors writing into the record, health tips, dark design.
 
+Built 6 Dec 2026 (one pull request, all four). Two wordings changed while building: the card is "Allergies and medicines", with "Medicines written on your papers" instead of "current medicines" (deciding which are current would be interpretation), and it says Abhilekh does not read allergies from papers yet instead of "none found on your papers" (it does not look). X-ray and scan papers land in Other until the readers can tell an imaging report apart.
+
 ## Decisions needed before or during the build
 
 1. **Read-aloud voice** (M4). Option A: record the approved narrator voice once for digits, units and common test names, and play the clips; nothing leaves our server. Option B: call ElevenLabs live for each paper; more natural, but every value read aloud is sent to ElevenLabs and costs per character. Recommendation: A, with B only for words not yet recorded.

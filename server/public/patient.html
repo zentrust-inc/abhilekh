@@ -2,6 +2,17 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Abhilekh: your medical papers</title><link rel="stylesheet" href="/style.css"></head><body><div class="wrap">
 <div id="down" style="display:none"><p>Can't reach Abhilekh right now. You are still signed in.</p><button id="downRetry" type="button">Try again</button></div>
+<div id="langPick" style="display:none">
+<p class="brand">अभिलेख · Abhilekh</p>
+<h1 class="pickhead">भाषा छान्नुहोस्<br><span>Choose your language</span></h1>
+<div class="langpick" role="group" aria-label="भाषा · Language">
+  <button type="button" class="big on" data-pick="ne" lang="ne">नेपाली</button>
+  <button type="button" class="big" data-pick="en" lang="en">English</button>
+  <button type="button" class="big" disabled lang="new">नेपाल भाषा <small>योजना · Planned</small></button>
+  <button type="button" class="big" disabled lang="mai">मैथिली <small>योजना · Planned</small></button>
+</div>
+<p class="mute pickfoot">पछि मेनुबाट बदल्न सकिन्छ · You can change it later in the menu</p>
+</div>
 <div id="auth" style="display:none">
 <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" class="on">English</button><button type="button" data-lang="ne">नेपाली</button></div>
 <h1 id="authHead">Sign in to Abhilekh</h1>
@@ -46,21 +57,29 @@
   <button class="go" id="pinBtn">Save PIN</button>
 </div>
 <div class="mute" id="authErr" style="color:#a01212"></div>
+<div class="card tryfirst"><b>Not sure yet?</b>
+  <p class="mute" style="margin:4px 0 8px">Look around with invented SAMPLE papers first. No number, no PIN, nothing is saved.</p>
+  <button class="sec" id="tryFirst" type="button" style="width:100%">Try it first, without an account</button></div>
 </div>
 <div id="app" style="display:none">
+<div class="banner guestbar" id="guestBar" style="display:none"><b>SAMPLE · नमूना</b> Invented papers of a fictional patient, to show how Abhilekh works. Nothing you do here is saved.
+  <button class="go" id="guestOut" type="button">Sign in or create an account</button></div>
+<div class="card guestneed" id="guestNeed" style="display:none" role="alertdialog" aria-label="Sign in first"><b>Sign in to do this</b>
+  <p class="mute" style="margin:4px 0 8px">This is a SAMPLE record, so nothing can be added, saved or shared. With your own account, your papers are yours alone.</p>
+  <div class="row"><button class="go" id="guestNeedIn" type="button" style="margin-top:0">Sign in or create an account</button><button class="sec" id="guestNeedStay" type="button">Keep looking</button></div></div>
 <div class="banner" id="paused" style="display:none"></div>
 <section id="tab-home" class="tab">
   <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" class="on">English</button><button type="button" data-lang="ne">नेपाली</button></div>
-  <div class="top"><div><h1 id="homeTitle">Hello</h1><button class="orig" id="labelBtn" type="button">Add a name for this record</button> · <button class="orig" id="personBtn" type="button">Family</button></div>
-    <button class="acct" id="acctBtn" type="button" aria-label="Account" aria-expanded="false">&#9776;</button></div>
+  <div class="top"><div><h1 id="homeTitle">Hello</h1><button class="orig" id="labelBtn" type="button" data-acct>Add a name for this record</button> · <button class="orig" id="personBtn" type="button" data-acct>Family</button></div>
+    <button class="acct" id="acctBtn" type="button" data-acct aria-label="Account" aria-expanded="false">&#9776;</button></div>
   <div id="labelBox" style="display:none" class="card"><label class="mute" for="labelIn" style="display:block">A name for this record (only you and the doctors you share with see it)</label>
     <input type="text" id="labelIn" maxlength="40" placeholder="e.g. Papers of Aama"><div class="row"><button class="go" id="labelSave" type="button" style="margin-top:0">Save</button><button class="sec" id="labelCancel" type="button">Cancel</button></div></div>
   <div class="card" id="pkNudge" style="display:none"><b>Next time, one touch</b>
     <p class="mute" style="margin:4px 0 8px">Sign in and share with your fingerprint or face instead of typing a PIN. Your device does the check; Abhilekh never sees it.</p>
     <button class="go" id="pkNudgeBtn" type="button" style="margin-top:0">Turn on fingerprint or face</button></div>
   <div class="tiles">
-    <button class="tile" id="tilePhoto" type="button"><div class="big">&#128247;</div><b>Photograph a paper</b><span class="mute" id="tilePhotoSub">Kept exactly as taken</span></button>
-    <button class="tile" id="tileShow" type="button"><div class="big">&#128241;</div><b>Show a doctor</b><span class="mute" id="tileShowSub"></span></button>
+    <button class="tile" id="tilePhoto" type="button" data-acct><div class="big">&#128247;</div><b>Photograph a paper</b><span class="mute" id="tilePhotoSub">Kept exactly as taken</span></button>
+    <button class="tile" id="tileShow" type="button" data-acct><div class="big">&#128241;</div><b>Show a doctor</b><span class="mute" id="tileShowSub"></span></button>
   </div>
   <div class="card" id="addPaper" style="display:none">
     <b>Add a paper</b>
@@ -99,18 +118,22 @@
 <section id="tab-papers" class="tab" style="display:none">
   <h1>My papers</h1>
   <p class="sub">Each paper is shown the way it is printed. Dates keep the calendar printed on the paper; nothing is converted.</p>
+  <div class="card pin" id="pinCard"></div>
+  <div class="kinds" id="kinds" role="group" aria-label="Kind of paper"></div>
+  <div id="papers"></div>
   <div class="card told" id="toldCard">
     <b>Allergies you told Abhilekh</b> <button class="qhelp" type="button" data-help="allergy" aria-label="Help">?</button>
     <p class="mute" style="margin:4px 0 8px">For an allergy no paper mentions. A doctor sees it marked “Told by the patient · not from a paper”. Abhilekh keeps it as you type it and does not check it.</p>
     <div id="toldList"></div>
+    <div id="toldAddBox">
     <label class="mute" for="toldWhat" style="display:block;margin-top:8px">Allergic to (as you would say it)</label>
     <input type="text" id="toldWhat" maxlength="80" placeholder="e.g. Penicillin">
     <label class="mute" for="toldReaction" style="display:block;margin-top:8px">What happened (optional)</label>
     <input type="text" id="toldReaction" maxlength="160" placeholder="e.g. Rash and swelling">
     <button class="go" id="toldAdd" type="button">Add</button>
     <div class="mute" id="toldErr" style="margin-top:6px;color:#a01212"></div>
+    </div>
   </div>
-  <div id="papers"></div>
 </section>
 <section id="tab-share" class="tab" style="display:none">
 <h1>Share with a doctor <button class="qhelp" type="button" data-help="share" aria-label="Help">?</button></h1>
@@ -220,7 +243,7 @@
     </div>
   </div>
 </div>
-  <nav class="nav" id="nav"><button type="button" data-tab="home" class="on">Home</button><button type="button" data-tab="papers">My papers</button><button type="button" data-tab="share">Sharing</button></nav>
+  <nav class="nav" id="nav"><button type="button" data-tab="home" class="on">Home</button><button type="button" data-tab="papers">My papers</button><button type="button" data-tab="share" data-acct>Sharing</button></nav>
 </div>
 </div>
 <script src="/qrcode.js"></script><script src="/help.js"></script><script src="/i18n.js"></script><script src="/medline.js"></script><script src="/patient.js"></script></body></html>

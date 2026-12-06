@@ -2,7 +2,14 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
-## 6 Dec 2026
+## 6 Dec 2026 (afternoon): the four Svastheya ideas built
+
+- Built in one pull request: language first screen (नेपाली by default; the app no longer follows the phone's language), "Try it first" read-only SAMPLE record of Parbati (`GET /api/sample`, the only patient endpoint without sign-in, invented data only, nothing saved), kind-of-paper chips on My papers, and the pinned "Allergies and medicines" card.
+- Wording changed while building: "Medicines written on your papers" (not "current medicines"), and the card says Abhilekh does not read allergies from papers yet (not "none found").
+- Checked: 141 server tests pass (6 new); every screen looked at in Chrome at phone size, in Nepali and English, as a guest and signed in; no page errors.
+- Not checked: not on a real phone; not deployed; Nepali wording not yet reviewed by a native speaker; X-ray and scan papers fall under Other until the readers tell imaging reports apart.
+
+## 6 Dec 2026 (morning)
 
 - Reviewed svastheya.in (an Indian family health-record app) and its live web app.
 - Adopted into the app build plan: "Try it first" guest preview with Parbati's SAMPLE record (M1); language chips on the first screen, नेपाली by default (M1); paper-type chips above the timeline (M3); pinned allergies and current medicines card, as printed, empty = "none found on your papers" (M4). Labs sending reports to the patient went to the backlog.
