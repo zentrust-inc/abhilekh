@@ -1,0 +1,11 @@
+# Abhilekh status log (repo copy)
+
+Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
+
+## 6 Dec 2026
+
+- Reviewed svastheya.in (an Indian family health-record app) and its live web app.
+- Adopted into the app build plan: "Try it first" guest preview with Parbati's SAMPLE record (M1); language chips on the first screen, नेपाली by default (M1); paper-type chips above the timeline (M3); pinned allergies and current medicines card, as printed, empty = "none found on your papers" (M4). Labs sending reports to the patient went to the backlog.
+- Website PRD v3.0, section 4.8: the privacy page states where the record is kept, encryption, who can see it, no AI training or sale, breach notice, and delete-without-signing-in at /privacy/#delete. Open: deletion days (with backups) and the staff-access rule.
+- New rule: every doc created is also pushed to this repo (docs/). Updated copies saved to Drive.
+- Not done: this entry could not be added to the Drive status log (the Drive connection cannot edit that file). Checked: the docs/ exports match the Claude docs byte for byte. Not checked: nothing was built or tested in the app.
