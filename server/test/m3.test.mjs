@@ -76,6 +76,7 @@ test('checked: the paper becomes a record entry with crops, can be shared, and t
   assert.equal(r.json.papers[0].status, 'confirmed');
   const d = r.json.docs[0];
   assert.equal(d.title, 'Lab report');
+  assert.equal(d.kind, 'lab_report'); // kept for the kind-of-paper chips (6 Dec 2026)
   assert.equal(d.date, '2083-08-09');
   assert.equal(d.origin, 'photo');
   assert.deepEqual(d.results.map(x => [x.test, x.value]), [['TSH', '6.8'], ['Hemoglobin', 'Unresolved. Original document available.']]);

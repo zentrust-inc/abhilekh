@@ -65,6 +65,13 @@ const TYPES = { '.json': 'application/json; charset=utf-8', '.html': 'text/html;
 
 export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-record.json'), testMode = false, seedSample = false, photos = false, originals = null, readers = null, readingLimits = {}, registerIndex = null, now = () => Date.now(), sms = memorySender(), mail = memoryMail(), google = null, rp = null, secureCookies = true, authLimits, onSave = null, helpWhatsapp = null } = {}) {
   const record = JSON.parse(readFileSync(recordPath, 'utf8'));
+  // 'Try it first' (6 Dec 2026): a read-only SAMPLE record anyone can look at before signing up. Invented data only.
+  const guestPath = join(HERE, 'data', 'sample-guest.json');
+  const guestExtra = existsSync(guestPath) ? JSON.parse(readFileSync(guestPath, 'utf8')) : { label: 'SAMPLE', docs: [], allergies: [] };
+  const docOut = d => ({ id: d.id, title: d.title, facility: d.facility, date: d.date_as_written, origin: d.origin || 'sample', kind: d.kind || null, paper: d.paperId || null, results: d.results.map(({ img, ...r }) => r), medicines: d.medicines || [] });
+  const guestRecord = () => ({ guest: true, label: guestExtra.label, person: null, people: [],
+    docs: [...record.docs.filter(d => d.patient === 'Parbati Udaharan'), ...guestExtra.docs].map(d => docOut({ ...d, origin: 'sample' })).reverse(),
+    papers: [], stated: { allergies: guestExtra.allergies || [] }, details: { dob: null, calendar: null, sex: null, updated: null }, photos: false, testMode: false, minutes: [], help: { whatsapp: null } });
   let store = { shares: [] };
   if (storePath) {
     mkdirSync(dirname(storePath), { recursive: true });
@@ -133,6 +140,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/bs-months.json')) return file(res, path.slice(1));
       if (req.method === 'GET' && /^\/s\/[a-z0-9]+$/.test(path)) return file(res, 'doctor.html'); // the shell shows nothing; data comes from /api/s/:id
 
+      if (req.method === 'GET' && path === '/api/sample') return send(res, 200, guestRecord()); // public on purpose: invented SAMPLE data only, nothing saved
       if (await auth.route(req, res, path, { ip, send, readJson })) return;
 
       // --- patient side: signed in only. Each account sees only its own people and papers. ---
@@ -148,7 +156,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       // owner's decision: no age is typed and none is computed). Never reconciled with an age a paper prints.
       const detailsOf = r => { const d = r.details || {}; return { dob: d.dob || null, calendar: d.calendar || null, sex: d.sex || null, updated: d.updated || null }; };
       const hasDetails = r => { const d = detailsOf(r); return !!(d.dob || d.sex); };
-      const summary = () => { const r = mine(); return { label: r.name, person: r.id, people: acct().people.map(p => ({ id: p.id, name: p.name, papers: p.docs.length + p.papers.length })), docs: r.docs.map(d => ({ id: d.id, title: d.title, facility: d.facility, date: d.date_as_written, origin: d.origin || 'sample', paper: d.paperId || null, results: d.results.map(({ img, ...r }) => r), medicines: d.medicines || [] })).reverse(), papers: r.papers.map(paperOut).reverse(), stated: { allergies: (r.stated && r.stated.allergies) || [] }, details: detailsOf(r), photos: photos || testMode, testMode, minutes: ALLOWED_MINUTES, help: { whatsapp: helpWhatsapp } }; };
+      const summary = () => { const r = mine(); return { label: r.name, person: r.id, people: acct().people.map(p => ({ id: p.id, name: p.name, papers: p.docs.length + p.papers.length })), docs: r.docs.map(docOut).reverse(), papers: r.papers.map(paperOut).reverse(), stated: { allergies: (r.stated && r.stated.allergies) || [] }, details: detailsOf(r), photos: photos || testMode, testMode, minutes: ALLOWED_MINUTES, help: { whatsapp: helpWhatsapp } }; };
       if (req.method === 'GET' && path === '/api/record') return send(res, 200, summary());
       if (req.method === 'POST' && path === '/api/record/sample') { // copy the invented SAMPLE papers into THIS account only; asking twice adds nothing
         const r = mine();
@@ -379,7 +387,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         } catch (e) { return send(res, e.status || 400, { error: e.status ? e.message : 'Bad request.' }); }
         let crops = results.map(() => null);
         try { crops = cropsOf(await keep.get(p.ref), p.mime, results.map(x => x.box)); } catch (e) { console.error('Crops not made: ' + e.message); }
-        const doc = { id: 'd' + p.id.slice(1), paperId: p.id, origin: 'photo', title: KIND_TITLE[rd.kind] || 'Paper', facility: str(b.facility) || '', clinician: str(b.clinician) || '', patient: '', date_as_written: date,
+        const doc = { id: 'd' + p.id.slice(1), paperId: p.id, origin: 'photo', kind: rd.kind || 'other', title: KIND_TITLE[rd.kind] || 'Paper', facility: str(b.facility) || '', clinician: str(b.clinician) || '', patient: '', date_as_written: date,
           results: results.map(({ box, ...x }, i) => ({ ...x, ...(crops[i] ? { img: crops[i] } : {}) })), medicines, confirmedAt: new Date(now()).toISOString() };
         r.docs = r.docs.filter(d => d.paperId !== p.id); r.docs.push(doc);
         p.status = 'confirmed'; save();

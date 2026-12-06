@@ -431,6 +431,28 @@ const NE={
 "Health record":"स्वास्थ्य अभिलेख",
 "This copy shows what each paper says. It gives no advice. The photo of each paper is the record.":"यो प्रतिलिपिले हरेक कागजमा के लेखिएको छ त्यही देखाउँछ। यसले कुनै सल्लाह दिँदैन। हरेक कागजको फोटो नै अभिलेख हो।",
 "Allergies":"एलर्जी",
+// Try it first, kinds of paper, allergies and medicines (6 Dec 2026)
+"Not sure yet?":"अझै पक्का हुनुहुन्न?",
+"Look around with invented SAMPLE papers first. No number, no PIN, nothing is saved.":"पहिले बनावटी नमूना (SAMPLE) कागजहरू हेरेर बुझ्नुहोस्। नम्बर चाहिँदैन, पिन चाहिँदैन, केही पनि सेभ हुँदैन।",
+"Try it first, without an account":"खाता नबनाई पहिले हेर्नुहोस्",
+"Invented papers of a fictional patient, to show how Abhilekh works. Nothing you do here is saved.":"अभिलेखले कसरी काम गर्छ भनेर देखाउन एक काल्पनिक बिरामीका बनावटी कागजहरू। यहाँ गरेको केही पनि सेभ हुँदैन।",
+"Sign in or create an account":"साइन इन गर्नुहोस् वा खाता बनाउनुहोस्",
+"Sign in to do this":"यो गर्न साइन इन गर्नुहोस्",
+"Sign in first":"पहिले साइन इन गर्नुहोस्",
+"This is a SAMPLE record, so nothing can be added, saved or shared. With your own account, your papers are yours alone.":"यो नमूना (SAMPLE) अभिलेख हो, त्यसैले यहाँ केही थप्न, सेभ गर्न वा साझा गर्न सकिँदैन। आफ्नै खातामा तपाईंका कागजहरू तपाईंका मात्र हुन्छन्।",
+"Keep looking":"हेर्दै गर्नुहोस्",
+"Kind of paper":"कागजको प्रकार",
+"All":"सबै",
+"Lab results":"ल्याबका नतिजा",
+"X-ray and scans":"एक्स-रे र स्क्यान",
+"Allergies and medicines":"एलर्जी र औषधि",
+"Add an allergy you know":"तपाईंलाई थाहा भएको एलर्जी थप्नुहोस्",
+"As written on your papers and as told by you. Abhilekh does not check them and gives no advice.":"तपाईंका कागजमा लेखिएजस्तै र तपाईंले बताएजस्तै। अभिलेखले यिनलाई जाँच्दैन र कुनै सल्लाह दिँदैन।",
+"Told by you · not from a paper":"तपाईंले बताएको · कागजबाट होइन",
+"Abhilekh does not read allergies from papers yet. Look at the photos too.":"अभिलेखले अहिलेसम्म कागजबाट एलर्जी पढ्दैन। फोटो पनि हेर्नुहोस्।",
+"None told by you. Abhilekh does not read allergies from papers yet, so look at the photos too.":"तपाईंले कुनै बताउनुभएको छैन। अभिलेखले अहिलेसम्म कागजबाट एलर्जी पढ्दैन, त्यसैले फोटो पनि हेर्नुहोस्।",
+"Medicines written on your papers":"तपाईंका कागजमा लेखिएका औषधि",
+"No medicines on your checked papers yet.":"तपाईंले जाँचेका कागजमा अहिलेसम्म कुनै औषधि छैन।",
 "Checked papers":"जाँचिएका कागजात",
 "None yet.":"अहिलेसम्म केही छैन।",
 "Paper":"कागज",
@@ -505,7 +527,9 @@ const PAT=[
 [/^Too many codes for this (number|address)\. Try again later\.$/,m=>'यो '+KIND(m[1])+'का लागि धेरै कोड माग्न खोजियो। पछि पुनः प्रयास गर्नुहोस्।']
 ];
 let lang='en';
-try{lang=localStorage.getItem('abhLang')||((navigator.language||'').toLowerCase().startsWith('ne')?'ne':'en')}catch(e){}
+// Nepali first (decided 6 Dec 2026): Nepali unless this phone chose English on the first screen.
+let chosen=false;
+try{const s=localStorage.getItem('abhLang');chosen=s==='ne'||s==='en';lang=chosen?s:'ne'}catch(e){lang='ne'}
 function tr(s){
   if(lang!=='ne')return s;
   const k=String(s).replace(/\s+/g,' ').trim();if(!k)return s;
@@ -548,11 +572,11 @@ function paintSwitch(){
   document.querySelectorAll('[data-lang]').forEach(b=>{const on=b.getAttribute('data-lang')===lang;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
 }
 function setLang(l){
-  lang=l;try{localStorage.setItem('abhLang',l)}catch(e){}
+  lang=l;chosen=true;try{localStorage.setItem('abhLang',l)}catch(e){}
   paintSwitch();walk(document.body);setTitle();
   window.dispatchEvent(new Event('langchange'));
 }
-window.i18n={lang:()=>lang,tr,set:setLang};
+window.i18n={lang:()=>lang,tr,set:setLang,chosen:()=>chosen};
 function start(){
   document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLang(b.getAttribute('data-lang'))));
   paintSwitch();walk(document.body);setTitle();

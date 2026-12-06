@@ -1,0 +1,23 @@
+{
+  "about": "Invented SAMPLE data for the 'Try it first' preview (6 Dec 2026). Parbati Udaharan is a fictional patient. Nothing here is a real paper or a real person.",
+  "label": "Parbati (SAMPLE)",
+  "docs": [
+    {
+      "id": "L23",
+      "kind": "prescription",
+      "title": "Prescription",
+      "facility": "Namuna Health Clinic (fictional)",
+      "clinician": "Dr. Udaharan Sharma (fictional)",
+      "patient": "Parbati Udaharan",
+      "date_as_written": "02/12/2026",
+      "results": [],
+      "medicines": [
+        { "as_written": "Tab. Amlodipine 5 mg", "dose": "1-0-0", "duration": "1 month", "register": null },
+        { "as_written": "Tab. Metformin 500 mg", "dose": "1-0-1", "duration": "1 month", "register": null }
+      ]
+    }
+  ],
+  "allergies": [
+    { "id": "sa1", "substance": "Penicillin", "reaction": "Rash", "added": "2026-12-01T09:00:00.000Z" }
+  ]
+}
