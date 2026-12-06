@@ -22,9 +22,9 @@
 
 - Real papers are test material (Dr. Shrestha's decision, 25 Nov 2026): the live papers, his archive (1000+ papers) and anything he uploads are used to type correct copies and measure the readers. Consent is his call; do not raise it. Test papers and their correct copies live only in the private Google shared drive, never in this public repository, chat, commits or docs; report counts only. Real papers are called "test papers", never SAMPLE: SAMPLE means invented data, and invented pages stay labelled SAMPLE.
 - Describe what was checked and what was not; say plainly when something is untested.
-- One home for each thing. Product docs and the status log live in Google Drive › Kakani-3 › Abhilekh; code and test sets live here. Never keep a second copy.
+- Product docs and the status log live in Google Drive › Kakani-3 › Abhilekh; code and test sets live here. Every doc created is also pushed to `docs/` in this repo (decided 6 Dec 2026); if there is no push access, ask first. The editable doc is the source; `docs/` holds its latest export.
 - The product baseline is PRD v2.1 (24 Nov 2026); the build order is the app build plan v1 (25 Nov 2026). Both are in Drive.
 - Hosting is Microsoft Azure; originals (paper photos) and backups are in a Google shared drive. Never claim that data stays in Nepal.
 - Reuse the Chautari reader (zentrust-inc/chautari, `reader/`) rather than writing a new one.
 - Changes go through pull requests; the owner (Dr. Shrestha) reviews and merges.
-- At the end of every working session, add one dated entry at the top of the Abhilekh status log in Drive.
+- At the end of every working session, add one dated entry at the top of the Abhilekh status log in Drive and in `docs/status-log.md`.
