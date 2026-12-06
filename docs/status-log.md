@@ -2,6 +2,13 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 6 Dec 2026 (evening): Balaju pilot plan, invitation list, website for the pilot
+
+- Plan: "Abhilekh at Balaju: first 30 days" (docs/balaju-first-30-days-plan.md; Claude doc, Drive and project copies). Goal 100 activated users in 30 days; WhatsApp Channel created (link on /balaju); Dr. Shrestha decided to invite clinic-held contacts, patients with 2+ visits first.
+- Aangan (counts only): 2,406 patients; 687 with 2+ visits; 660 with a mobile; 623 messages (34 shared numbers). 9 messages (10 people) removed as deceased by Dr. Shrestha; 614 remain. List, do-not-contact file and send page are on the clinic PC only (F:\Mero Kagaz\Register\exports).
+- Website: new /balaju page (film, sample, keep my paper, WhatsApp Channel); "planning stage" and "do not upload real papers" removed; status timeline, updates log and privacy notice updated (photos kept in Google storage; photos read by Anthropic Claude and Google Cloud Vision).
+- Checked: pages at phone size in Chrome, Nepali; no script errors. Not checked: real phones; Nepali wording by a native speaker; the film poster image (media/film-v4-poster.jpg) is still missing from the repo; PR #59 still not deployed, so "Try it first" is not live yet.
+
 ## 6 Dec 2026 (afternoon): the four Svastheya ideas built
 
 - Built in one pull request: language first screen (नेपाली by default; the app no longer follows the phone's language), "Try it first" read-only SAMPLE record of Parbati (`GET /api/sample`, the only patient endpoint without sign-in, invented data only, nothing saved), kind-of-paper chips on My papers, and the pinned "Allergies and medicines" card.
