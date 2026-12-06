@@ -740,3 +740,11 @@ html[data-lang=ne] body{font-size:19px}
 .tr-box li{margin:0 0 8px}
 html[data-lang=ne] .display{font-size:clamp(34px,4.4vw,62px);line-height:1.32;letter-spacing:0}
 html[data-lang=ne] .hero-copy .story-line{font-size:18px}
+
+/* /balaju: one short page, no big gaps between sections */
+.page-balaju .phero{padding-top:88px;padding-bottom:20px}
+.page-balaju .pcta{padding:28px var(--pad) 20px}
+.page-balaju .pcta .cta-note{margin-bottom:0}
+.page-balaju .prose{padding:8px var(--pad) 40px}
+.page-balaju .prose h2{margin-top:12px}
+@media (max-width:900px){.page-balaju .phero{padding-top:76px}}
