@@ -2,6 +2,12 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 8 Dec 2026 (late): v4.1 live; Aama's film back in the hero (PR)
+
+- PR #66 merged; checked live on abhilekh.org (clinics headline, two-readers demo, accuracy FAQ all served).
+- New PR at Dr. Shrestha's request: Aama's film (same thumbnail, YouTube only on tap) moves back to the top of the home page in place of the sample phone; the lower film section is removed. This departs from website PRD v4 (W3, hero row "No film here"); the PRD needs the same change. Film still on /patients. Home on a phone: ~5,800 px Nepali, ~6,100 px English.
+- Checked: Chrome 390 px and 1280 px, ne/en; tap loads the YouTube player; no script errors; no sideways scroll. Next: app deploy (#59 + #65) after Dr. Shrestha's yes.
+
 ## 8 Dec 2026 (night): website v4 live; v4.1 PR open
 
 - PRs #64 (website v4) and #65 (app ?try=1) merged by Dr. Shrestha. abhilekh.org already shows v4 (checked 8 Dec, 18:00), so the site publishes on merge; the app change (#65) still needs its deploy.
