@@ -2,6 +2,12 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 8 Dec 2026 (19:50): Clinics page rewritten as "Abhilekh for clinics and doctors" (PR)
+
+- /clinics now presents the clinic register (Aangan, renamed "Abhilekh for clinics and doctors" by Dr. Shrestha): your patient register on your own computer, one search box, one page per patient, lab values from PDF, papers by phone on the clinic Wi-Fi, forms changed by the doctor, staff phones; where records stay; links to the patient's Abhilekh (QR live; send, connect and requests Planned); 8 FAQs (also in the FAQ markup); "Write to us to try it" and the GitHub code. Download, demo, each clinic's own Drive, open-source licence and OpenMRS/Bahmni-based forms tagged Planned. Facts taken from the Aangan README and Dr. Shrestha's docs "Aangan: features so far" and "Aangan → Abhilekh: sending papers to a patient". Home clinics card updated to match.
+- Checked: Chrome 390 px and 1280 px, ne/en; no errors; no sideways scroll. Not checked: native Nepali review.
+- Agreed direction (to build next, in zentrust-inc/aangan): AGPL-3.0 with a healthcare disclaimer; default forms borrowed from Bahmni/OpenMRS; Zen Healthcare forms as an optional pack; Sync to each clinic's own Google Drive; Windows installer on GitHub; browser demo with SAMPLE patients.
+
 ## 8 Dec 2026 (18:30): app deployed with PRs #59 and #65; clinics headline narrowed (PR #68)
 
 - Deployed by Claude via Kudu on Dr. Shrestha's yes. Live files matched main as it was just before #59, so the deploy was exactly #59 + #65: 6 changed files (server.mjs, README.md, public/i18n.js, patient.html, patient.js, style.css) and 1 new (data/sample-guest.json), fetched from GitHub at main 53a91f6 and each checked by SHA-256. Old files backed up to /home/data/deploy-backups/20261208-1815-before-pr59-65/. App restarted from the portal; start-up log clean (SMS akash, Google sign-in on, passkeys on, reading on, photos on, backup uploaded, register 13,534 names).
