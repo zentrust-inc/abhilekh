@@ -2,6 +2,13 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 8 Dec 2026 (18:30): app deployed with PRs #59 and #65; clinics headline narrowed (PR #68)
+
+- Deployed by Claude via Kudu on Dr. Shrestha's yes. Live files matched main as it was just before #59, so the deploy was exactly #59 + #65: 6 changed files (server.mjs, README.md, public/i18n.js, patient.html, patient.js, style.css) and 1 new (data/sample-guest.json), fetched from GitHub at main 53a91f6 and each checked by SHA-256. Old files backed up to /home/data/deploy-backups/20261208-1815-before-pr59-65/. App restarted from the portal; start-up log clean (SMS akash, Google sign-in on, passkeys on, reading on, photos on, backup uploaded, register 13,534 names).
+- Checked live: /healthz 200; /api/me, /api/record, /api/shares 401 signed out; /api/sample 200 with Parbati's SAMPLE record and no cookie; app.abhilekh.org/?try=1 opens the SAMPLE record in Nepali at phone size. So the website's "See a sample first" button now works.
+- PR #68: clinics headline narrowed to "To read a patient's QR, the doctor installs nothing." (Aangan runs on the clinic PC). Reading a QR needs internet; Aangan on the clinic PC is local per the entry PRD, offline there likely but not tested.
+- Not checked: a real phone; native Nepali review. Open: Node runtime end-of-life notice from 26 Nov.
+
 ## 8 Dec 2026 (late): v4.1 live; Aama's film back in the hero (PR)
 
 - PR #66 merged; checked live on abhilekh.org (clinics headline, two-readers demo, accuracy FAQ all served).
