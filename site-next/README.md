@@ -1,22 +1,16 @@
-# site-next · website v3 (PRD v3.0, 24 Nov 2026)
+# site-next · abhilekh.org, website v4 (8 Dec 2026)
 
-Rebuild of abhilekh.org on the recovered redesign-2026 pages, per the Website PRD v3.0
-(https://claude.ai/artifact/46XjXEeDf6sZifWhh1qbkG).
+Built from `site-src/` by `python3 site-src/build.py` (standard library only). Edit `site-src/pages/*.html`,
+never the generated `index.html` files here. Spec: `docs/website-prd-v4.md` (Claude doc
+https://claude.ai/artifact/BR8pufrYP9WyhwUGZ2rLHm).
 
-Changes in v3:
-- Nepali first (`data-lang="ne"`), English switch remembered on the device; `#en` opens English.
-- Film v4 "Aama's story" (YouTube mw13BK-zZ8M) in the hero, behind our own poster
-  `media/film-v4-poster.jpg` (export of the Canva thumbnail; until it is added, the bag illustration shows).
-  Nothing loads from YouTube until play is tapped; the player is youtube-nocookie.com.
-- `_headers`: CSP adds only `frame-src https://www.youtube-nocookie.com`; Referrer-Policy is
-  strict-origin-when-cross-origin because the YouTube player refuses to play with no referrer.
-- Content brought in line with PRD v2.1: 15-minute shares, watermark, no download;
-  "Unresolved. Original document available."; read-aloud, show-the-doctor and printed QR summary (planned);
-  offline photos; SHA-256 export; homepage story follows film script v4 (Aama and Sita).
-- Old films and hero clips removed; fonts moved out of the stylesheet into `fonts/`.
-- Film transcript (18 lines, NE/EN) as a fold-out under the hero.
+- Three audiences: patients and families, clinics and doctors, labs. Every button opens https://app.abhilekh.org/.
+- Pages: `/`, `/patients`, `/clinics`, `/labs`, `/privacy` (12 numbered sections), `/delete`, `/about`, `/updates`.
+- `_redirects`: /families, /how-it-works → /patients; /doctors → /clinics; /trust → /privacy; /balaju → /.
+- Nepali first; `[[नेपाली || English]]` in the source becomes two spans, one shown. Choice remembered on the device.
+- Light: one column, no scroll animation, about 25 KB of HTML per page plus one 6 KB stylesheet and a 2 KB script.
+  Fraunces dropped; Inter and Noto Serif Devanagari kept. The film loads from youtube-nocookie.com only after play.
+- Anything not working today carries "योजना · Planned". Every paper and name shown is invented and marked SAMPLE.
+- "See a sample first" links to `app.abhilekh.org/?try=1`, which opens Parbati's SAMPLE record (needs the app deploy).
 
-Still to do: poster file, Nepali review by a native speaker, For Families sharing-defaults card,
-real-phone test on 3G.
-
-Planning stage: every paper shown is a fictional SAMPLE.
+Not checked yet: real Android phones on mobile data; native Nepali review of every page.
