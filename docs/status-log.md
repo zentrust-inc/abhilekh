@@ -2,6 +2,10 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 8 Dec 2026 (18:50): film thumbnail loads at once (PR)
+
+- Dr. Shrestha saw an empty dark box instead of Aama's thumbnail in the hero. The live file was fine (200, 1280 px); the image was set to load late and is 156 KB, so on a slow line the box stayed empty. PR: thumbnail loads at once with high priority, in 640 / 960 / 1280 px sizes (45 / 84 / 156 KB), so phones fetch a smaller file.
+
 ## 8 Dec 2026 (18:30): app deployed with PRs #59 and #65; clinics headline narrowed (PR #68)
 
 - Deployed by Claude via Kudu on Dr. Shrestha's yes. Live files matched main as it was just before #59, so the deploy was exactly #59 + #65: 6 changed files (server.mjs, README.md, public/i18n.js, patient.html, patient.js, style.css) and 1 new (data/sample-guest.json), fetched from GitHub at main 53a91f6 and each checked by SHA-256. Old files backed up to /home/data/deploy-backups/20261208-1815-before-pr59-65/. App restarted from the portal; start-up log clean (SMS akash, Google sign-in on, passkeys on, reading on, photos on, backup uploaded, register 13,534 names).

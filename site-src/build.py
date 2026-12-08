@@ -119,7 +119,7 @@ SPECIMEN = '''<div class="specimen">
   <p class="small center">[[चित्र मात्र: रिपोर्ट, नाम र अङ्क सबै काल्पनिक। || Illustration only: the report, name and values are invented.]]</p>'''
 
 FILM = '''<figure class="yt-film">
-    <div class="yt-frame"><img src="{ROOT}media/film-v4-poster.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async">
+    <div class="yt-frame"><img src="{ROOT}media/film-v4-poster-960.jpg" srcset="{ROOT}media/film-v4-poster-640.jpg 640w, {ROOT}media/film-v4-poster-960.jpg 960w, {ROOT}media/film-v4-poster.jpg 1280w" sizes="(min-width:880px) 560px, 100vw" alt="" width="1280" height="720" fetchpriority="high">
       <button type="button" class="yt-play"><span class="tri" aria-hidden="true"></span>[[आमाको कथा हेर्नुहोस् || Watch Aama's story]]</button></div>
     <figcaption>[[२ मिनेट ५० सेकेन्ड · एउटा कथा, काल्पनिक परिवार। थिचेपछि मात्र YouTube बाट चल्छ, मोबाइल डेटामा करिब १०–२० MB। फिल्मका सबै कागज नमूना हुन्। || 2 min 50 s · a story, fictional family. Plays from YouTube only after you tap, about 10–20 MB on mobile data. Every paper in the film is a sample.]]
       <a href="https://youtu.be/mw13BK-zZ8M" rel="noopener">[[YouTube मा हेर्नुहोस् || Watch on YouTube]]</a></figcaption>
