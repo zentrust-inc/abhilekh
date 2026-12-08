@@ -649,6 +649,7 @@ const GERR={expired:'That sign-in took too long or came from another browser. Tr
       $('pinIntro').textContent=r.isNew?'Welcome. Choose a 6-digit PIN. Google signs you in on any device; the PIN protects sharing.':'Set a new PIN. Other devices are signed out, and new shares wait 24 hours. You can still stop shares at once.';
       show('stepPin');$('pin1').focus()}catch(e){showAuth();authErr(e)}
     return}
+  if(q.get('try')==='1'){history.replaceState(null,'','/');if(window.i18n&&!i18n.chosen())i18n.set('ne');return startGuest()} // abhilekh.org "See a sample first": straight to Parbati's SAMPLE record
   if(window.i18n&&!i18n.chosen())return langFirst(); // first visit on this phone: language first, then sign-in
   enter();
 })();
