@@ -41,3 +41,22 @@
     });
   });
 })();
+
+// Proof: tap a value on the SAMPLE report to see what each reader read (uses a view transition where supported).
+(function () {
+  'use strict';
+  var vals = document.querySelectorAll('.specimen .val');
+  var vds = document.querySelectorAll('.specimen .vd');
+  if (!vals.length) return;
+  function show(k) {
+    vals.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-k') === k)); });
+    vds.forEach(function (d) { d.hidden = d.getAttribute('data-k') !== k; });
+  }
+  vals.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-k');
+      if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(function () { show(k); });
+      else show(k);
+    });
+  });
+})();

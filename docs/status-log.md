@@ -2,6 +2,13 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 8 Dec 2026 (night): website v4.1 (PR, not deployed)
+
+- PRs #64 (website v4) and #65 (app ?try=1) merged by Dr. Shrestha.
+- v4.1 PR adds: a tap-a-value SAMPLE report on the home page (Reader A / Reader B per value; Anti-TPO shows "Unresolved. Original document available."; invented values, labelled illustration); the six rules now say how each is kept; clinics headline "The doctor installs nothing" (no app, no account to read a QR); FAQ "How accurate is it?" (also in the FAQ markup). No "free" wording; no "what if Abhilekh stops"; Labs card still Planned.
+- Checked: Chrome at 390 px and 1280 px, Nepali and English; the tap switches panels; no script errors; no sideways scrolling. Home on a phone: ~6,300 px Nepali, ~6,600 px English.
+- Not checked: real Android phones; native Nepali review of the new lines. Next: deploy app (#59 + #65) and upload the site to Cloudflare as a preview, both after Dr. Shrestha's yes.
+
 ## 8 Dec 2026 (evening): website v4 built (PR, not deployed)
 
 - Website v4 built in `site-next/` from a small generator in `site-src/` (PRD: docs/website-prd-v4.md; entry PRD copied to docs/entry-and-workspaces-prd-v0.1.md). Eight pages: /, /patients, /clinics, /labs, /privacy (12 sections, providers named), /delete, /about, /updates; old addresses redirect (/families, /how-it-works, /doctors, /trust, /balaju). Home ~4,700 px on a phone (was ~16,500); HTML ~25 KB (was 120 KB).
