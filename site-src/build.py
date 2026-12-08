@@ -78,6 +78,46 @@ SAMPLE_PHONE ='''<figure class="phone">
     <figcaption>[[नमूना: नाम, क्लिनिक, ल्याब र कागज सबै काल्पनिक। || SAMPLE: the name, clinic, labs and papers are all invented.]]</figcaption>
   </figure>'''
 
+SPECIMEN = '''<div class="specimen">
+    <div class="report" aria-label="SAMPLE report">
+      <div class="rp-head"><b>NAMUNA CLINICAL LABORATORY</b><span class="stamp">SAMPLE · नमूना</span></div>
+      <p class="rp-pat">Patient: <b>Parbati Udaharan</b> · 64 / F · 2083/08/12</p>
+      <table class="rp">
+        <thead><tr><th>Test</th><th>Result</th><th>Unit</th><th>Ref. range</th></tr></thead>
+        <tbody>
+          <tr><td>T.S.H.</td><td><button type="button" class="val" data-k="tsh" aria-pressed="true">6.8</button></td><td>µIU/mL</td><td>0.4 – 4.0 <span class="flag">H</span></td></tr>
+          <tr><td>Free T4</td><td><button type="button" class="val" data-k="ft4" aria-pressed="false">1.1</button></td><td>ng/dL</td><td>0.8 – 1.8</td></tr>
+          <tr><td>Free T3</td><td><button type="button" class="val" data-k="ft3" aria-pressed="false">3.1</button></td><td>pg/mL</td><td>2.0 – 4.4</td></tr>
+          <tr><td>Anti-TPO</td><td><button type="button" class="val smudge" data-k="tpo" aria-pressed="false"><span class="ink">17</span><span class="sr"> (smudged)</span></button></td><td>IU/mL</td><td>&lt; 35</td></tr>
+        </tbody>
+      </table>
+      <p class="rp-tip">[[कुनै अङ्क थिच्नुहोस् || Tap a value]] ↑</p>
+    </div>
+    <div class="verdicts" aria-live="polite">
+      <div class="vd" data-k="tsh">
+        <div class="readers"><div><span>[[पढ्ने A || Reader A]]</span><b>6.8</b></div><div><span>[[पढ्ने B || Reader B]]</span><b>6.8</b></div></div>
+        <p class="vd-ok">[[दुवैले 6.8 पढे || Both readers read 6.8]]</p>
+        <p>[[दशमलव भएको अङ्क कहिल्यै समूहमा पुष्टि हुँदैन: तपाईंले फोटोको त्यही टुक्रासँग छुट्टै जाँच्नुहुन्छ। “H” ल्याबले छापेकोले मात्र देखिन्छ। || A value with a decimal point is never confirmed in a group: you check it on its own, beside that crop of your photo. The “H” shows only because the lab printed it.]]</p>
+      </div>
+      <div class="vd" data-k="ft4" hidden>
+        <div class="readers"><div><span>[[पढ्ने A || Reader A]]</span><b>1.1</b></div><div><span>[[पढ्ने B || Reader B]]</span><b>1.1</b></div></div>
+        <p class="vd-ok">[[दुवैले 1.1 पढे || Both readers read 1.1]]</p>
+        <p>[[धमिलो पानामा 1.1 र 11 उस्तै देखिन्छन्, त्यसैले यसलाई पनि छुट्टै थिच्नु पर्छ। अङ्क, एकाइ र दायरा ल्याबले छापेजस्तै। || On a faded page 1.1 and 11 look alike, so this too needs its own tap. Value, unit and range exactly as the lab printed them.]]</p>
+      </div>
+      <div class="vd" data-k="ft3" hidden>
+        <div class="readers"><div><span>[[पढ्ने A || Reader A]]</span><b>3.1</b></div><div><span>[[पढ्ने B || Reader B]]</span><b>3.1</b></div></div>
+        <p class="vd-ok">[[दुवैले 3.1 पढे || Both readers read 3.1]]</p>
+        <p>[[दायरा कहिल्यै थपिँदैन। ल्याबले फ्ल्याग नछापेकोले यहाँ कुनै फ्ल्याग छैन। || No range is ever invented. The lab printed no flag here, so none is shown.]]</p>
+      </div>
+      <div class="vd" data-k="tpo" hidden>
+        <div class="readers no"><div><span>[[पढ्ने A || Reader A]]</span><b>12</b></div><div><span>[[पढ्ने B || Reader B]]</span><b>17</b></div></div>
+        <p class="vd-no">Unresolved. Original document available.</p>
+        <p>[[मसी धमिलो छ, त्यसैले केही अनुमान गरिँदैन। तपाईं कागज हेरेर आफैँ लेख्न सक्नुहुन्छ, वा यसै छोडेर डाक्टरलाई मूल कागज देखाउन सक्नुहुन्छ। || The ink is smudged, so nothing is guessed. You can type the value from the paper, or leave it and let the doctor see the original.]]</p>
+      </div>
+    </div>
+  </div>
+  <p class="small center">[[चित्र मात्र: रिपोर्ट, नाम र अङ्क सबै काल्पनिक। || Illustration only: the report, name and values are invented.]]</p>'''
+
 FILM = '''<figure class="yt-film">
     <div class="yt-frame"><img src="{ROOT}media/film-v4-poster.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async">
       <button type="button" class="yt-play"><span class="tri" aria-hidden="true"></span>[[आमाको कथा हेर्नुहोस् || Watch Aama's story]]</button></div>
@@ -86,12 +126,12 @@ FILM = '''<figure class="yt-film">
   </figure>'''
 
 RULES = '''<ul class="rules">
-    <li>{I:photo}<div><b>[[फोटो नै अभिलेख हो। || The photo is the record.]]</b> [[मूल कागज कहिल्यै बदलिँदैन; पढिएको हरेक कुरा कागजको त्यही ठाउँमा फर्किन्छ। || The original is never changed; everything read links back to its place on the paper.]]</div></li>
-    <li>{I:you}<div><b>[[तपाईं पुष्टि गर्नुहुन्छ। || You confirm.]]</b> [[तपाईंले कागजसँग नमिलाएसम्म केही पनि डाक्टरसम्म पुग्दैन। || Nothing reaches a doctor until you have checked it against the paper.]]</div></li>
-    <li>{I:timer}<div><b>[[हरेक सेयर सकिन्छ। || Every share ends.]]</b> [[१५ मिनेटपछि आफैँ बन्द, जुनसुकै बेला एक थिचाइमा रोकिन्छ, र हरेक पटक खोलिँदा तपाईं देख्नुहुन्छ। || It closes after 15 minutes, stops with one tap at any time, and you see each time it is opened.]]</div></li>
-    <li>{I:evidence}<div><b>[[अनुमान होइन, प्रमाण। || Evidence over guessing.]]</b> [[दुई छुट्टाछुट्टै पढ्नेले एउटै कुरा नपढेसम्म केही भरिँदैन; नमिलेको कुरा मूल कागजसहित तपाईंलाई छोडिन्छ। || Nothing is filled in unless two separate readers agree; anything else is left for you, with the original.]]</div></li>
-    <li>{I:noadvice}<div><b>[[सल्लाह छैन। || No advice.]]</b> [[कागजमा जे छापिएको छ त्यही; अर्थ, चेतावनी वा उपचार होइन। || What the paper says, as printed; no meanings, warnings or treatment.]]</div></li>
-    <li>{I:shield}<div><b>[[केही बेचिँदैन, केही ट्र्याक हुँदैन। || Nothing sold, nothing tracked.]]</b> [[विज्ञापन छैन, तपाईंको जानकारी बेचिँदैन। || No advertising, and your information is never sold.]]</div></li>
+    <li>{I:photo}<div><b>[[फोटो नै अभिलेख हो। || The photo is the record.]]</b> [[मूल फोटो कहिल्यै सिधा पारिँदैन, काटिँदैन वा बदलिँदैन। पढिएको हरेक अङ्क फोटोको त्यही ठाउँमा फर्कन्छ। || The original photo is never straightened, cropped or overwritten. Every value read points back to its exact spot on the photo.]]</div></li>
+    <li>{I:you}<div><b>[[तपाईं पुष्टि गर्नुहुन्छ। || You confirm.]]</b> [[तपाईंले कागजसँग नमिलाएसम्म केही पनि डाक्टरसम्म पुग्दैन। दशमलव र मिति सधैँ छुट्टै थिचेर मात्र। || Nothing reaches a doctor until you have checked it against the paper. Decimals and dates always need their own tap.]]</div></li>
+    <li>{I:evidence}<div><b>[[अनुमान होइन, प्रमाण। || Evidence over guessing.]]</b> [[दुई छुट्टाछुट्टै पढ्ने सहमत हुनै पर्छ। नभए “Unresolved. Original document available.”, र मूल फोटो एक थिचाइमा। || Two separate readers must agree. Otherwise it says “Unresolved. Original document available.”, with the original one tap away.]]</div></li>
+    <li>{I:timer}<div><b>[[हरेक सेयर सकिन्छ। || Every share ends.]]</b> [[१५ मिनेट, वाटरमार्कसहित, डाउनलोड नमिल्ने। PIN बिना एक थिचाइमा रोकिन्छ। हरेक खोलाइ र अस्वीकार गरिएको हरेक प्रयास तपाईंको लगमा। || 15 minutes, watermarked, no download. Stops with one tap and no PIN. Every open, and every refused attempt, is in your log.]]</div></li>
+    <li>{I:noadvice}<div><b>[[सल्लाह छैन। || No advice.]]</b> [[अङ्क, एकाइ, छापिएको दायरा र छापिएको फ्ल्याग मात्र। व्याख्या, चेतावनी वा उपचार होइन; त्यो डाक्टरको काम हो। || Value, unit, printed range and printed flag only. No interpretation, warnings or treatment; that is the doctor's work.]]</div></li>
+    <li>{I:shield}<div><b>[[केही बेचिँदैन, केही ट्र्याक हुँदैन। || Nothing sold, nothing tracked.]]</b> [[विज्ञापन छैन, जानकारी बेचिँदैन। यो साइटमा कुकी वा ट्र्याकिङ छैन; फिल्म थिचेपछि मात्र चल्छ। || No advertising, no selling of data. This site has no cookies or tracking; the film plays only after you tap.]]</div></li>
   </ul>'''
 
 MARK = ('<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="18" height="24" rx="3" class="m-paper"/>'
@@ -187,7 +227,7 @@ def page(meta, body):
 </body>
 </html>
 '''
-    for k, v in (('{SAMPLE_PHONE}', SAMPLE_PHONE), ('{FILM}', FILM), ('{RULES}', RULES)):
+    for k, v in (('{SAMPLE_PHONE}', SAMPLE_PHONE), ('{SPECIMEN}', SPECIMEN), ('{FILM}', FILM), ('{RULES}', RULES)):
         doc = doc.replace(k, v)
     doc = re.sub(r'\{I:(\w+)\}', lambda m: icon(m.group(1)), doc)
     doc = expand(doc.replace('{ROOT}', root).replace('{APP}', APP).replace('{OPEN}', OPEN_BTN))

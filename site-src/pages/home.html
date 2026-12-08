@@ -3,7 +3,7 @@ nav: home
 title_ne: अभिलेख
 title_en: Abhilekh · Your medical history follows you, not a plastic bag
 desc: Abhilekh keeps your medical papers exactly as photographed, shows what they say, and lets you show them to a doctor by QR for 15 minutes. For patients, clinics and labs in Nepal. It gives no medical advice.
-ld: {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I keep my parents' papers too?","acceptedAnswer":{"@type":"Answer","text":"Yes. One account keeps papers for each family member separately; ask them before you keep them."}},{"@type":"Question","name":"Who can see my papers?","acceptedAnswer":{"@type":"Answer","text":"You, and a doctor you show a QR code to, for 15 minutes. To read a photo, Abhilekh sends it to two reading services; the privacy page names every service."}},{"@type":"Question","name":"Does Abhilekh tell me what my results mean?","acceptedAnswer":{"@type":"Answer","text":"No. It shows what the paper says, as printed. What a result means is for your doctor."}},{"@type":"Question","name":"What if I lose my phone?","acceptedAnswer":{"@type":"Answer","text":"Your papers are kept on Abhilekh's server, not only on the phone. Sign in on a new phone with a code sent to your mobile number or email, or with Google."}},{"@type":"Question","name":"How do clinics and labs join?","acceptedAnswer":{"@type":"Answer","text":"For now, write to hello@zentrust.world. Registering a clinic or lab inside Abhilekh is planned."}}]}
+ld: {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I keep my parents' papers too?","acceptedAnswer":{"@type":"Answer","text":"Yes. One account keeps papers for each family member separately; ask them before you keep them."}},{"@type":"Question","name":"Who can see my papers?","acceptedAnswer":{"@type":"Answer","text":"You, and a doctor you show a QR code to, for 15 minutes. To read a photo, Abhilekh sends it to two reading services; the privacy page names every service."}},{"@type":"Question","name":"Does Abhilekh tell me what my results mean?","acceptedAnswer":{"@type":"Answer","text":"No. It shows what the paper says, as printed. What a result means is for your doctor."}},{"@type":"Question","name":"How accurate is it?","acceptedAnswer":{"@type":"Answer","text":"Two readers read every page separately, and only what both read the same way is filled in; otherwise it stays Unresolved and you check it against the original photo. A doubtful number never reaches a doctor as if it were certain."}},{"@type":"Question","name":"What if I lose my phone?","acceptedAnswer":{"@type":"Answer","text":"Your papers are kept on Abhilekh's server, not only on the phone. Sign in on a new phone with a code sent to your mobile number or email, or with Google."}},{"@type":"Question","name":"How do clinics and labs join?","acceptedAnswer":{"@type":"Answer","text":"For now, write to hello@zentrust.world. Registering a clinic or lab inside Abhilekh is planned."}}]}
 
 <section class="hero hero-home">
   <div class="hero-in">
@@ -28,7 +28,7 @@ ld: {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Q
     <a class="block" href="{ROOT}clinics/">
       {I:clinic}
       <h3>[[क्लिनिक र डाक्टर || Clinics and doctors]]</h3>
-      <p>[[आँगन: क्लिनिकको दर्ता क्लिनिककै कम्प्युटरमा रहन्छ, र दर्ता गरिएको फोन वा ल्यापटपबाट पनि खुल्छ। बिरामी क्लिनिकको QR स्क्यान गरेर जोडिन्छन्। || Aangan: the clinic's register stays on the clinic's own PC, and opens from an enrolled phone or laptop too. Patients connect by scanning the clinic's QR.]] <span class="plan">योजना · Planned</span></p>
+      <p>[[बिरामीको QR हेर्न डाक्टरलाई केही इन्स्टल गर्नु पर्दैन, खाता पनि चाहिँदैन। क्लिनिकको आफ्नै दर्ता, आँगन, क्लिनिककै कम्प्युटरमा रहन्छ। || To read a patient's QR, the doctor installs nothing and needs no account. The clinic's own register, Aangan, stays on the clinic's own PC.]]</p>
       <span class="go">[[थप हेर्नुहोस् || Learn more]] <span aria-hidden="true">→</span></span>
     </a>
     <a class="block" href="{ROOT}labs/">
@@ -38,6 +38,12 @@ ld: {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Q
       <span class="go">[[थप हेर्नुहोस् || Learn more]] <span aria-hidden="true">→</span></span>
     </a>
   </div>
+</section>
+
+<section class="wrap wrap-wide" id="proof">
+  <h2 class="center">[[आफैँ जाँच्न मिल्ने अङ्क || A number you can check yourself]]</h2>
+  <p class="lead center narrow">[[दुई पढ्नेले पाना छुट्टाछुट्टै पढ्छन्। दुवैले एउटै पढेको मात्र भरिन्छ; नमिलेको ठाउँमा अभिलेखले त्यही भन्छ र मूल कागज देखाउँछ। || Two readers read the page separately. Only what both read the same way is filled in; where they differ, Abhilekh says so and shows the original.]]</p>
+  {SPECIMEN}
 </section>
 
 <section class="wrap wrap-wide">
@@ -68,6 +74,8 @@ ld: {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Q
       <p>[[तपाईं, र तपाईंले QR देखाएको डाक्टर, १५ मिनेटका लागि। फोटो पढ्न अभिलेखले दुईवटा पढ्ने सेवामा पठाउँछ; हरेक सेवाको नाम <a href="{ROOT}privacy/#s5">गोपनीयता पानामा</a> छ। || You, and a doctor you show a QR code to, for 15 minutes. To read a photo, Abhilekh sends it to two reading services; the <a href="{ROOT}privacy/#s5">privacy page</a> names every service.]]</p></details>
     <details><summary>[[के अभिलेखले मेरो नतिजाको अर्थ बताउँछ? || Does it tell me what my results mean?]]</summary>
       <p>[[बताउँदैन। कागजमा जे छापिएको छ, त्यही देखाउँछ। नतिजाको अर्थ तपाईंको डाक्टरले बताउनुहुन्छ। || No. It shows what the paper says, as printed. What a result means is for your doctor.]]</p></details>
+    <details><summary>[[यो कत्तिको सही छ? || How accurate is it?]]</summary>
+      <p>[[जति देखाउन सकिन्छ, त्यति मात्र दाबी गरिन्छ। हरेक पाना दुई पढ्नेले छुट्टाछुट्टै पढ्छन्, र दुवैले एउटै पढेको मात्र भरिन्छ; नमिलेमा “Unresolved” रहन्छ र तपाईं मूल फोटोसँग जाँच्नुहुन्छ। शङ्का भएको अङ्क कहिल्यै पक्का भएजस्तो गरी डाक्टरसम्म पुग्दैन। || We claim only what we can show. Two readers read every page separately, and only what both read the same way is filled in; otherwise it stays “Unresolved” and you check it against the original photo. A doubtful number never reaches a doctor as if it were certain.]]</p></details>
     <details><summary>[[फोन हरायो भने? || What if I lose my phone?]]</summary>
       <p>[[तपाईंका कागज फोनमा मात्र होइन, अभिलेखको सर्भरमा पनि राखिन्छन्। नयाँ फोनमा मोबाइल नम्बर वा इमेलमा आउने कोडले, वा Google ले साइन इन गर्नुहोस्। || Your papers are kept on Abhilekh's server, not only on the phone. Sign in on a new phone with a code sent to your mobile number or email, or with Google.]]</p></details>
     <details><summary>[[क्लिनिक र ल्याब कसरी जोडिन्छन्? || How do clinics and labs join?]]</summary>
