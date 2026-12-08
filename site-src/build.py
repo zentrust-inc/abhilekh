@@ -46,7 +46,30 @@ NAV = [  # (key, path, ne, en)
 
 OPEN_BTN = f'<a class="btn" href="{APP}">[[अभिलेख खोल्नुहोस् || Open Abhilekh]]</a>'
 
-SAMPLE_PHONE = '''<figure class="phone">
+ICONS = {  # 24px line icons, drawn for Abhilekh (stroke = currentColor)
+    'patient': '<path d="M19.6 12.7 12 20.2l-7.6-7.5A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 7.6 6.3Z"/><path d="M3 12.5h4.2l1.6-3 2.8 6 1.7-3H21"/>',
+    'clinic': '<path d="M5 3.5H4v5a4.5 4.5 0 0 0 9 0v-5h-1"/><path d="M8.5 13v2.5a5 5 0 0 0 10 0V13"/><circle cx="18.5" cy="10.5" r="2.5"/>',
+    'lab': '<path d="M9 3h6M10 3v6.2L4.6 18.4A1.8 1.8 0 0 0 6.2 21h11.6a1.8 1.8 0 0 0 1.6-2.6L14 9.2V3"/><path d="M7.2 15h9.6"/>',
+    'camera': '<path d="M4 8.5h3.2L9 6h6l1.8 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/>',
+    'confirm': '<rect x="4.5" y="3" width="15" height="18" rx="2.5"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
+    'qr': '<rect x="4" y="4" width="6" height="6" rx="1.2"/><rect x="14" y="4" width="6" height="6" rx="1.2"/><rect x="4" y="14" width="6" height="6" rx="1.2"/><path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 19.5h1.5M19.5 14v1.5"/>',
+    'photo': '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+    'you': '<circle cx="10" cy="8" r="4"/><path d="M3 20.5a7 7 0 0 1 11.5-5.4"/><path d="m15.5 18.5 2 2 4-4"/>',
+    'timer': '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/>',
+    'evidence': '<rect x="3" y="6" width="10.5" height="14" rx="2"/><path d="M8 3.5h9a2.5 2.5 0 0 1 2.5 2.5v11"/><path d="m5.8 13.2 1.8 1.8 3.2-3.5"/>',
+    'noadvice': '<path d="M5 5.5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4.5 3.5v-3.5H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z"/><path d="m9.5 9 5 5M14.5 9l-5 5"/>',
+    'shield': '<path d="M12 3 4.5 6v6c0 4.4 3.1 7.7 7.5 9 4.4-1.3 7.5-4.6 7.5-9V6Z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
+    'phone': '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+    'family': '<circle cx="8" cy="7.5" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0M13.8 15.2A4.5 4.5 0 0 1 21.5 18.5"/>',
+}
+
+
+def icon(name):
+    return (f'<span class="ic ic-{name}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            f'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg></span>')
+
+
+SAMPLE_PHONE ='''<figure class="phone">
     <div class="ph-head"><span>पार्वती उदाहरण · Parbati Udaharan</span><span class="stamp">SAMPLE · नमूना</span></div>
     <ul class="ph-cards">
       <li><span class="kind k-rx">[[पुर्जा || Prescription]]</span><b>Namuna Health Clinic</b><span class="when">02/12/2026</span></li>
@@ -63,12 +86,12 @@ FILM = '''<figure class="yt-film">
   </figure>'''
 
 RULES = '''<ul class="rules">
-    <li><b>[[फोटो नै अभिलेख हो। || The photo is the record.]]</b> [[मूल कागज कहिल्यै बदलिँदैन; पढिएको हरेक कुरा कागजको त्यही ठाउँमा फर्किन्छ। || The original is never changed; everything read links back to its place on the paper.]]</li>
-    <li><b>[[तपाईं पुष्टि गर्नुहुन्छ। || You confirm.]]</b> [[तपाईंले कागजसँग नमिलाएसम्म केही पनि डाक्टरसम्म पुग्दैन। || Nothing reaches a doctor until you have checked it against the paper.]]</li>
-    <li><b>[[हरेक सेयर सकिन्छ। || Every share ends.]]</b> [[१५ मिनेटपछि आफैँ बन्द, जुनसुकै बेला एक थिचाइमा रोकिन्छ, र हरेक पटक खोलिँदा तपाईं देख्नुहुन्छ। || It closes after 15 minutes, stops with one tap at any time, and you see each time it is opened.]]</li>
-    <li><b>[[अनुमान होइन, प्रमाण। || Evidence over guessing.]]</b> [[दुई छुट्टाछुट्टै पढ्नेले एउटै कुरा नपढेसम्म केही भरिँदैन; नमिलेको कुरा मूल कागजसहित तपाईंलाई छोडिन्छ। || Nothing is filled in unless two separate readers agree; anything else is left for you, with the original.]]</li>
-    <li><b>[[सल्लाह छैन। || No advice.]]</b> [[कागजमा जे छापिएको छ त्यही; अर्थ, चेतावनी वा उपचार होइन। || What the paper says, as printed; no meanings, warnings or treatment.]]</li>
-    <li><b>[[केही बेचिँदैन, केही ट्र्याक हुँदैन। || Nothing sold, nothing tracked.]]</b> [[विज्ञापन छैन, तपाईंको जानकारी बेचिँदैन। || No advertising, and your information is never sold.]]</li>
+    <li>{I:photo}<div><b>[[फोटो नै अभिलेख हो। || The photo is the record.]]</b> [[मूल कागज कहिल्यै बदलिँदैन; पढिएको हरेक कुरा कागजको त्यही ठाउँमा फर्किन्छ। || The original is never changed; everything read links back to its place on the paper.]]</div></li>
+    <li>{I:you}<div><b>[[तपाईं पुष्टि गर्नुहुन्छ। || You confirm.]]</b> [[तपाईंले कागजसँग नमिलाएसम्म केही पनि डाक्टरसम्म पुग्दैन। || Nothing reaches a doctor until you have checked it against the paper.]]</div></li>
+    <li>{I:timer}<div><b>[[हरेक सेयर सकिन्छ। || Every share ends.]]</b> [[१५ मिनेटपछि आफैँ बन्द, जुनसुकै बेला एक थिचाइमा रोकिन्छ, र हरेक पटक खोलिँदा तपाईं देख्नुहुन्छ। || It closes after 15 minutes, stops with one tap at any time, and you see each time it is opened.]]</div></li>
+    <li>{I:evidence}<div><b>[[अनुमान होइन, प्रमाण। || Evidence over guessing.]]</b> [[दुई छुट्टाछुट्टै पढ्नेले एउटै कुरा नपढेसम्म केही भरिँदैन; नमिलेको कुरा मूल कागजसहित तपाईंलाई छोडिन्छ। || Nothing is filled in unless two separate readers agree; anything else is left for you, with the original.]]</div></li>
+    <li>{I:noadvice}<div><b>[[सल्लाह छैन। || No advice.]]</b> [[कागजमा जे छापिएको छ त्यही; अर्थ, चेतावनी वा उपचार होइन। || What the paper says, as printed; no meanings, warnings or treatment.]]</div></li>
+    <li>{I:shield}<div><b>[[केही बेचिँदैन, केही ट्र्याक हुँदैन। || Nothing sold, nothing tracked.]]</b> [[विज्ञापन छैन, तपाईंको जानकारी बेचिँदैन। || No advertising, and your information is never sold.]]</div></li>
   </ul>'''
 
 MARK = ('<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="18" height="24" rx="3" class="m-paper"/>'
@@ -166,6 +189,7 @@ def page(meta, body):
 '''
     for k, v in (('{SAMPLE_PHONE}', SAMPLE_PHONE), ('{FILM}', FILM), ('{RULES}', RULES)):
         doc = doc.replace(k, v)
+    doc = re.sub(r'\{I:(\w+)\}', lambda m: icon(m.group(1)), doc)
     doc = expand(doc.replace('{ROOT}', root).replace('{APP}', APP).replace('{OPEN}', OPEN_BTN))
     target = OUT / path / 'index.html'
     target.parent.mkdir(parents=True, exist_ok=True)
