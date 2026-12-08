@@ -1,0 +1,11 @@
+# Website v4 (8 Dec 2026): old addresses go to their new page, so no printed or shared link breaks.
+/families            /patients/  301
+/families/*          /patients/  301
+/how-it-works        /patients/  301
+/how-it-works/*      /patients/  301
+/doctors             /clinics/   301
+/doctors/*           /clinics/   301
+/trust               /privacy/   301
+/trust/*             /privacy/   301
+/balaju              /           301
+/balaju/*            /           301

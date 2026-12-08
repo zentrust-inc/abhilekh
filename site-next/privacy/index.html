@@ -1,87 +1,153 @@
 <!DOCTYPE html>
-<html lang="ne" data-lang="ne" data-root="../">
+<html lang="ne" data-lang="ne">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Privacy · अभिलेख (Abhilekh)</title>
-<meta name="description" content="What Abhilekh stores when you sign in, and what it does not do.">
-<meta name="theme-color" content="#0b1530">
+<title>गोपनीयता · Privacy · Abhilekh</title>
+<meta name="description" content="What Abhilekh stores, what it never collects, who handles your data (Microsoft Azure, Google, Anthropic, Akash SMS), how long it is kept and how to delete it.">
+<meta name="theme-color" content="#f6f1e7">
 <link rel="canonical" href="https://abhilekh.org/privacy/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="अभिलेख Abhilekh">
 <meta property="og:title" content="Privacy · Abhilekh">
-<meta property="og:description" content="What Abhilekh stores when you sign in, and what it does not do.">
+<meta property="og:description" content="What Abhilekh stores, what it never collects, who handles your data (Microsoft Azure, Google, Anthropic, Akash SMS), how long it is kept and how to delete it.">
 <meta property="og:url" content="https://abhilekh.org/privacy/">
-<meta property="og:image" content="https://abhilekh.org/media/film-v4-poster.jpg?v=2">
-<meta property="og:locale" content="en_GB">
-<meta property="og:locale:alternate" content="ne_NP">
+<meta property="og:image" content="https://abhilekh.org/media/film-v4-poster.jpg">
+<meta property="og:locale" content="ne_NP">
+<meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../fonts/f-4088d1e5.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Abhilekh", "alternateName": ["अभिलेख", "Avilekh", "Abhilek", "Abhilekh app", "Abhilekh health record"], "url": "https://abhilekh.org/", "inLanguage": ["ne", "en"], "publisher": {"@type": "Organization", "name": "ZenTrust", "email": "hello@zentrust.world", "url": "https://abhilekh.org/about/"}}</script>
 </head>
-<body class="page-privacy">
-<a class="skip" href="#main"><span data-l="en">Skip to content</span><span data-l="ne" lang="ne">सामग्रीमा जानुहोस्</span></a>
-
-<header class="nav" id="top">
-  <a class="brand" href="../index.html" aria-label="Abhilekh home">
-    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="18" height="24" rx="3" class="bm-paper"/><path d="M9 10h10M9 14h10M9 18h6" class="bm-lines"/><circle cx="23" cy="23" r="6.5" class="bm-dot"/><path d="M20.3 23.2l1.9 1.9 3.6-3.8" class="bm-tick"/></svg>
-    <span class="brand-ne" lang="ne">अभिलेख</span><span class="brand-en">Abhilekh</span>
-  </a>
-  <nav class="nav-links" id="navlinks" aria-label="Main">
-    <a href="../how-it-works/index.html" data-page="how-it-works"><span data-l="en">How it works</span><span data-l="ne" lang="ne">कसरी चल्छ</span></a>
-    <a href="../families/index.html" data-page="families"><span data-l="en">For families</span><span data-l="ne" lang="ne">परिवारका लागि</span></a>
-    <a href="../doctors/index.html" data-page="doctors"><span data-l="en">For doctors</span><span data-l="ne" lang="ne">डाक्टरका लागि</span></a>
-    <a href="../trust/index.html" data-page="trust"><span data-l="en">Trust &amp; privacy</span><span data-l="ne" lang="ne">विश्वास र गोपनीयता</span></a>
-    <a href="../about/index.html" data-page="about"><span data-l="en">About</span><span data-l="ne" lang="ne">बारेमा</span></a>
-    <a href="../updates/index.html" data-page="updates"><span data-l="en">Updates · Pilot</span><span data-l="ne" lang="ne">अद्यावधिक · पाइलट</span></a>
-  </nav>
-  <div class="nav-right">
-    <span class="pill pill-stage"><i aria-hidden="true"></i><span data-l="en">Pilot · Balaju</span><span data-l="ne" lang="ne">पाइलट · बालाजु</span></span>
-    <div class="lang" role="group" aria-label="Language · भाषा">
-      <button type="button" data-set-lang="ne" aria-pressed="true" lang="ne">नेपाली</button>
-      <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
-    </div>
-    <button class="menu" type="button" aria-expanded="false" aria-controls="navlinks"><span class="sr" data-l="en">Menu</span><span class="sr" data-l="ne" lang="ne">मेनु</span><i></i><i></i></button>
-  </div>
+<body>
+<a class="skip" href="#main"><span data-l="ne" lang="ne">सामग्रीमा जानुहोस्</span><span data-l="en" lang="en">Skip to content</span></a>
+<header class="top">
+  <a class="brand" href="../" aria-label="अभिलेख Abhilekh"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="18" height="24" rx="3" class="m-paper"/><path d="M9 10h10M9 14h10M9 18h6" class="m-lines"/><circle cx="23" cy="23" r="6.5" class="m-dot"/><path d="M20.3 23.2l1.9 1.9 3.6-3.8" class="m-tick"/></svg><span class="b-ne" lang="ne">अभिलेख</span><span class="b-en">Abhilekh</span></a>
+  <div class="lang" role="group" aria-label="भाषा · Language"><button type="button" data-set-lang="ne" aria-pressed="true" lang="ne">नेपाली</button><button type="button" data-set-lang="en" aria-pressed="false" lang="en">EN</button></div>
+  <nav class="wide" aria-label="Main"><a href="../patients/"><span data-l="ne" lang="ne">बिरामी र परिवार</span><span data-l="en" lang="en">Patients and families</span></a><a href="../clinics/"><span data-l="ne" lang="ne">क्लिनिक र डाक्टर</span><span data-l="en" lang="en">Clinics and doctors</span></a><a href="../labs/"><span data-l="ne" lang="ne">ल्याब</span><span data-l="en" lang="en">Labs</span></a><a href="../privacy/" aria-current="page"><span data-l="ne" lang="ne">गोपनीयता</span><span data-l="en" lang="en">Privacy</span></a><a class="btn" href="https://app.abhilekh.org/"><span data-l="ne" lang="ne">अभिलेख खोल्नुहोस्</span><span data-l="en" lang="en">Open Abhilekh</span></a></nav>
+  <details class="menu"><summary aria-label="मेनु · Menu"><i></i><i></i><i></i></summary>
+    <nav aria-label="Menu"><a href="../patients/"><span data-l="ne" lang="ne">बिरामी र परिवार</span><span data-l="en" lang="en">Patients and families</span></a><a href="../clinics/"><span data-l="ne" lang="ne">क्लिनिक र डाक्टर</span><span data-l="en" lang="en">Clinics and doctors</span></a><a href="../labs/"><span data-l="ne" lang="ne">ल्याब</span><span data-l="en" lang="en">Labs</span></a><a href="../privacy/" aria-current="page"><span data-l="ne" lang="ne">गोपनीयता</span><span data-l="en" lang="en">Privacy</span></a><a class="btn" href="https://app.abhilekh.org/"><span data-l="ne" lang="ne">अभिलेख खोल्नुहोस्</span><span data-l="en" lang="en">Open Abhilekh</span></a></nav>
+  </details>
 </header>
-
 <main id="main">
-<article class="prose">
-  <p class="eyebrow">Privacy notice</p>
-  <h1 class="ptitle">Privacy</h1>
-  <p>Abhilekh is in a pilot at Zen Healthcare, Balaju. You can keep photos of your own medical papers in the app at app.abhilekh.org. The sample record (Parbati) is invented and labelled SAMPLE · नमूना.</p>
-  <h2>What we store when you sign in</h2>
+<section class="hero wrap">
+  <h1><span data-l="ne" lang="ne">गोपनीयता</span><span data-l="en" lang="en">Privacy</span></h1>
+  <p class="lead"><span data-l="ne" lang="ne">तपाईंका कागज तपाईंकै हुन्। यहाँ अभिलेखले के राख्छ, के कहिल्यै राख्दैन, र कसले के गर्छ, सबै लेखिएको छ।</span><span data-l="en" lang="en">Your papers are yours. This page says what Abhilekh keeps, what it never collects, and who does what with it.</span></p>
+  <nav class="toc" aria-label="Contents"><ol>
+    <li><a href="#s1"><span data-l="ne" lang="ne">के राखिन्छ</span><span data-l="en" lang="en">What we collect</span></a></li>
+    <li><a href="#s2"><span data-l="ne" lang="ne">के कहिल्यै राखिँदैन</span><span data-l="en" lang="en">What we never collect</span></a></li>
+    <li><a href="#s3"><span data-l="ne" lang="ne">कसरी प्रयोग हुन्छ</span><span data-l="en" lang="en">How it is used</span></a></li>
+    <li><a href="#s4"><span data-l="ne" lang="ne">सेयर</span><span data-l="en" lang="en">Sharing</span></a></li>
+    <li><a href="#s5"><span data-l="ne" lang="ne">कुन सेवाले के गर्छ</span><span data-l="en" lang="en">Who handles your data</span></a></li>
+    <li><a href="#s6"><span data-l="ne" lang="ne">सुरक्षा</span><span data-l="en" lang="en">How it is protected</span></a></li>
+    <li><a href="#s7"><span data-l="ne" lang="ne">कति समय राखिन्छ</span><span data-l="en" lang="en">How long it is kept</span></a></li>
+    <li><a href="#s8"><span data-l="ne" lang="ne">तपाईंका अधिकार</span><span data-l="en" lang="en">Your rights</span></a></li>
+    <li><a href="#s9"><span data-l="ne" lang="ne">परिवारका अभिलेख</span><span data-l="en" lang="en">Family records</span></a></li>
+    <li><a href="#s10"><span data-l="ne" lang="ne">नेपालबाहिर</span><span data-l="en" lang="en">Outside Nepal</span></a></li>
+    <li><a href="#s11"><span data-l="ne" lang="ne">परिवर्तन</span><span data-l="en" lang="en">Changes</span></a></li>
+    <li><a href="#s12"><span data-l="ne" lang="ne">सम्पर्क</span><span data-l="en" lang="en">Contact</span></a></li>
+  </ol></nav>
+</section>
+
+<section class="wrap prose">
+  <h2 id="s1">1 · <span data-l="ne" lang="ne">के राखिन्छ</span><span data-l="en" lang="en">What we collect</span></h2>
   <ul>
-    <li>Your mobile number, your email address, or your Google account ID (the sign-in method you choose). With Google we ask only for your email address and a basic ID, never your contacts, files or anything else.</li>
-    <li>A scrambled (hashed) copy of your PIN. We cannot read your PIN.</li>
-    <li>Short-lived codes (stored scrambled), and small cookies that keep you signed in on your device.</li>
-    <li>The photos of your papers, kept exactly as taken, what is read from them and what you confirm, and a log of the shares you make, which you can see and stop.</li>
+    <li><span data-l="ne" lang="ne">तपाईंले छानेको साइन इन: मोबाइल नम्बर, इमेल, वा Google खाताको ID र इमेल। Google बाट इमेल र आधारभूत ID मात्र; सम्पर्क, फाइल वा अरू केही होइन।</span><span data-l="en" lang="en">The sign-in you choose: mobile number, email, or your Google account ID and email. From Google only the email and a basic ID; never your contacts, files or anything else.</span></li>
+    <li><span data-l="ne" lang="ne">तपाईंको PIN र हरेक कोडको बिगारिएको (hashed) प्रति। PIN आफैँ हामी पढ्न सक्दैनौँ।</span><span data-l="en" lang="en">A scrambled (hashed) copy of your PIN and of every code. We cannot read your PIN.</span></li>
+    <li><span data-l="ne" lang="ne">तपाईंले खिचेका कागजका फोटो, जस्ताको तस्तै; तिनबाट पढिएको कुरा र तपाईंले पुष्टि गरेको कुरा।</span><span data-l="en" lang="en">The photos of your papers, exactly as taken; what was read from them and what you confirmed.</span></li>
+    <li><span data-l="ne" lang="ne">तपाईंका सेयर र हरेक पटक खोलिएको लग, जुन तपाईं देख्न र रोक्न सक्नुहुन्छ।</span><span data-l="en" lang="en">Your shares, and a log of each time one was opened, which you can see and stop.</span></li>
+    <li><span data-l="ne" lang="ne">तपाईंलाई साइन इन राख्ने साना कुकी, एपमा मात्र।</span><span data-l="en" lang="en">Small cookies that keep you signed in, in the app only.</span></li>
   </ul>
-  <h2>What we do not do</h2>
+
+  <h2 id="s2">2 · <span data-l="ne" lang="ne">के कहिल्यै राखिँदैन</span><span data-l="en" lang="en">What we never collect</span></h2>
   <ul>
-    <li>We do not sell or rent your information, and we do not show advertising.</li>
-    <li>We do not share your records with anyone unless you create a share. Shares are time-limited and you can stop them at any time.</li>
-    <li>Abhilekh shows what the paper says. It gives no medical advice.</li>
+    <li><span data-l="ne" lang="ne">तपाईंको औँठाछाप वा अनुहार। फिंगरप्रिन्ट वा अनुहारले साइन इन गर्दा सार्वजनिक की (public key) मात्र राखिन्छ।</span><span data-l="en" lang="en">Your fingerprint or face. If you sign in with fingerprint or face, only a public key is kept.</span></li>
+    <li><span data-l="ne" lang="ne">तपाईंका फोन सम्पर्क, स्थान, वा तपाईंले नछानेका फोटो र फाइल।</span><span data-l="en" lang="en">Your phone contacts, your location, or photos and files you did not choose.</span></li>
+    <li><span data-l="ne" lang="ne">यो वेबसाइटमा: कुकी, एनालिटिक्स वा ट्र्याकिङ केही पनि छैन। भाषाको रोजाइ तपाईंकै फोनमा मात्र सम्झिइन्छ।</span><span data-l="en" lang="en">On this website: no cookies, analytics or tracking at all. Your language choice is remembered on your own phone only.</span></li>
   </ul>
-  <h2>Services that help us run</h2>
-  <p>The app runs on Microsoft Azure. Photos of your papers and daily backups are kept in a private Google storage area. To read a photo, it is sent to two services: Anthropic (Claude) and Google Cloud Vision. Text-message codes are sent through Akash SMS. Google receives a sign-in request only if you choose Continue with Google.</p>
-  <h2>This website and the film</h2>
-  <p>abhilekh.org sets no cookies and runs no analytics. The film on the home page is hosted on YouTube. Nothing is loaded from YouTube until you tap play; from then on, YouTube’s own privacy terms apply to that video. We use the privacy-enhanced (youtube-nocookie.com) player.</p>
-  <h2>Questions or deletion</h2>
-  <p>Write to <a href="mailto:hello@zentrust.world">hello@zentrust.world</a> and we will delete your account and what is stored with it.</p>
-  <p class="illus-note">Last updated 6 December 2026.</p>
-</article>
+
+  <h2 id="s3">3 · <span data-l="ne" lang="ne">कसरी प्रयोग हुन्छ</span><span data-l="en" lang="en">How it is used</span></h2>
+  <ul>
+    <li><span data-l="ne" lang="ne">तपाईंका कागज राख्न, पढ्न, खोज्न र तपाईंले रोजेको डाक्टरलाई देखाउन मात्र।</span><span data-l="en" lang="en">Only to keep, read and search your papers, and to show them to the doctor you choose.</span></li>
+    <li><span data-l="ne" lang="ne">SMS र इमेलमा साइन इन कोड मात्र जान्छ, स्वास्थ्यको जानकारी कहिल्यै होइन।</span><span data-l="en" lang="en">Texts and emails carry sign-in codes only, never health information.</span></li>
+    <li><span data-l="ne" lang="ne">विज्ञापन छैन। तपाईंको जानकारी बेचिँदैन, भाडामा दिइँदैन।</span><span data-l="en" lang="en">No advertising. Your information is never sold or rented.</span></li>
+    <li><span data-l="ne" lang="ne">अभिलेखले सल्लाह दिँदैन, र तपाईंको जानकारीबाट कुनै निष्कर्ष निकाल्दैन।</span><span data-l="en" lang="en">Abhilekh gives no advice and draws no conclusions from your information.</span></li>
+  </ul>
+
+  <h2 id="s4">4 · <span data-l="ne" lang="ne">सेयर: तपाईंको QR वा जडानबाट मात्र</span><span data-l="en" lang="en">Sharing: only by your QR or connection</span></h2>
+  <ul>
+    <li><span data-l="ne" lang="ne">तपाईंले सेयर नबनाएसम्म तपाईंका कागज कसैले देख्दैन। सेयर १५ मिनेट चल्छ, वाटरमार्कसहित, डाउनलोड नमिल्ने; बनाउन PIN वा औँठाछाप चाहिन्छ, रोक्न एक थिचाइ।</span><span data-l="en" lang="en">Nobody sees your papers unless you create a share. A share lasts 15 minutes, carries a watermark and cannot be downloaded; creating one needs your PIN or fingerprint, stopping it one tap.</span></li>
+    <li><span data-l="ne" lang="ne">क्लिनिक वा ल्याबसँग जोडिनु तपाईंले आफैँ QR स्क्यान गरेर मात्र हुन्छ। <span class="plan">योजना · Planned</span> जोडिएको ल्याबले आफूले पठाएको रिपोर्ट मात्र देख्छ, तपाईंका अरू कागज होइन।</span><span data-l="en" lang="en">Connecting to a clinic or lab happens only when you scan its QR yourself. <span class="plan">योजना · Planned</span> A connected lab sees only the reports it sent, never your other papers.</span></li>
+  </ul>
+
+  <h2 id="s5">5 · <span data-l="ne" lang="ne">कुन सेवाले के गर्छ</span><span data-l="en" lang="en">Who handles your data</span></h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th><span data-l="ne" lang="ne">सेवा</span><span data-l="en" lang="en">Service</span></th><th><span data-l="ne" lang="ne">के गर्छ</span><span data-l="en" lang="en">What it does</span></th></tr></thead>
+    <tbody>
+      <tr><td>Microsoft Azure</td><td><span data-l="ne" lang="ne">एप चलाउँछ र अभिलेख राख्छ।</span><span data-l="en" lang="en">Runs the app and keeps the record.</span></td></tr>
+      <tr><td><span data-l="ne" lang="ne">Google (निजी भण्डारण)</span><span data-l="en" lang="en">Google (private storage)</span></td><td><span data-l="ne" lang="ne">कागजका फोटो र दैनिक ब्याकअप राख्छ।</span><span data-l="en" lang="en">Keeps the photos of your papers and the daily backups.</span></td></tr>
+      <tr><td>Anthropic (Claude) · Google Cloud Vision</td><td><span data-l="ne" lang="ne">फोटो पढ्छन्: दुई छुट्टाछुट्टै पढ्ने, ताकि दुवै मिलेमा मात्र केही भरियोस्।</span><span data-l="en" lang="en">Read the photos: two separate readers, so that nothing is filled in unless both agree.</span></td></tr>
+      <tr><td>Akash SMS</td><td><span data-l="ne" lang="ne">साइन इन कोड SMS मा पठाउँछ।</span><span data-l="en" lang="en">Sends sign-in codes by SMS.</span></td></tr>
+      <tr><td>Google</td><td><span data-l="ne" lang="ne">तपाईंले “Google ले जारी राख्नुहोस्” छान्नुभयो भने मात्र साइन इन।</span><span data-l="en" lang="en">Sign-in only, if you choose Continue with Google.</span></td></tr>
+      <tr><td>YouTube</td><td><span data-l="ne" lang="ne">यो साइटको फिल्म, तपाईंले प्ले थिचेपछि मात्र (youtube-nocookie.com)।</span><span data-l="en" lang="en">The film on this site, only after you tap play (youtube-nocookie.com).</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="s6">6 · <span data-l="ne" lang="ne">सुरक्षा</span><span data-l="en" lang="en">How it is protected</span></h2>
+  <ul>
+    <li><span data-l="ne" lang="ne">PIN पहिले कोडले साइन इन गरिएको फोनमा मात्र चल्छ। लगातार ५ पटक गलत PIN भए १५ मिनेट पर्खनु पर्छ; १० पटक भए नयाँ कोड।</span><span data-l="en" lang="en">Your PIN works only on a phone already signed in with a code. Five wrong tries in a row mean a 15-minute wait; ten mean a new code.</span></li>
+    <li><span data-l="ne" lang="ne">PIN फेरि बनाएपछि अरू सबै फोन साइन आउट हुन्छन् र नयाँ सेयर २४ घण्टा पर्खिन्छ। सेयर रोक्न कहिल्यै रोकिँदैन।</span><span data-l="en" lang="en">After a PIN reset every other phone is signed out and new shares wait 24 hours. Stopping a share is never paused.</span></li>
+    <li><span data-l="ne" lang="ne">सेयर लिङ्क लामा र अनियमित हुन्छन्; बारम्बार गलत अनुमानलाई ढिलो पारिन्छ।</span><span data-l="en" lang="en">Share links are long and random; repeated wrong guesses are slowed down.</span></li>
+    <li><span data-l="ne" lang="ne">अभिलेखसँगको जडान HTTPS मा हुन्छ।</span><span data-l="en" lang="en">Connections to Abhilekh use HTTPS.</span></li>
+    <li><span data-l="ne" lang="ne">अभिलेखसँग कुनै सुरक्षा प्रमाणपत्र छैन, र स्वतन्त्र अडिट भएको छैन। त्यो नबदलिएसम्म यहाँ यही लेखिन्छ।</span><span data-l="en" lang="en">Abhilekh has no security certification and has not been independently audited. This page will say so until that changes.</span></li>
+  </ul>
+
+  <h2 id="s7">7 · <span data-l="ne" lang="ne">कति समय राखिन्छ</span><span data-l="en" lang="en">How long it is kept</span></h2>
+  <p><span data-l="ne" lang="ne">तपाईंले खाता नमेटाएसम्म। मेटाउन भन्नुभयो भने खाता, हरेक फोटो र पढिएको सबै कुरा मेटाइन्छ। ब्याकअपबाट हट्न कति दिन लाग्छ भन्ने अझै तय हुँदैछ; तय भएपछि यहाँ लेखिनेछ।</span><span data-l="en" lang="en">Until you delete your account. When you ask, the account, every photo and everything read from them is deleted. How many days it takes to clear the backups is still being decided; this page will say once it is.</span></p>
+
+  <h2 id="s8">8 · <span data-l="ne" lang="ne">तपाईंका अधिकार</span><span data-l="en" lang="en">Your rights</span></h2>
+  <ul>
+    <li><span data-l="ne" lang="ne">राखिएको सबै कुरा एपमा हेर्न।</span><span data-l="en" lang="en">See everything kept, in the app.</span></li>
+    <li><span data-l="ne" lang="ne">कुनै पनि सेयर जुनसुकै बेला रोक्न।</span><span data-l="en" lang="en">Stop any share at any time.</span></li>
+    <li><span data-l="ne" lang="ne">आफ्नो जानकारीको प्रति माग्न: <a href="mailto:hello@zentrust.world">hello@zentrust.world</a>।</span><span data-l="en" lang="en">Ask for a copy of your information: <a href="mailto:hello@zentrust.world">hello@zentrust.world</a>.</span></li>
+    <li id="delete"><span data-l="ne" lang="ne">साइन इन नगरी खाता मेटाउन: <a href="../delete/">मेरो खाता मेटाउनुहोस्</a>।</span><span data-l="en" lang="en">Delete your account without signing in: <a href="../delete/">Delete my account</a>.</span></li>
+  </ul>
+
+  <h2 id="s9">9 · <span data-l="ne" lang="ne">परिवारका अभिलेख</span><span data-l="en" lang="en">Family records</span></h2>
+  <p><span data-l="ne" lang="ne">एउटा खाताबाट परिवारका सदस्यका कागज राख्न सकिन्छ। ती कागज उहाँहरूकै हुन्; राख्नुअघि उहाँहरूको अनुमति लिनुहोस्। खाता मेटाउँदा तिनै कागज पनि मेटिन्छन्।</span><span data-l="en" lang="en">One account can keep papers for family members. Those papers are theirs; ask their permission before you keep them. Deleting the account deletes those papers too.</span></p>
+
+  <h2 id="s10">10 · <span data-l="ne" lang="ne">नेपालबाहिर</span><span data-l="en" lang="en">Data outside Nepal</span></h2>
+  <p><span data-l="ne" lang="ne">तपाईंको अभिलेख र फोटो नेपालबाहिरका सर्भरमा राखिन्छन् र पढिन्छन् (Microsoft, Google, Anthropic)। अभिलेखले तपाईंको जानकारी नेपालमै रहन्छ भनेर दाबी गर्दैन।</span><span data-l="en" lang="en">Your record and photos are kept and read on servers outside Nepal (Microsoft, Google, Anthropic). Abhilekh does not claim that your information stays in Nepal.</span></p>
+
+  <h2 id="s11">11 · <span data-l="ne" lang="ne">परिवर्तन</span><span data-l="en" lang="en">Changes</span></h2>
+  <p><span data-l="ne" lang="ne">यो पाना बदलिँदा तल मिति बदलिन्छ, र <a href="../updates/">अद्यावधिक</a> पानामा लेखिन्छ।</span><span data-l="en" lang="en">When this page changes, the date below changes and the change is listed on <a href="../updates/">Updates</a>.</span></p>
+
+  <h2 id="s12">12 · <span data-l="ne" lang="ne">सम्पर्क</span><span data-l="en" lang="en">Contact</span></h2>
+  <p><span data-l="ne" lang="ne">अभिलेख ZenTrust (एक गैरनाफामूलक संस्था) ले चलाउँछ। प्रश्न, सच्याउनु पर्ने कुरा वा गुनासो: <a href="mailto:hello@zentrust.world">hello@zentrust.world</a>।</span><span data-l="en" lang="en">Abhilekh is run by ZenTrust, a nonprofit. Questions, corrections or complaints: <a href="mailto:hello@zentrust.world">hello@zentrust.world</a>.</span></p>
+  <p class="small"><span data-l="ne" lang="ne">पछिल्लो पटक बदलिएको: ८ डिसेम्बर २०२६</span><span data-l="en" lang="en">Last updated 8 December 2026</span></p>
+</section>
+
 </main>
-
 <footer class="foot">
-  <div class="foot-grid">
-    <div><a class="brand light" href="../index.html"><span class="brand-ne" lang="ne">अभिलेख</span><span class="brand-en">Abhilekh</span></a><p class="small"><span data-l="en">A patient-controlled health record for Nepal. Pilot at Zen Healthcare, Balaju.</span><span data-l="ne" lang="ne">नेपालका लागि बिरामी-नियन्त्रित स्वास्थ्य अभिलेख। जेन हेल्थकेयर, बालाजुमा पाइलट।</span></p></div>
-    <nav aria-label="Footer"><p class="fh"><span data-l="en">Explore</span><span data-l="ne" lang="ne">हेर्नुहोस्</span></p><a href="../how-it-works/index.html"><span data-l="en">How it works</span><span data-l="ne" lang="ne">कसरी चल्छ</span></a><a href="../families/index.html"><span data-l="en">For families</span><span data-l="ne" lang="ne">परिवारका लागि</span></a><a href="../doctors/index.html"><span data-l="en">For doctors</span><span data-l="ne" lang="ne">डाक्टरका लागि</span></a><a href="../trust/index.html"><span data-l="en">Trust &amp; privacy</span><span data-l="ne" lang="ne">विश्वास र गोपनीयता</span></a><a href="../about/index.html"><span data-l="en">About</span><span data-l="ne" lang="ne">बारेमा</span></a><a href="../updates/index.html"><span data-l="en">Updates · Pilot</span><span data-l="ne" lang="ne">अद्यावधिक · पाइलट</span></a></nav>
-    <div><p class="fh"><span data-l="en">Contact</span><span data-l="ne" lang="ne">सम्पर्क</span></p><p><a href="mailto:hello@zentrust.world">hello@zentrust.world</a></p><p><a href="https://www.youtube.com/@abhilekhhealth" rel="noopener">YouTube · @abhilekhhealth</a></p><p>Kathmandu, Nepal</p></div>
-    <div><p class="fh"><span data-l="en">Legal</span><span data-l="ne" lang="ne">कानुनी</span></p><p><a href="../privacy/index.html"><span data-l="en">Privacy notice</span><span data-l="ne" lang="ne">गोपनीयता सूचना</span></a></p><p class="small"><span data-l="en">Abhilekh gives no medical advice. All records shown on this site are fictional illustrations.</span><span data-l="ne" lang="ne">अभिलेखले कुनै चिकित्सकीय सल्लाह दिँदैन। यो साइटमा देखाइएका सबै अभिलेख काल्पनिक हुन्।</span></p></div>
+  <div class="wrap">
+    <p class="f-brand"><span lang="ne">अभिलेख</span> Abhilekh</p>
+    <p><span data-l="ne" lang="ne">तपाईंको स्वास्थ्यको इतिहास तपाईंसँगै हिँड्छ, प्लास्टिकको झोलामा होइन।</span><span data-l="en" lang="en">Your medical history follows you, not a plastic bag.</span></p>
+    <nav class="f-links" aria-label="Footer">
+      <a href="../patients/"><span data-l="ne" lang="ne">बिरामी र परिवार</span><span data-l="en" lang="en">Patients and families</span></a>
+      <a href="../clinics/"><span data-l="ne" lang="ne">क्लिनिक र डाक्टर</span><span data-l="en" lang="en">Clinics and doctors</span></a>
+      <a href="../labs/"><span data-l="ne" lang="ne">ल्याब</span><span data-l="en" lang="en">Labs</span></a>
+      <a href="../about/"><span data-l="ne" lang="ne">बारेमा</span><span data-l="en" lang="en">About</span></a>
+      <a href="../updates/"><span data-l="ne" lang="ne">अद्यावधिक</span><span data-l="en" lang="en">Updates</span></a>
+      <a href="../privacy/"><span data-l="ne" lang="ne">गोपनीयता</span><span data-l="en" lang="en">Privacy</span></a>
+      <a href="../delete/"><span data-l="ne" lang="ne">मेरो खाता मेटाउनुहोस्</span><span data-l="en" lang="en">Delete my account</span></a>
+    </nav>
+    <p class="f-links"><a href="mailto:hello@zentrust.world">hello@zentrust.world</a>
+      <a href="https://whatsapp.com/channel/0029Vb9Pu5HA89MclrSpvs2w" rel="noopener"><span data-l="ne" lang="ne">WhatsApp च्यानल</span><span data-l="en" lang="en">WhatsApp Channel</span></a>
+      <a href="https://www.youtube.com/@abhilekhhealth" rel="noopener">YouTube</a></p>
+    <p class="small"><span data-l="ne" lang="ne">अभिलेखले कुनै चिकित्सा सल्लाह दिँदैन। यो साइटमा देखाइएका सबै कागज र नाम काल्पनिक नमूना हुन्। यो साइटले कुकी, विज्ञापन वा ट्र्याकिङ प्रयोग गर्दैन।</span><span data-l="en" lang="en">Abhilekh gives no medical advice. Every paper and name shown on this site is an invented sample. This site uses no cookies, advertising or tracking.</span></p>
   </div>
-  <p class="foot-base"><span data-l="en">This site collects no data and uses no cookies or tracking. The film plays from YouTube only after you tap play.</span><span data-l="ne" lang="ne">यो साइटले कुनै डेटा सङ्कलन गर्दैन, कुकी वा ट्र्याकिङ प्रयोग गर्दैन। फिल्म तपाईंले प्ले थिचेपछि मात्र YouTube बाट चल्छ।</span> · abhilekh.org</p>
 </footer>
-
 <script src="../main.js" defer></script>
 </body>
 </html>

@@ -2,6 +2,13 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 8 Dec 2026 (evening): website v4 built (PR, not deployed)
+
+- Website v4 built in `site-next/` from a small generator in `site-src/` (PRD: docs/website-prd-v4.md; entry PRD copied to docs/entry-and-workspaces-prd-v0.1.md). Eight pages: /, /patients, /clinics, /labs, /privacy (12 sections, providers named), /delete, /about, /updates; old addresses redirect (/families, /how-it-works, /doctors, /trust, /balaju). Home ~4,700 px on a phone (was ~16,500); HTML ~25 KB (was 120 KB).
+- "See a sample first" links to app.abhilekh.org/?try=1 (separate app PR adds that link; needs the app deploy with PR #59).
+- Checked: every page at 390 px and 1280 px in Chrome, Nepali and English; no script errors; no sideways scrolling.
+- Not checked: real Android phones on mobile data; native Nepali review; redirects on Cloudflare (only written, not served yet). Open: deletion days incl. backups (stated as "being decided" on /privacy and /delete).
+
 ## 6 Dec 2026 (evening): Balaju pilot plan, invitation list, website for the pilot
 
 - Plan: "Abhilekh at Balaju: first 30 days" (docs/balaju-first-30-days-plan.md; Claude doc, Drive and project copies). Goal 100 activated users in 30 days; WhatsApp Channel created (link on /balaju); Dr. Shrestha decided to invite clinic-held contacts, patients with 2+ visits first.
