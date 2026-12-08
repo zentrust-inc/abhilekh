@@ -2,6 +2,12 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 8 Dec 2026 (20:25): Clinics page text replaced with Dr. Shrestha's story version (PR #70)
+
+- /clinics rewritten from Dr. Shrestha's own draft: headline "The patient is on the phone. The file is back at the clinic." and six moments in the doctor's words (the call about the tablets, "was it higher last time?", the hospital papers, the lost file, the internet down, the patient's QR), then 5 FAQs (also in the FAQ markup) and a closing question with the email link. Nepali first, written as speech.
+- His rules for this page: emotional hooks, not a to-do list; no hero buttons; no names of people, clinics or organisations; nothing labelled Planned (features not built yet are left off, not claimed); no physical setup offered. The 19:50 version below is replaced.
+- Checked: Chrome 390 px and 1280 px, ne/en; no errors; no sideways scroll; FAQ markup parses. Not checked: native Nepali review. The home-page clinics card still has the 19:50 wording.
+
 ## 8 Dec 2026 (19:50): Clinics page rewritten as "Abhilekh for clinics and doctors" (PR)
 
 - /clinics now presents the clinic register (Aangan, renamed "Abhilekh for clinics and doctors" by Dr. Shrestha): your patient register on your own computer, one search box, one page per patient, lab values from PDF, papers by phone on the clinic Wi-Fi, forms changed by the doctor, staff phones; where records stay; links to the patient's Abhilekh (QR live; send, connect and requests Planned); 8 FAQs (also in the FAQ markup); "Write to us to try it" and the GitHub code. Download, demo, each clinic's own Drive, open-source licence and OpenMRS/Bahmni-based forms tagged Planned. Facts taken from the Aangan README and Dr. Shrestha's docs "Aangan: features so far" and "Aangan → Abhilekh: sending papers to a patient". Home clinics card updated to match.

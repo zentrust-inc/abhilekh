@@ -2,75 +2,65 @@ path: clinics/
 nav: clinics
 title_ne: क्लिनिक र डाक्टरका लागि अभिलेख
 title_en: Abhilekh for clinics and doctors
-desc: Abhilekh for clinics and doctors: the patient register on the clinic's own computer. One search box, one page per patient, lab reports read from PDF, papers photographed on the clinic Wi-Fi. Works without internet. Built at Zen Healthcare, Balaju.
-ld: {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does it need internet?","acceptedAnswer":{"@type":"Answer","text":"Not on the clinic computer: the register, search, visits, lab reports and photos from phones on the clinic Wi-Fi all work offline. Staff phones away from the clinic, and reading a patient's QR, need internet."}},{"@type":"Question","name":"How do I install it?","acceptedAnswer":{"@type":"Answer","text":"Today it runs on a Windows computer and we set it up with you. A download anyone can install, and a version that runs in the browser with nothing to install, are planned."}},{"@type":"Question","name":"Where are my patients' records kept?","acceptedAnswer":{"@type":"Answer","text":"On your clinic's computer. Only locked copies leave it, for staff phones and the off-site backup. Abhilekh cannot read them."}},{"@type":"Question","name":"Can a doctor working alone use it?","acceptedAnswer":{"@type":"Answer","text":"Yes. A doctor working alone is a clinic of one: it runs on one laptop."}},{"@type":"Question","name":"Which lab reports can it read?","acceptedAnswer":{"@type":"Answer","text":"Today it reads the PDF reports of Reliable lab and fills in the values for the doctor to check; values it cannot read are left blank. Reports from other labs are typed in. More labs are planned."}},{"@type":"Question","name":"Does it tell the doctor what to do?","acceptedAnswer":{"@type":"Answer","text":"No. It keeps and arranges the record. The clinic sets its own limits, which mark values for the doctor. The patient's Abhilekh shows papers as printed and never interprets."}},{"@type":"Question","name":"How do patients get their papers?","acceptedAnswer":{"@type":"Answer","text":"Planned: when the doctor chooses, the status sheet and the lab's own PDFs go to the patient's Abhilekh, as printed. Patients connect by scanning the clinic's QR."}},{"@type":"Question","name":"Is it open source?","acceptedAnswer":{"@type":"Answer","text":"The code is public on GitHub. Publishing it under an open-source licence, with standard forms based on OpenMRS and Bahmni, is planned."}}]}
+desc: The patient calls and asks about the tablets. Their whole story opens on your phone in seconds, even when the file is back at the clinic.
+ld: {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I get it?","acceptedAnswer":{"@type":"Answer","text":"The code is public on GitHub and runs on a Windows computer. Write to us and we'll help you get started."}},{"@type":"Question","name":"Does it work for a doctor working alone?","acceptedAnswer":{"@type":"Answer","text":"Yes. One laptop is a whole clinic."}},{"@type":"Question","name":"Where do my patients' records live?","acceptedAnswer":{"@type":"Answer","text":"On your clinic computer. Only encrypted copies leave it, for your enrolled phones and the off-site backup."}},{"@type":"Question","name":"Who decides what a result means?","acceptedAnswer":{"@type":"Answer","text":"You do. Abhilekh keeps the record. Your clinic sets the limits it uses to flag results, and the judgement stays yours."}},{"@type":"Question","name":"Is it open source?","acceptedAnswer":{"@type":"Answer","text":"The code is public on GitHub."}}]}
 
 <section class="hero wrap">
   <p class="eyebrow">{I:clinic} [[क्लिनिक र डाक्टरका लागि अभिलेख || Abhilekh for clinics and doctors]]</p>
-  <h1>[[बिरामीको दर्ता, तपाईंकै कम्प्युटरमा। || Your patient register, on your own computer.]]</h1>
-  <p class="lead">[[एउटा खोज बाकस, हरेक बिरामीको एउटा पाना। ल्याबको PDF रिपोर्टबाट अङ्क आफैँ भरिन्छ, तपाईं जाँच्नुहुन्छ। इन्टरनेट नभए पनि चल्छ। || One search box, one page per patient. Lab values fill in from the lab's PDF, and you check them. Works without internet.]]</p>
-  <p class="small">[[क्लिनिक, डाक्टर र कर्मचारीका लागि। एक्लै काम गर्ने डाक्टर पनि एउटा क्लिनिक नै हो। जेन हेल्थकेयर, बालाजुमा बनाइएको। || For clinics, doctors and staff. A doctor working alone is a clinic of one. Built at Zen Healthcare, Balaju.]]</p>
-  <p class="cta"><a class="btn" href="mailto:hello@zentrust.world?subject=Abhilekh%20for%20clinics">[[प्रयोग गर्न लेख्नुहोस् || Write to us to try it]]</a> <a class="btn btn-ghost" href="https://github.com/zentrust-inc/aangan" rel="noopener">[[GitHub मा कोड || The code on GitHub]] <span aria-hidden="true">→</span></a></p>
-  <p class="small">[[डाउनलोड गरेर इन्स्टल गर्ने संस्करण र नमूना डेमो: <span class="plan">योजना · Planned</span> || A download to install yourself, and a demo with sample patients: <span class="plan">योजना · Planned</span>]]</p>
+  <h1>[[बिरामी फोनमा हुनुहुन्छ। फाइल क्लिनिकमा छ। || The patient is on the phone. The file is back at the clinic.]]</h1>
 </section>
 
-<section class="wrap wrap-wide">
-  <h2 class="center">[[यसले के गर्छ || What it does]]</h2>
-  <ul class="rules">
-    <li>{I:search}<div><b>[[एउटा खोज बाकस। || One search box.]]</b> [[नाम, फोन नम्बरको कुनै पनि भाग, ठाउँ, औषधि, रोग, नोट वा ल्याब रिपोर्टभित्रको शब्द। Shrestha र Shresta, Kalimati र कालीमाटी एकअर्कालाई भेट्छन्। || Name, any part of a phone number, place, medicine, diagnosis, a note, or a word inside a lab report. Shrestha and Shresta, Kalimati and कालीमाटी find each other.]]</div></li>
-    <li>{I:patient}<div><b>[[हरेक बिरामीको एउटा पाना। || One page per patient.]]</b> [[अहिलेसम्मको कथा, समयसँगै औषधि, भेटअनुसार अङ्क र सानो ट्रेन्ड रेखा, कागजहरू, र हरेक सुधार: पुरानो, नयाँ, कसले, कहिले। केही पनि मेटिँदैन। || The story so far, medicines over time, values by visit with a small trend line, the papers, and every correction: old, new, who, when. Nothing is ever deleted.]]</div></li>
-    <li>{I:lab}<div><b>[[PDF बाट ल्याब रिपोर्ट। || Lab reports from PDF.]]</b> [[रिपोर्ट सधैँजस्तै फोल्डरमा राख्नुहोस्; अङ्क, ल्याबको फ्ल्याग र दायरा भरिएर आउँछन्, तपाईं जाँचेर सेभ गर्नुहुन्छ। पढ्न नसकेको खाली रहन्छ, केही अनुमान गरिँदैन। || Save the report in its folder as always; the values arrive filled in with the lab's flag and range, and you check and save. What could not be read stays blank; nothing is guessed.]]</div></li>
-    <li>{I:camera}<div><b>[[क्लिनिकको Wi-Fi मा फोनले कागज। || Papers by any phone on the clinic Wi-Fi.]]</b> [[QR स्क्यान गर्नुहोस्, फोटो खिच्नुहोस्। एप, लगइन वा इन्टरनेट चाहिँदैन; फोटो क्लिनिकबाहिर जाँदैन। पाना स्क्यानजस्तै सिधा र सेतो पारिन्छ। || Scan a QR, take photos. No app, no sign-in, no internet; the photos never leave the clinic. Each page is straightened and whitened like a scan.]]</div></li>
-    <li>{I:form}<div><b>[[फारम तपाईं आफैँ बदल्नुहुन्छ। || Forms you change yourself.]]</b> [[प्रश्न, खण्ड, अङ्ग्रेजी र नेपाली शब्द, प्रोग्रामर बिना। हरेक परिवर्तन नयाँ संस्करण; पुराना भेटमा पुराना प्रश्न देखिइरहन्छन्। मिति वि.सं. र ई.सं. दुवैमा। || Questions, sections, English and Nepali wording, with no programmer. Every change is a new version; old visits keep their old questions. Dates in both BS and AD.]]</div></li>
-    <li>{I:phone}<div><b>[[कर्मचारीको फोनमा पनि। || On staff phones too.]]</b> [[क्लिनिकको कम्प्युटरबाट दर्ता गरिएको फोनमा उही पाना, लक गरिएको प्रतिबाट। || The same screens on phones enrolled from the clinic computer, read from the locked copy.]]</div></li>
-  </ul>
+<section class="wrap narrow">
+  <h2>[["डाक्टर साब, तपाईंले दिनुभएको चक्की खाइरहूँ कि?" || "Doctor, should I keep taking the tablets you gave me?"]]</h2>
+  <p>[[अनुहार सम्झनुहुन्छ, डोज सम्झनुहुन्न। उहाँ फोनमा पर्खिरहनुभएको छ, फाइल सहरको अर्को छेउको दराजमा छ। || You remember her face. You don't remember the dose. She's waiting on the line, and the file is in a cupboard across town.]]</p>
+  <p>[[अभिलेखमा नामका दुई अक्षर टाइप गर्नुहोस्, उहाँको पूरा कथा अगाडि आउँछ: के औषधि दिनुभयो, पछिल्लो रिपोर्टमा के थियो, फेरि कहिले आउन भन्नुभएको थियो। उहाँ अगाडि बसेजस्तै जवाफ दिनुहुन्छ। || With Abhilekh you type two letters of her name, and her whole story is in front of you: what you prescribed, what the last report said, the day you asked her to come back. You answer as if she were sitting in front of you.]]</p>
 </section>
 
-<section class="wrap">
-  <h2>[[तपाईंका बिरामीका अभिलेख कहाँ रहन्छन् || Where your patients' records stay]]</h2>
-  <ul class="ticks">
-    <li>[[क्लिनिककै कम्प्युटरमा। मूल दर्ता त्यहीँ हुन्छ, र खुला रहँदा दिनको एक पटक त्यहीँ ब्याकअप बन्छ। || On the clinic's own computer. The register itself is there, and while it is open a backup is made there once a day.]]</li>
-    <li>[[कम्प्युटर छोड्ने कुरा लक गरिएको प्रति मात्र हो (AES-256), कर्मचारीको फोन र बाहिरको ब्याकअपका लागि। Google ले राख्छ तर पढ्न सक्दैन। || Only locked copies leave the computer (AES-256), for staff phones and the off-site backup. Google stores them but cannot read them.]]</li>
-    <li>[[हरेक क्लिनिकको लक गरिएको प्रति त्यही क्लिनिकको आफ्नै Google Drive मा। || Each clinic's locked copy in that clinic's own Google Drive.]] <span class="plan">योजना · Planned</span></li>
-  </ul>
+<section class="wrap narrow">
+  <h2>[["अघिल्लो पटक योभन्दा बढी थियो कि?" || "Was it higher last time?"]]</h2>
+  <p>[[आजको रिपोर्ट हातमा छ। चाहिएको चाहिँ तीन महिना अघिको हो, कुनै फोल्डरमा, कुनै झोलामा, घरमा। || Today's report is in your hand. The one you need is from three months ago, somewhere in a folder, in a bag, at home.]]</p>
+  <p>[[अभिलेखमा तीन महिना अघि र आज छेउछेउमै हुन्छन्, बीचमा रेखासहित। ल्याबकै रिपोर्ट एक ट्याप पर छ, ल्याबले छापेजस्तै। || In Abhilekh, three months ago and today sit side by side, with the line between them. The lab's own report is one tap away, exactly as the lab printed it.]]</p>
 </section>
 
-<section class="wrap">
-  <h2>[[बिरामीको अभिलेखसँग || With your patients' Abhilekh]]</h2>
-  <ul class="ticks">
-    <li>[[बिरामीले QR देखाए तपाईं कुनै पनि फोनको ब्राउजरमा १५ मिनेट हेर्नुहुन्छ, केही इन्स्टल नगरी। || When a patient shows you a QR, you read it for 15 minutes in any phone browser, with nothing to install.]] <a href="{ROOT}patients/">[[बिरामीको पाना || Patients page]]</a></li>
-  </ul>
-  <ul class="ticks plan-list">
-    <li>[[पठाउनुहोस्: डाक्टरले रोजे मात्र, स्टेटस सिट र ल्याबकै PDF बिरामीको अभिलेखमा, छापिएजस्तै। बाँकी दर्ता कहिल्यै जाँदैन। || Send: only when the doctor chooses, the status sheet and the lab's own PDFs go to the patient's Abhilekh, as printed. The rest of the register never leaves.]] <span class="plan">योजना · Planned</span></li>
-    <li>[[बिरामी क्लिनिकको QR स्क्यान गरेर जोडिन्छन्; SMS ले पुष्टि भएको फोन नम्बर तपाईंको अभिलेखसँग मिलाइन्छ, र कर्मचारीले एक पटक पुष्टि गर्छन्। || Patients connect by scanning the clinic's QR; their SMS-confirmed phone number is matched to your records, and staff confirm once.]] <span class="plan">योजना · Planned</span></li>
-    <li>[[बिरामीले अभिलेखबाटै भेट वा रगत जाँच माग्छन्; नतिजा त्यही मागमुनि देखिन्छ। || Patients request a visit or blood test from Abhilekh; the results appear under that request.]] <span class="plan">योजना · Planned</span></li>
-  </ul>
+<section class="wrap narrow">
+  <h2>[["अस्पतालका कागज ल्याएको छु।" || "I brought the hospital papers."]]</h2>
+  <p>[[उहाँ डिस्चार्ज समरी र दुई रिपोर्ट खोल्नुहुन्छ। आज बेलुका घर लैजानुहुन्छ, अर्को पटक बिर्सनुहुन्छ। || She unfolds a discharge summary and two reports. She'll take them home tonight, and next time she'll forget them.]]</p>
+  <p>[[क्लिनिकको Wi-Fi मा जोडिएको फोनले हरेक पानाको फोटो खिच्छ, र कागज उहाँकै अभिलेखमा बस्छन्। क्लिनिकबाहिर जाँदैनन्। अर्को भेटमा झोला नआए पनि कागज त्यहीँ हुन्छन्। || A phone on the clinic Wi-Fi takes a picture of each page, and the papers stay with her record. They never leave the clinic. Next visit they're already there, even if her bag isn't.]]</p>
 </section>
 
-<section class="wrap">
-  <h2>[[प्रायः सोधिने प्रश्न || Questions clinics ask]]</h2>
+<section class="wrap narrow">
+  <h2>[["गाउँ त थाहा छ, फाइलचाहिँ भेटिँदैन।" || "I know her village. I can't find her file."]]</h2>
+  <p>[[आधा फोन नम्बर, दुई किसिमले लेखिएको नाम, दिएको याद भएको एउटा औषधि। त्यति नै पुग्छ। जे याद छ, त्यसैबाट अभिलेखले उहाँलाई भेट्छ। || You have half a phone number, a name spelled two ways, a medicine you remember giving. That's enough. Abhilekh finds her from whatever you still remember.]]</p>
+</section>
+
+<section class="wrap narrow">
+  <h2>[["इन्टरनेट गयो। बाहिर बिरामीको लाइन छ।" || "The internet is down. The waiting room is full."]]</h2>
+  <p>[[केही रोकिँदैन। दर्ता तपाईंकै क्लिनिकको कम्प्युटरमा बस्छ, त्यसैले राउटर झिमझिम गरिरहँदा पनि हरेक खोज, हरेक भेट र हरेक रिपोर्ट चलिरहन्छ। || Nothing stops. The register lives on your clinic computer, so every search, every visit and every report keeps working while the router blinks.]]</p>
+</section>
+
+<section class="wrap narrow">
+  <h2>[["अर्को अस्पतालका कागज उहाँको फोनमा छन्।" || "She has the papers from the other hospital on her phone."]]</h2>
+  <p>[[बिरामीसँग उहाँको अभिलेख छ भने उहाँले QR देखाउनुहुन्छ, र उहाँले त्यहाँ राखेका कागज तपाईंको फोनमा १५ मिनेट खुल्छन्। केही इन्स्टल गर्नु पर्दैन। उहाँको इतिहास उहाँसँगै आउँछ, र उहाँकै रहन्छ। || When a patient carries her Abhilekh, she shows you a QR code, and the papers she keeps there open on your phone for 15 minutes. You don't install anything. Her history arrives with her, and it stays hers.]]</p>
+</section>
+
+<section class="wrap narrow">
+  <h2>[[जान्न चाहनुहुने केही कुरा || A few things you'll want to know]]</h2>
   <div class="faq">
-    <details><summary>[[इन्टरनेट चाहिन्छ? || Does it need internet?]]</summary>
-      <p>[[क्लिनिकको कम्प्युटरमा चाहिँदैन: दर्ता, खोज, भेट, ल्याब रिपोर्ट र क्लिनिकको Wi-Fi बाट फोटो सबै अफलाइन चल्छन्। क्लिनिकबाहिर कर्मचारीको फोन, र बिरामीको QR हेर्न इन्टरनेट चाहिन्छ। || Not on the clinic computer: the register, search, visits, lab reports and photos from phones on the clinic Wi-Fi all work offline. Staff phones away from the clinic, and reading a patient's QR, need internet.]]</p></details>
-    <details><summary>[[कसरी इन्स्टल गर्ने? || How do I install it?]]</summary>
-      <p>[[आज यो Windows कम्प्युटरमा चल्छ, र हामी तपाईंसँगै मिलाउँछौँ। जसले पनि आफैँ इन्स्टल गर्न मिल्ने डाउनलोड, र केही इन्स्टल नगरी ब्राउजरमै चल्ने संस्करण योजनामा छन्। || Today it runs on a Windows computer and we set it up with you. A download anyone can install, and a version that runs in the browser with nothing to install, are planned.]]</p></details>
-    <details><summary>[[बिरामीका अभिलेख कहाँ राखिन्छन्? || Where are my patients' records kept?]]</summary>
-      <p>[[तपाईंको क्लिनिकको कम्प्युटरमा। कर्मचारीको फोन र बाहिरको ब्याकअपका लागि लक गरिएको प्रति मात्र बाहिर जान्छ; अभिलेखले पढ्न सक्दैन। || On your clinic's computer. Only locked copies leave it, for staff phones and the off-site backup. Abhilekh cannot read them.]]</p></details>
-    <details><summary>[[एक्लै काम गर्ने डाक्टरले प्रयोग गर्न मिल्छ? || Can a doctor working alone use it?]]</summary>
-      <p>[[मिल्छ। एक्लै काम गर्ने डाक्टर पनि एउटा क्लिनिक नै हो: एउटै ल्यापटपमा चल्छ। || Yes. A doctor working alone is a clinic of one: it runs on one laptop.]]</p></details>
-    <details><summary>[[कुन ल्याबका रिपोर्ट पढ्छ? || Which lab reports can it read?]]</summary>
-      <p>[[आज रिलायबल ल्याबका PDF रिपोर्ट पढेर डाक्टरले जाँच्न अङ्क भर्छ; पढ्न नसकेको खाली रहन्छ। अरू ल्याबका रिपोर्ट टाइप गरिन्छन्। थप ल्याब योजनामा छन्। || Today it reads the PDF reports of Reliable lab and fills in the values for the doctor to check; values it cannot read are left blank. Reports from other labs are typed in. More labs are planned.]]</p></details>
-    <details><summary>[[के यसले डाक्टरलाई के गर्ने भन्छ? || Does it tell the doctor what to do?]]</summary>
-      <p>[[भन्दैन। यसले अभिलेख राख्छ र मिलाउँछ। क्लिनिकले आफ्नै सीमा तोक्छ, जसले डाक्टरका लागि अङ्क चिन्ह लगाउँछ। बिरामीको अभिलेखले कागज छापिएजस्तै देखाउँछ, कहिल्यै व्याख्या गर्दैन। || No. It keeps and arranges the record. The clinic sets its own limits, which mark values for the doctor. The patient's Abhilekh shows papers as printed and never interprets.]]</p></details>
-    <details><summary>[[बिरामीले आफ्ना कागज कसरी पाउँछन्? || How do patients get their papers?]]</summary>
-      <p>[[योजना: डाक्टरले रोजेपछि स्टेटस सिट र ल्याबकै PDF बिरामीको अभिलेखमा जान्छ, छापिएजस्तै। बिरामी क्लिनिकको QR स्क्यान गरेर जोडिन्छन्। || Planned: when the doctor chooses, the status sheet and the lab's own PDFs go to the patient's Abhilekh, as printed. Patients connect by scanning the clinic's QR.]]</p></details>
+    <details><summary>[[यो कसरी पाउने? || How do I get it?]]</summary>
+      <p>[[कोड <a href="https://github.com/zentrust-inc/aangan" rel="noopener">GitHub</a> मा सार्वजनिक छ र Windows कम्प्युटरमा चल्छ। <a href="mailto:hello@zentrust.world?subject=Abhilekh%20for%20clinics">हामीलाई लेख्नुहोस्</a>, सुरु गर्न सघाउँछौँ। || The code is public on <a href="https://github.com/zentrust-inc/aangan" rel="noopener">GitHub</a> and runs on a Windows computer. <a href="mailto:hello@zentrust.world?subject=Abhilekh%20for%20clinics">Write to us</a> and we'll help you get started.]]</p></details>
+    <details><summary>[[एक्लै काम गर्ने डाक्टरलाई पनि मिल्छ? || Does it work for a doctor working alone?]]</summary>
+      <p>[[मिल्छ। एउटा ल्यापटप नै पूरा क्लिनिक हो। || Yes. One laptop is a whole clinic.]]</p></details>
+    <details><summary>[[बिरामीका अभिलेख कहाँ रहन्छन्? || Where do my patients' records live?]]</summary>
+      <p>[[तपाईंको क्लिनिकको कम्प्युटरमा। तपाईंका दर्ता गरिएका फोन र बाहिरको ब्याकअपका लागि इन्क्रिप्ट गरिएका प्रति मात्र बाहिर जान्छन्। || On your clinic computer. Only encrypted copies leave it, for your enrolled phones and the off-site backup.]]</p></details>
+    <details><summary>[[नतिजाको अर्थ कसले तय गर्छ? || Who decides what a result means?]]</summary>
+      <p>[[तपाईंले। अभिलेखले अभिलेख मात्र राख्छ। नतिजामा चिन्ह लगाउने सीमा तपाईंको क्लिनिकले तोक्छ, र निर्णय तपाईंकै रहन्छ। || You do. Abhilekh keeps the record. Your clinic sets the limits it uses to flag results, and the judgement stays yours.]]</p></details>
     <details><summary>[[यो खुला स्रोत हो? || Is it open source?]]</summary>
-      <p>[[कोड GitHub मा सार्वजनिक छ। खुला स्रोत लाइसेन्समा प्रकाशन, र OpenMRS र Bahmni मा आधारित साधारण फारम योजनामा छन्। || The code is public on GitHub. Publishing it under an open-source licence, with standard forms based on OpenMRS and Bahmni, is planned.]]</p></details>
+      <p>[[कोड <a href="https://github.com/zentrust-inc/aangan" rel="noopener">GitHub</a> मा सार्वजनिक छ। || The code is public on <a href="https://github.com/zentrust-inc/aangan" rel="noopener">GitHub</a>.]]</p></details>
   </div>
 </section>
 
-<section class="wrap center">
-  <h2>[[आफ्नो क्लिनिकमा प्रयोग गर्न || To use it in your clinic]]</h2>
-  <p>[[<a href="mailto:hello@zentrust.world?subject=Abhilekh%20for%20clinics">hello@zentrust.world</a> मा क्लिनिकको नाम, ठाउँ र फोन लेख्नुहोस्। || Write your clinic's name, place and phone to <a href="mailto:hello@zentrust.world?subject=Abhilekh%20for%20clinics">hello@zentrust.world</a>.]]</p>
-  <p class="small">[[जेन हेल्थकेयरका कर्मचारी: <a href="https://clinic.abhilekh.org/">आफ्नो फोनमा खोल्नुहोस्</a> (दर्ता गरिएका फोनमा मात्र)। || Zen Healthcare staff: <a href="https://clinic.abhilekh.org/">open on your phone</a> (enrolled phones only).]]</p>
+<section class="wrap narrow center">
+  <h2>[[बिरामीले फोन गर्दा तपाईं सबभन्दा पहिले के हेर्न चाहनुहुन्छ? || What do you wish you could pull up when a patient calls?]]</h2>
+  <p>[[पछिल्लो प्रेस्क्रिप्सन? तीन भेट अघिको रिपोर्ट? फेरि आउन भनेको दिन? || The last prescription? The report from three visits ago? The day you asked them to come back?]]</p>
+  <p><a href="mailto:hello@zentrust.world?subject=Abhilekh%20for%20clinics">[[सबभन्दा पहिले के खोज्नुहुन्छ, हामीलाई भन्नुहोस्। || Tell us what you reach for first.]]</a></p>
 </section>
