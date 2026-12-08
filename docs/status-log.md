@@ -2,6 +2,19 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 8 Dec 2026 (18:30): app deployed with PRs #59 and #65; clinics headline narrowed (PR #68)
+
+- Deployed by Claude via Kudu on Dr. Shrestha's yes. Live files matched main as it was just before #59, so the deploy was exactly #59 + #65: 6 changed files (server.mjs, README.md, public/i18n.js, patient.html, patient.js, style.css) and 1 new (data/sample-guest.json), fetched from GitHub at main 53a91f6 and each checked by SHA-256. Old files backed up to /home/data/deploy-backups/20261208-1815-before-pr59-65/. App restarted from the portal; start-up log clean (SMS akash, Google sign-in on, passkeys on, reading on, photos on, backup uploaded, register 13,534 names).
+- Checked live: /healthz 200; /api/me, /api/record, /api/shares 401 signed out; /api/sample 200 with Parbati's SAMPLE record and no cookie; app.abhilekh.org/?try=1 opens the SAMPLE record in Nepali at phone size. So the website's "See a sample first" button now works.
+- PR #68: clinics headline narrowed to "To read a patient's QR, the doctor installs nothing." (Aangan runs on the clinic PC). Reading a QR needs internet; Aangan on the clinic PC is local per the entry PRD, offline there likely but not tested.
+- Not checked: a real phone; native Nepali review. Open: Node runtime end-of-life notice from 26 Nov.
+
+## 8 Dec 2026 (late): v4.1 live; Aama's film back in the hero (PR)
+
+- PR #66 merged; checked live on abhilekh.org (clinics headline, two-readers demo, accuracy FAQ all served).
+- New PR at Dr. Shrestha's request: Aama's film (same thumbnail, YouTube only on tap) moves back to the top of the home page in place of the sample phone; the lower film section is removed. This departs from website PRD v4 (W3, hero row "No film here"); the PRD needs the same change. Film still on /patients. Home on a phone: ~5,800 px Nepali, ~6,100 px English.
+- Checked: Chrome 390 px and 1280 px, ne/en; tap loads the YouTube player; no script errors; no sideways scroll. Next: app deploy (#59 + #65) after Dr. Shrestha's yes.
+
 ## 8 Dec 2026 (night): website v4 live; v4.1 PR open
 
 - PRs #64 (website v4) and #65 (app ?try=1) merged by Dr. Shrestha. abhilekh.org already shows v4 (checked 8 Dec, 18:00), so the site publishes on merge; the app change (#65) still needs its deploy.
