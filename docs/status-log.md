@@ -2,6 +2,13 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 8 Dec 2026 (20:45): Patients and labs pages rewritten as stories (PR)
+
+- PR #70 merged (clinics stories live on merge). New PR rewrites /patients and /labs from Dr. Shrestha's drafts in the same voice: a moment people recognise, the stake, a short closing line. Rule he set for all public pages: sell the emotional hook; write like Chanakya with Lao Tzu and Osho.
+- /patients: "It's right here, doctor." Six moments; every claim checked against the live app (photo kept untouched, values checked against the paper, Unresolved, family records, 15-minute watermarked view-only QR share, log, stop without PIN, sign-in by SMS, email or Google). The "Coming next" section is removed: nothing planned on a live page.
+- /labs: "The report is ready. The phone is still ringing." Nothing for labs works yet, and the page says so in words ("We're working on what happens afterward"), with no Planned tags. Added the Viber resend moment and the lab's name on the page for years.
+- Checked: Chrome 390 px and 1280 px, ne/en; no errors; no sideways scroll. Not checked: native Nepali review.
+
 ## 8 Dec 2026 (20:25): Clinics page text replaced with Dr. Shrestha's story version (PR #70)
 
 - /clinics rewritten from Dr. Shrestha's own draft: headline "The patient is on the phone. The file is back at the clinic." and six moments in the doctor's words (the call about the tablets, "was it higher last time?", the hospital papers, the lost file, the internet down, the patient's QR), then 5 FAQs (also in the FAQ markup) and a closing question with the email link. Nepali first, written as speech.
