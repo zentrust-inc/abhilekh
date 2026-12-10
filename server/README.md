@@ -13,6 +13,12 @@ switched off. A screenshot or a photo of the screen cannot be prevented by a web
 Live test from 25 Nov 2026 with real papers of patients who have signed consent (Dr. Shrestha's decision). Every paper is
 confidential. The invented SAMPLE · नमूना papers stay as a demo ("Try it with a SAMPLE paper") and are labelled.
 
+## Share with an Aangan clinic
+
+The same 15-minute QR lets an Aangan doctor open the selected content as a read-only preview. The patient can also choose **Allow the clinic to keep a copy in Aangan** for that share. This allows a clinician to confirm saving the shared text and printed results. Photos remain in the watermarked Abhilekh viewer.
+
+`GET /api/s/:id/exchange` projects the selected content as `zentrust.exchange.v1` messages. It uses the same expiry and stop controls as the original viewer. `?check=1` checks the live share status without recording another open. The exchange schema is in `../schema/zentrust.exchange.v1.schema.json`.
+
 ## Run
 
     cd server && npm test          # 84 tests, node:test, no packages to install

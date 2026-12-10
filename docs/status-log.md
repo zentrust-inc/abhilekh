@@ -2,6 +2,12 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 10 Dec 2026 — Patient-controlled sharing with Aangan (B9)
+
+- The 15-minute QR opens selected records in Aangan read-only. Patients can stop the share from Abhilekh.
+- An unchecked option lets a patient authorize a clinic copy of the shared text and printed results. The clinician confirms the save on the chosen clinic record. Photos stay in the watermarked original viewer.
+- Automated coverage uses invented records for selection, permission, expiry and stopping a share. A real Windows clinic PC, a physical phone camera and native Nepali wording still need review.
+
 ## 8 Dec 2026 (20:45): Patients and labs pages rewritten as stories (PR)
 
 - PR #70 merged (clinics stories live on merge). New PR rewrites /patients and /labs from Dr. Shrestha's drafts in the same voice: a moment people recognise, the stake, a short closing line. Rule he set for all public pages: sell the emotional hook; write like Chanakya with Lao Tzu and Osho.
