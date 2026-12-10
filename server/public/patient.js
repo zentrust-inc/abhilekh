@@ -3,7 +3,7 @@ const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Obje
 const fmt=iso=>new Date(iso).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const api=async(p,o)=>{const r=await fetch(p,o);const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'Something went wrong.');e.status=r.status;e.body=j;throw e}return j};
 const post=(p,b)=>api(p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b||{})});
-let REC={docs:[]},SH=[];
+let REC={docs:[]},SH=[],SHARE_PERSON=null;
 const qrSvg=url=>{const q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})};
 const LABEL={15:'15 minutes',1:'1 minute (test only)'};
 function render(){
@@ -14,6 +14,7 @@ function render(){
     const card=el('div',{class:'card'+(live?'':' off')});
     card.append(el('div',{},el('span',{class:'pill '+(live?'live':'dead')},live?'Active':(s.state==='revoked'?'Stopped by you':'Time ran out')),' ',el('span',{class:'mute'},(live?'until ':'ended ')+fmt(s.state==='revoked'?s.revokedAt:s.expires))));
     card.append(el('div',{class:'t',style:'margin-top:6px'},s.who||'Doctor (no name given)'),el('div',{class:'mute'},[...s.docs.map(id=>(REC.docs.find(d=>d.id===id)||{title:id}).title),...(s.stated?['Allergies you told Abhilekh']:[])].join(', ')));
+    if(s.allowClinicSave)card.append(el('div',{class:'mute'},'You allowed the clinic to keep a copy in Aangan.'));
     if(live){const qb=el('div',{class:'qr'});qb.innerHTML=qrSvg(url);card.append(qb,el('div',{class:'url'},url));}
     const row=el('div',{class:'row'});
     if(live){const ne=window.i18n&&window.i18n.lang()==='ne';
@@ -621,10 +622,13 @@ function paint(){
 }
 function paintForm(){
   const n=REC.docs.length;
+  const person=REC.person,samePerson=person===SHARE_PERSON;
+  const picked=new Map([...$('docs').querySelectorAll('input')].map(input=>[input.id,input.checked]));
+  if(!samePerson){$('clinicSave').checked=false;$('meShare').checked=true;$('toldShare').checked=true;SHARE_PERSON=person}
   $('docs').replaceChildren();
-  const told=STATED().length;$('toldPick').style.display=told?'':'none';$('mePick').style.display=hasDet()?'':'none';
-  $('noPapers').style.display=n||told?'none':'';$('create').disabled=!(n||told);
-  REC.docs.forEach(d=>{const cb=el('input',{type:'checkbox',id:'d-'+d.id,checked:''});$('docs').append(el('label',{class:'opt',for:'d-'+d.id},cb,el('span',{},d.title,el('br'),el('span',{class:'mute'},d.facility+' · '+d.date))))});
+  const told=STATED().length,details=hasDet();$('toldPick').style.display=told?'':'none';$('mePick').style.display=details?'':'none';
+  $('noPapers').style.display=n||told||details?'none':'';$('create').disabled=!(n||told||details);
+  REC.docs.forEach(d=>{const id='d-'+d.id,cb=el('input',{type:'checkbox',id});cb.checked=!samePerson||picked.get(id)===true;$('docs').append(el('label',{class:'opt',for:id},cb,el('span',{},d.title,el('br'),el('span',{class:'mute'},d.facility+' · '+d.date))))});
 }
 async function setup(){
   REC=await api('/api/record');
@@ -632,9 +636,10 @@ async function setup(){
   mins.forEach(m=>{const o=el('option',{value:m},LABEL[m]);if(m===15)o.selected=true;$('dur').append(o)});
   $('create').onclick=async()=>{
     const docs=REC.docs.filter(d=>$('d-'+d.id)&&$('d-'+d.id).checked).map(d=>d.id);
-    if(!docs.length){$('makeErr').textContent='Choose at least one report to share.';return}
+    const stated=$('toldShare').checked&&STATED().length>0,details=$('meShare').checked&&hasDet();
+    if(!docs.length&&!stated&&!details){$('makeErr').textContent='Choose what to share.';return}
     $('makeErr').textContent='';
-    try{await post('/api/shares',{docs,stated:$('toldShare').checked&&STATED().length>0,details:$('meShare').checked&&hasDet(),who:$('who').value.trim(),minutes:+$('dur').value,...await confirmAuth($('sharePin').value)});$('who').value='';$('sharePin').value='';await load()}catch(e){$('makeErr').textContent=e.message;if(/Cancelled|PIN/.test(e.message)){PINMODE=true;shareMode()}}
+    try{await post('/api/shares',{docs,stated,details,allowClinicSave:$('clinicSave').checked,who:$('who').value.trim(),minutes:+$('dur').value,...await confirmAuth($('sharePin').value)});$('who').value='';$('sharePin').value='';$('clinicSave').checked=false;await load()}catch(e){$('makeErr').textContent=e.message;if(/Cancelled|PIN/.test(e.message)){PINMODE=true;shareMode()}}
   };
   paint();paintForm();
   await load();setInterval(()=>{if($('app').style.display!=='none')load()},10000); // pick up opens made on the doctor's phone

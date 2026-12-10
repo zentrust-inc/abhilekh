@@ -23,6 +23,7 @@ import { localOriginals, driveOriginals, EXT } from './originals.mjs';
 import { createReading, cropsOf } from './reading.mjs';
 import { createRegister } from './register.mjs';
 import { createRecordModel } from './record.mjs';
+import { exchangeView } from './exchange.mjs';
 // The reader lives in reader/ (one home, reused from Chautari). In the repository it is ../reader; on the server it is
 // deployed next to this file as ./reader.
 const READER = existsSync(join(dirname(fileURLToPath(import.meta.url)), 'reader')) ? './reader/' : '../reader/';
@@ -98,7 +99,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
   const token = () => Array.from(randomBytes(14), b => ALPHABET[b % 31]).join('');
   const stateOf = s => (s.revokedAt ? 'revoked' : now() >= Date.parse(s.expires) ? 'expired' : 'live');
   const log = (s, t) => { s.log.push({ at: new Date(now()).toISOString(), t }); };
-  const publicShare = s => ({ id: s.id, docs: s.docs, stated: !!s.stated, details: !!s.details, who: s.who, created: s.created, expires: s.expires, minutes: s.minutes, revokedAt: s.revokedAt || null, state: stateOf(s), log: s.log });
+  const publicShare = s => ({ id: s.id, docs: s.docs, stated: !!s.stated, details: !!s.details, allowClinicSave: s.allowClinicSave === true, who: s.who, created: s.created, expires: s.expires, minutes: s.minutes, revokedAt: s.revokedAt || null, state: stateOf(s), log: s.log });
 
   // refused guesses of unknown tokens: slow down anyone trying to find a live link
   const misses = new Map();
@@ -408,7 +409,9 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         if (!(ALLOWED_MINUTES.includes(minutes) || (testMode && minutes === 1))) return send(res, 400, { error: 'A share lasts 15 minutes.' });
         const who = String(b.who || '').slice(0, 80);
         const t = now();
-        const s = { id: token(), ownerId: cur.account.id, personId: mine().id, docs, stated, details, who, created: new Date(t).toISOString(), expires: new Date(t + minutes * 60000).toISOString(), minutes, revokedAt: null, log: [] };
+        const s = { id: token(), ownerId: cur.account.id, personId: mine().id, docs, stated, details, who,
+          allowClinicSave: b.allowClinicSave === true, created: new Date(t).toISOString(),
+          expires: new Date(t + minutes * 60000).toISOString(), minutes, revokedAt: null, log: [] };
         log(s, 'You created this share' + (who ? ' for ' + who : '') + '.');
         store.shares.push(s); save();
         return send(res, 201, publicShare(s));
@@ -438,7 +441,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         res.writeHead(200, { 'content-type': paper.mime, 'content-length': buf.length, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-disposition': 'inline', 'referrer-policy': 'no-referrer' });
         return res.end(buf);
       }
-      m = path.match(/^\/api\/s\/([a-z0-9]+)$/);
+      m = path.match(/^\/api\/s\/([a-z0-9]+)(\/exchange)?$/);
       if (req.method === 'GET' && m) {
         const s = store.shares.find(x => x.id === m[1]);
         if (!s) { if (tooManyMisses(ip)) return send(res, 429, { error: 'Too many tries.' }); return send(res, 404, { error: 'This link is not valid.' }); }
@@ -447,7 +450,8 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
           log(s, 'Someone tried to open it, but it was ' + (st === 'revoked' ? 'stopped' : 'out of time') + '. Nothing was shown.'); save();
           return send(res, 410, { state: st });
         }
-        log(s, 'Opened on a doctor\'s phone.'); save();
+        if (m[2] && url.searchParams.get('check') === '1') return send(res, 200, { expires_at: s.expires });
+        log(s, m[2] ? 'Opened in Aangan.' : 'Opened on a doctor\'s phone.'); save();
         // The papers of the person it was made for. (Shares made before M1 have no person: any of the owner's people;
         // shares made before records were per patient point at the same ids in the shared SAMPLE file.)
         const ppl = (store.records[s.ownerId] || { people: [] }).people;
@@ -457,6 +461,10 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         const person = s.personId ? ppl.find(p => p.id === s.personId) : ppl[0];
         const told = s.stated && person && person.stated ? person.stated.allergies.map(({ substance, reaction, added }) => ({ substance, reaction, added })) : [];
         const det = s.details && person && hasDetails(person) ? (({ dob, calendar, sex }) => ({ label: 'Told by the patient · not from a paper', dob, calendar, sex }))(detailsOf(person)) : null;
+        if (m[2]) {
+          const photographs = (s.personId ? (person ? [person] : []) : ppl).flatMap(p => p.papers || []);
+          return send(res, 200, exchangeView(s, docs, photographs, told, det ? detailsOf(person) : null));
+        }
         return send(res, 200, { state: 'live', expires: s.expires, docs, stated: told.length ? { label: 'Told by the patient · not from a paper', allergies: told } : null, details: det });
       }
       send(res, 404, { error: 'not found' });

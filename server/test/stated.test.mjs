@@ -32,7 +32,7 @@ async function start() {
     return call;
   };
   const anon = async p => { const r = await fetch(base + p); return { status: r.status, json: await r.json().catch(() => null) }; };
-  return { signUp, anon, close: () => { srv.closeAllConnections(); srv.close(); } };
+  return { signUp, anon, app, close: () => { srv.closeAllConnections(); srv.close(); } };
 }
 
 test('an allergy is kept exactly as typed, with nothing added; removing it needs the PIN', async () => {
@@ -78,5 +78,42 @@ test('nothing to share at all is refused', async () => {
   try {
     const me = await s.signUp('9841000303');
     assert.equal((await me('/api/shares', 'POST', { docs: [], stated: true, minutes: 15, pin: PIN })).status, 400); // no allergies yet
+  } finally { s.close(); }
+});
+
+test('the Aangan exchange contains only selected material and carries explicit permission to save', async () => {
+  const s = await start();
+  try {
+    const me = await s.signUp('9841000304');
+    await me('/api/stated/allergies', 'POST', { substance: 'Sample allergy', reaction: 'Sample reaction' });
+    const person = Object.values(s.app.store().records)[0].people[0];
+    person.papers = [{ id: 'p123', sha256: 'a'.repeat(64), mime: 'image/jpeg' }];
+    person.docs = [
+      { id: 'd123', paperId: 'p123', title: 'Sample report', date_as_written: '2083-08-01',
+        results: [{ test: 'Sample result', value: '0.50', unit: 'mg/L', range: '0–1', flag: null, img: 'source crop' }] },
+      { id: 'd124', title: 'Unselected report', results: [] },
+    ];
+    const view = await me('/api/shares', 'POST', { docs: ['d123'], minutes: 15, pin: PIN });
+    const copy = await me('/api/shares', 'POST', { docs: ['d123'], stated: true, allowClinicSave: true, minutes: 15, pin: PIN });
+    assert.equal(view.status, 201);
+    assert.equal(copy.status, 201);
+    const base = '/api/s/' + copy.json.id + '/exchange';
+    const read = await s.anon(base);
+    assert.equal(read.status, 200);
+    assert.equal(read.json.allow_save, true);
+    assert.equal(read.json.expires_at, copy.json.expires);
+    const [paper, told] = read.json.messages;
+    assert.equal(paper.format, 'zentrust.exchange.v1');
+    assert.notEqual(paper.link_id, copy.json.id);
+    assert.equal(paper.papers.length, 1);
+    assert.deepEqual(paper.papers[0].results, [{ test: 'Sample result', value: '0.50', unit: 'mg/L', range: '0–1', flag: null }]);
+    assert.deepEqual(told.told.answers, [{ code: 'allergen', answer: 'Sample allergy', note: 'Sample reaction' }]);
+    const viewOnly = (await s.anon('/api/s/' + view.json.id + '/exchange')).json;
+    assert.equal(viewOnly.allow_save, false);
+    assert.deepEqual(viewOnly.messages.map(m => m.kind), ['papers']);
+    assert.deepEqual((await s.anon(base + '?check=1')).json, { expires_at: copy.json.expires });
+    await me('/api/shares/' + copy.json.id + '/stop', 'POST', {});
+    assert.equal((await s.anon(base)).status, 410);
+    assert.equal((await s.anon(base + '?check=1')).status, 410);
   } finally { s.close(); }
 });
