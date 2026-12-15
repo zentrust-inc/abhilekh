@@ -6,17 +6,21 @@ A patient-controlled portable health record for Nepal, run as a social enterpris
 
 Abhilekh keeps the record and shows what the paper says. It gives no advice: no interpretation, no added lines about results, no alarms.
 
-**Status: live test (since 25 Nov 2026).** The app at app.abhilekh.org is being tested with real papers of patients who have signed consent. Photos are kept exactly as taken in a Google shared drive; reading them is the next step (M2). Invented SAMPLE · नमूना papers remain as a demo. Hosting is Microsoft Azure; originals and backups are in Google Drive.
+**Status: live test (since 25 Nov 2026).** The app at app.abhilekh.org is being tested with real papers of patients who have signed consent ("test papers"). Since 25 Nov the live app keeps each photo exactly as taken (Google shared drive), reads it with two readers in the background (limits US$0.10 a page and US$20 a month; reading pauses when the month's limit is reached), and lets the patient check each line against the paper before adding it to the record. Shares, family records, Download my record, delete and Try it first (invented SAMPLE · नमूना papers) are also live. Not built yet: a "ready to check" notice, a timeline by the paper's date, search, read-aloud, a printed summary and offline capture. Sharing into Aangan (PR #72) is on main but not yet on the live app. Hosting is Microsoft Azure; originals and backups are in Google Drive. Full check: "Abhilekh live app check-up (16 Dec 2026)" in Kakani-3 › Abhilekh.
 
 ## What is here
 
 | Path | What it is |
 |---|---|
-| `server/` | The app at app.abhilekh.org: sign-in (SMS, email or Google, then a PIN; fingerprint or face as an option), family records (several people per account), photos kept as taken, 15-minute shares with a log, the doctor's view. See `server/README.md` |
-| `reader/` | The two readers (reused from Chautari), the agreement rule, value regions, DDA medicine check, scorer. Runs on test sets; not yet called by the app |
+| `server/` | The app at app.abhilekh.org: sign-in (SMS, email or Google, then a PIN; fingerprint or face as an option), family records (up to 6 people per account), photos kept as taken, reading in the background, the patient's check screen, 15-minute shares with a log, the doctor's view, Download my record, delete. See `server/README.md` |
+| `reader/` | The two readers (reused from Chautari), the agreement rule, value regions, decimal and date rules, DDA medicine check, scorer. Called by the app for every new photo since 25 Nov 2026 (`server/reading.mjs`) |
+| `schema/` | Record model (spec v1.0) checklist and SQL, and the `zentrust.exchange.v1` schema for sharing with Aangan |
+| `derived/` | Bikram Sambat calendar table and date-token tools used for dates of birth and dates on papers |
 | `prototype/` | Stand-alone pages: `confirm/` (checking values against the paper), `flow/`, `share/` |
 | `samples/` | Fictional test sets v1–v3: clean scans and phone photos with answer keys and scores |
+| `site-src/` | Source and build script for the public website |
 | `site-next/` | The public website abhilekh.org (Cloudflare Pages publishes this folder) |
+| `docs/` | Plans and the status log (repo copies of the Drive docs) |
 | `film/` | Film sources and scripts |
 | `CLAUDE.md` | Working rules for anyone (human or Claude) changing this repository |
 
