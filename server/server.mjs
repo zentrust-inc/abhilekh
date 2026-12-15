@@ -24,6 +24,7 @@ import { createReading, cropsOf } from './reading.mjs';
 import { createRegister } from './register.mjs';
 import { createRecordModel } from './record.mjs';
 import { exchangeView } from './exchange.mjs';
+import { readingSettings, createReadyNotice } from './notice.mjs';
 // The reader lives in reader/ (one home, reused from Chautari). In the repository it is ../reader; on the server it is
 // deployed next to this file as ./reader.
 const READER = existsSync(join(dirname(fileURLToPath(import.meta.url)), 'reader')) ? './reader/' : '../reader/';
@@ -64,7 +65,7 @@ const KIND_TITLE = { lab_report: 'Lab report', prescription: 'Prescription', oth
 const MAX_PHOTO = 15 * 1024 * 1024; // 15 MB: a phone photo, with room to spare
 const TYPES = { '.json': 'application/json; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
-export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-record.json'), testMode = false, seedSample = false, photos = false, originals = null, readers = null, readingLimits = {}, registerIndex = null, now = () => Date.now(), sms = memorySender(), mail = memoryMail(), google = null, rp = null, secureCookies = true, authLimits, onSave = null, helpWhatsapp = null } = {}) {
+export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-record.json'), testMode = false, seedSample = false, photos = false, originals = null, readers = null, readingLimits = {}, registerIndex = null, now = () => Date.now(), sms = memorySender(), mail = memoryMail(), google = null, rp = null, secureCookies = true, authLimits, onSave = null, helpWhatsapp = null, readyNotice = { sms: false, email: false } } = {}) {
   const record = JSON.parse(readFileSync(recordPath, 'utf8'));
   // 'Try it first' (6 Dec 2026): a read-only SAMPLE record anyone can look at before signing up. Invented data only.
   const guestPath = join(HERE, 'data', 'sample-guest.json');
@@ -94,7 +95,9 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
   const register = createRegister({ index: registerIndex, namePart: RULES.namePart });
   // Spec v1.0 record model: consensus, the append-only decision log, the gate, items (record.mjs).
   const model = CHECKLIST ? createRecordModel({ expand: CHECKLIST.expand, gate: CHECKLIST.gate, needsOwnTap: CHECKLIST.needsOwnTap, loose, now }) : null;
-  const reading = readers ? createReading({ store, save, keep, readers, rules: RULES, register, record: model, now, ...readingLimits }) : null;
+  // "A paper is ready to check" (notice.mjs): off unless switched on in the settings; one per account per day, no health details.
+  const notify = createReadyNotice({ store, save, sms, mail, now, on: readyNotice, logger: readingLimits.logger || console });
+  const reading = readers ? createReading({ store, save, keep, readers, rules: RULES, register, record: model, now, onBatch: notify, ...readingLimits }) : null;
   const auth = createAuth({ store, save, now, sms, mail, google, rp, testMode, secureCookies, limits: authLimits });
   const token = () => Array.from(randomBytes(14), b => ALPHABET[b % 31]).join('');
   const stateOf = s => (s.revokedAt ? 'revoked' : now() >= Date.parse(s.expires) ? 'expired' : 'live');
@@ -324,6 +327,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         const rec = store.records[cur.account.id] || { people: [] };
         const refs = rec.people.flatMap(p => (p.papers || []).map(x => x.ref)).filter(Boolean);
         delete store.records[cur.account.id];
+        if (store.notices) delete store.notices[cur.account.id];
         store.shares = store.shares.filter(s => s.ownerId !== cur.account.id);
         const photos = { deleted: 0, trashed: 0, failed: 0, kept: 0 };
         for (const ref of refs) photos[await removePhoto(ref)]++;
@@ -497,16 +501,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   const photos = process.env.PHOTOS_ENABLED === '1';
   // M2 readers: Claude (fields) and Google Cloud Vision (lines that confirm them). Both keys must be set (Azure app
-  // settings only). Limits: US$0.10 a page, US$20 a month (25 Nov 2026).
+  // settings only). Limits: US$0.10 a page, US$20 a month (25 Nov 2026), unless set in the settings (notice.mjs).
   let readers = null;
   if (process.env.ANTHROPIC_API_KEY && process.env.VISION_API_KEY) {
     const eng = await import(READER + 'engines.mjs'), vis = await import(READER + 'vision.mjs');
     readers = { claude: (b, m) => eng.readClaudeBytes(b, m), vision: b => vis.readVisionBytes(b) };
   }
-  console.log('Reading: ' + (readers ? 'on (Claude + Google Vision; US$0.10 a page, US$20 a month)' : 'off (ANTHROPIC_API_KEY and VISION_API_KEY are both needed)'));
+  const rs = readingSettings(process.env); // READING_MONTH_CAP_USD, READING_PAGE_CAP_USD, READY_NOTICE_SMS, READY_NOTICE_EMAIL
+  console.log('Reading: ' + (readers ? 'on (Claude + Google Vision; US$' + rs.limits.pageCapUsd.toFixed(2) + ' a page, US$' + rs.limits.monthCapUsd + ' a month)' : 'off (ANTHROPIC_API_KEY and VISION_API_KEY are both needed)'));
+  console.log('Ready-to-check notice: SMS ' + (rs.notice.sms ? 'on' : 'off') + ', email ' + (rs.notice.email ? 'on' : 'off'));
   console.log('Photos: ' + (photos || testMode ? 'on' : 'off (PHOTOS_ENABLED)') + '; originals kept in ' + (originals ? 'Google Drive' : join(dataDir, 'originals')));
   let backup = null; // set below; every save tells it the store changed
-  const app = createApp({ storePath: join(dataDir, 'store.json'), testMode, photos, originals, readers, sms, mail, google, rp, secureCookies: process.env.INSECURE_COOKIES !== '1', onSave: () => backup?.changed(),
+  const app = createApp({ storePath: join(dataDir, 'store.json'), testMode, photos, originals, readers, readingLimits: rs.limits, readyNotice: rs.notice, sms, mail, google, rp, secureCookies: process.env.INSECURE_COOKIES !== '1', onSave: () => backup?.changed(),
     helpWhatsapp: (process.env.HELP_WHATSAPP || '').replace(/\D/g, '') || null }); // Help › Contact us; hidden until set
   // Daily backup of store.json: local copies in DATA_DIR/backups, plus Google Drive when both Google settings are set.
   let uploader = null;
