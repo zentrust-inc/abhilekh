@@ -56,7 +56,7 @@ test('Claude copies, Vision confirms: agreed, the patient confirms, or Unresolve
   assert.equal(r.clinician.state, 'empty');
   const row = t => r.results.find(x => (x.test.text || x.test.a) === t);
   assert.equal(row('TSH').value.state, 'confirm');                        // decimal point: the patient confirms, even though Vision saw it
-  assert.equal(row('TSH').range.state, 'agreed');                         // "0.4 - 4.0" = "0.4-4.0" as characters
+  assert.equal(row('TSH').range.state, 'confirm');                        // "0.4 - 4.0" = "0.4-4.0", but it has a decimal point: her own tick
   assert.equal(row('TSH').flag.text, 'H');                                // the printed flag, copied, not judged
   assert.equal(row('Hemoglobin').value.state, 'unresolved');              // Claude 13, Vision's line says 18: never picked
   assert.equal(row('Hemoglobin').value.text, '');
@@ -125,4 +125,42 @@ test('prompt v2: the whole copy of the page is kept next to the check-screen fie
   assert.equal(c.states['issuer.name'], 'agreed');
   assert.equal(c.states['patient_as_written.name'], 'one_reader');
   assert.equal(paper.reading.facility.state, 'agreed');              // the check-screen fields work as before
+});
+
+test('any copy with a decimal point gets its own tick; a medicine line is agreed only with its strength', async () => {
+  // SAMPLE lines only (invented)
+  const A2 = { kind: 'prescription', date_as_printed: '2083-08-10', facility: 'Namuna Clinic (SAMPLE)', clinician: null,
+    results: [{ test: 'Urea', value: '30', unit: 'mg/dL', range: '15-40', flag: null }, { test: 'Potassium', value: '4', unit: 'mmol/L', range: '3.5-5.1', flag: null }],
+    medicines: [
+      { as_written: 'Tab Amlodipine 2.5 mg', dose: '1-0-0', duration: '30 days' },
+      { as_written: 'Tab Atenolol 50 mg', dose: '0.5-0-0.5', duration: '1.5 months' },
+      { as_written: 'Tab Losartan 50 mg', dose: '1-0-0', duration: null },
+      { as_written: 'Tab Metformin 500mg', dose: '1-0-1', duration: null },
+      { as_written: 'Tab Glimepiride 1 mg', dose: '1-0-0', duration: null },
+      { as_written: 'Tab Telmisartan 2 mg', dose: '1-0-0', duration: null }], notes: [] };
+  const V2 = { words: [], lines: ['Namuna Clinic (SAMPLE)', '2083-08-10', 'Urea 30 mg/dL 15-40', 'Potassium 4 mmol/L 3.5-5.1',
+    'Tab Amlodipine 2.5 mg 1-0-0 30 days', 'Tab Atenolol 50 mg 0.5-0-0.5 1.5 months', 'Tab Losartan 25 mg 1-0-0', 'Tab. Metformin 500 mg 1-0-1',
+    'Tab Glimepiride 1.5 mg 1-0-0', 'Tab Telmisartan 12 mg 1-0-0'] };
+  const { app, paper, done } = await setup({ claude: async () => ({ data: A2, usd: 0.03 }), vision: async () => ({ data: V2, usd: 0.0015 }) });
+  app.reading.resume(); await done();
+  const r = paper.reading;
+  const res = t => r.results.find(x => x.test.text === t), med = n => r.medicines.find(m => (m.as_written.text || m.as_written.a).includes(n));
+  assert.equal(res('Urea').range.state, 'agreed');                        // no decimal point anywhere: agreed as before
+  assert.equal(res('Urea').value.state, 'agreed');
+  assert.equal(res('Potassium').range.state, 'confirm');                  // "3.5-5.1": her own tick
+  assert.equal(res('Potassium').value.state, 'confirm');                  // the value too, because the range has a decimal point
+  assert.equal(med('Amlodipine').as_written.state, 'confirm');            // strength "2.5 mg": her own tick
+  assert.equal(med('Amlodipine').dose.state, 'agreed');
+  assert.equal(med('Atenolol').as_written.state, 'agreed');               // "50 mg" whole line on Vision's row
+  assert.equal(med('Atenolol').dose.state, 'confirm');                    // "0.5-0-0.5": her own tick
+  assert.equal(med('Atenolol').duration.state, 'confirm');                // "1.5 months": her own tick
+  assert.equal(med('Losartan').as_written.state, 'unresolved');           // the name is there, but Vision reads 25 mg, not 50 mg
+  assert.equal(med('Losartan').as_written.a, 'Tab Losartan 50 mg');
+  assert.equal(med('Metformin').as_written.state, 'agreed');              // "Tab." and "500 mg" vs "500mg": same strength on the row
+  assert.equal(med('Glimepiride').as_written.state, 'unresolved');        // 1 mg is not 1.5 mg
+  assert.equal(med('Telmisartan').as_written.state, 'unresolved');        // 2 mg is not 12 mg
+  const all = [r.date, r.facility, r.clinician, ...r.results.flatMap(x => [x.test, x.value, x.unit, x.range, x.flag]), ...r.medicines.flatMap(m => [m.as_written, m.dose, m.duration])].filter(f => f.state !== 'empty');
+  assert.equal(r.summary.fields, all.length);
+  assert.equal(r.summary.confirm, all.filter(f => f.state === 'confirm').length);
+  assert.ok(!all.some(f => f.state === 'agreed' && /\d\.\d/.test(f.text)), 'nothing with a decimal point is pre-ticked');
 });

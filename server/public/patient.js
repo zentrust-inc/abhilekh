@@ -454,25 +454,30 @@ function checkField(label,f,opt={}){
 }
 // How often: chosen from the usual ways it is written (shown exactly as written), or typed under "Other".
 function doseField(f){
-  const st=f?f.state:'empty',now=st==='agreed'?f.text:st==='unresolved'?(f.a||''):'';
+  const st=f?f.state:'empty',now=st==='agreed'||st==='confirm'?f.text:st==='unresolved'?(f.a||''):'';
   const wrap=el('div',{class:'chk'}),sel=el('select',{'aria-label':'How often'});
   sel.append(el('option',{value:''},'Choose from the paper'));
   medline.DOSES.forEach(d=>sel.append(el('option',{value:d},d)));
   sel.append(el('option',{value:'other'},'Other (type it as written)'),el('option',{value:'none'},'Not written on the paper'));
   const other=el('input',{type:'text',maxlength:'60',placeholder:'As written on the paper','aria-label':'How often, as written'});
   const tick=el('input',{type:'checkbox'}),leave=el('input',{type:'checkbox'}),note=el('div',{class:'mute'});
-  if(st==='agreed'){const o=medline.doseOption(now);if(o)sel.value=o;else{sel.value='other';other.value=now}tick.checked=true;note.textContent='Both readers read this the same.'}
+  if(st==='agreed'||st==='confirm'){const o=medline.doseOption(now);if(o)sel.value=o;else{sel.value='other';other.value=now}
+    // a dose with a decimal point ("0.5-0-0.5") is never pre-ticked: the patient ticks it herself (Never-break rule)
+    if(st==='agreed'){tick.checked=true;note.textContent='Both readers read this the same.'}else note.textContent='Has a decimal point: check it against the paper yourself.'}
   else if(st==='unresolved')note.textContent='The readers did not agree. Choose it from the paper, or leave it Unresolved.';
   else sel.value='none';
   const show=()=>{other.style.display=sel.value==='other'?'':'none'};show();
   wrap.append(el('div',{class:'t'},'How often'),sel,other,note);
-  if(st==='agreed')wrap.append(el('label',{class:'opt'},tick,el('span',{},'Matches the paper')));
+  if(st==='agreed'||st==='confirm')wrap.append(el('label',{class:'opt'},tick,el('span',{},'Matches the paper')));
   if(st==='unresolved')wrap.append(el('label',{class:'opt'},leave,el('span',{},'Leave it Unresolved')));
   sel.addEventListener('change',()=>{show();tick.checked=false;if(sel.value)leave.checked=false});
   other.addEventListener('input',()=>{tick.checked=false;if(other.value)leave.checked=false});
   const value=()=>sel.value==='other'?other.value.trim():sel.value==='none'?'':sel.value;
-  return{node:wrap,get:()=>({value:value(),ok:true,none:sel.value==='none',unresolved:leave.checked}),
-    done:()=>sel.value==='none'||!!value()||(st==='unresolved'&&leave.checked),mark:on=>wrap.classList.toggle('need',on)};
+  // ok: chosen or typed from the paper counts as checked, except a decimal dose still shown as the readers copied it,
+  // which needs its own tick
+  const same=()=>st==='confirm'&&value()===now;
+  return{node:wrap,get:()=>({value:value(),ok:same()?tick.checked:true,none:sel.value==='none',unresolved:leave.checked}),
+    done:()=>same()?tick.checked:sel.value==='none'||!!value()||(st==='unresolved'&&leave.checked),mark:on=>wrap.classList.toggle('need',on)};
 }
 function openCheck(p){
   const r=p.reading,v=$('checkView');v.replaceChildren();tab('check');
