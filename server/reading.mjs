@@ -5,7 +5,10 @@
 // characters stand on the matching line of Vision's text. Nothing here interprets a result.
 //
 //   - Claude's copy is on Vision's line               -> "agreed"   (pre-ticked later, in the confirm screen, M3)
-//   - The date, or a value with a decimal point        -> "confirm"  (the patient always checks it herself)
+//   - The date, or any copy with a decimal point       -> "confirm"  (the patient always checks it herself): value, unit,
+//     range, medicine line (strength), dose, duration
+//   - A medicine line: agreed only when the whole line, strength included, is on Vision's row; a name found with a
+//     different strength (or none) is "unresolved"
 //   - Not on Vision's line, or only one reader answered -> "unresolved": "Unresolved. Original document available."
 //   - A medicine name not exactly on the DDA list      -> shown as written, flagged.
 // Vision's word boxes also give, where they can be found, the region of the photo each value came from (regions.mjs);
@@ -115,6 +118,22 @@ export function createReading({ store, save, keep, readers, rules, register = nu
     if (blank(a)) { const f = toks.find(t => FLAGS.has(t)); return f ? { text: '', state: 'unresolved', b: f.toUpperCase() } : { text: '', state: 'empty' }; }
     return toks.includes(norm(a)) ? { text: String(a), state: 'agreed' } : { text: '', state: 'unresolved', a: String(a) };
   }
+  // Any copy with a decimal point gets the patient's own tick (Never-break rule), whichever field it is in.
+  const dec = v => !blank(v) && mustConfirmValue(String(v));
+  // A medicine line counts as read the same only when the whole line is on Vision's row: either the characters as a
+  // whole, or every strength in it (number with its unit, e.g. "500 mg", "2.5mg", "5 ml") standing on the row on its own.
+  const STRENGTH = /(?<![\d.])(\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?)(?![\d.])\s*(mg|mcg|µg|ug|g|ml|iu|%)?(?![\p{L}])/giu;
+  const esc = t => t.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+  function wholeLineOn(row, line) {
+    if (on(row, line)) return true;
+    const r = norm(row), parts = [...norm(line).matchAll(STRENGTH)];
+    if (!parts.length) return false; // no strength written: the characters as a whole were not on the row
+    return parts.every(([, n, u]) => {
+      const num = esc(n.replace(/\s+/g, '')).replace(/\\\//g, '\\s*\\/\\s*');
+      const re = new RegExp('(?:^|[^\\d.])' + num + (u ? '\\s*' + esc(u) + '(?![\\p{L}])' : '(?![\\d.]|\\s*(?:mg|mcg|µg|ug|g|ml|iu|%)(?![\\p{L}]))'), 'u');
+      return re.test(r);
+    });
+  }
   const scaled = (r, f) => r ? { box: r.box.map(v => Math.round(v / f)), how: r.how } : null;
 
   function compare(A, V, scale = 1) {
@@ -137,7 +156,7 @@ export function createReading({ store, save, keep, readers, rules, register = nu
       out.results.push({
         test: row === null || row === '' ? { text: '', state: 'unresolved', a: String(r.test || '') } : { text: String(r.test), state: 'agreed' },
         value: field(r.value, found, { confirm: mustConfirmValue(r.value, r.range) }),
-        unit: field(r.unit, found), range: field(r.range, found), flag: flagField(r.flag, found),
+        unit: field(r.unit, found, { confirm: dec(r.unit) }), range: field(r.range, found, { confirm: dec(r.range) }), flag: flagField(r.flag, found),
         vregion: region(() => valueRegion(words, r.test, r.value)), rregion: region(() => rangeRegion(words, r.test)),
       });
     }
@@ -146,10 +165,13 @@ export function createReading({ store, save, keep, readers, rules, register = nu
       const medLines = lines === null ? null : lines.filter(l => name && loose(l).includes(loose(name)));
       const row = medLines === null || !medLines.length ? null : medLines.join('  ');
       const dose = blank(m.dose) ? { text: '', state: 'empty' }
-        : row !== null && (confirmsDose(row, m.dose) || on(row, m.dose)) ? { text: String(m.dose), state: 'agreed' } : { text: '', state: 'unresolved', a: String(m.dose) };
+        : row !== null && (confirmsDose(row, m.dose) || on(row, m.dose)) ? { text: String(m.dose), state: dec(m.dose) ? 'confirm' : 'agreed' } : { text: '', state: 'unresolved', a: String(m.dose) };
+      // The whole line, strength included, must stand on Vision's row: a name found with another strength is never agreed.
+      const whole = String(m.as_written || '');
+      const lineOk = row !== null && wholeLineOn(row, whole);
       out.medicines.push({
-        as_written: row === null ? { text: '', state: 'unresolved', a: String(m.as_written || '') } : { text: String(m.as_written), state: 'agreed' },
-        dose, duration: field(m.duration, row),
+        as_written: !lineOk ? { text: '', state: 'unresolved', a: whole } : { text: whole, state: dec(whole) ? 'confirm' : 'agreed' },
+        dose, duration: field(m.duration, row, { confirm: dec(m.duration) }),
         dda: checkMedicine(m.as_written || '', ddaIndex).status, // 'on_list' | 'not_found': shown as written either way
       });
     }

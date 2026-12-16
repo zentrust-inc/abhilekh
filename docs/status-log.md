@@ -6,9 +6,16 @@ Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "�
 
 - Checked main (9e1e70c) and the status log against what the live app does. Reading and the patient's check screen have been live since 25 Nov; the README said reading was not built. README status line and "What is here" now match.
 - Live patient page matches the 8 Dec deploy (53a91f6). PR #72 (sharing into Aangan) is merged on main but not on the live app. Live app settings were not read (no Azure access); "switched on" comes from the start-up lines in the status log.
-- "Never break" rules: patient confirms before anything reaches a doctor is met; no advice is met in the code checked. Partly met: every value linked to its photo region (results only), two readers plus own tap (decimals in ranges, doses and strengths are pre-ticked), shares (no download is enforced only in the browser), DDA flag (shown to the patient, not on the doctor's view).
+- "Never break" rules: patient confirms before anything reaches a doctor is met; no advice is met in the code checked. Partly met: every value linked to its photo region (results only), two readers plus own tap (decimals in ranges, doses and strengths were pre-ticked at 9e1e70c; PR #74, merged 16 Dec, fixes this on main, not yet live), shares (no download is enforced only in the browser), DDA flag (shown to the patient, not on the doctor's view).
 - Build plan: M0 and M1 done; M2, M3, M4 partly; M5 and M6 not started.
 - Full findings and ranked gaps: Google Doc "Abhilekh live app check-up (16 Dec 2026)" in Kakani-3 › Abhilekh. Counts only; no test paper content.
+
+## 15 Dec 2026 — Getting both apps ready for real doctors and clinics
+
+- Dr. Shrestha's direction: make Abhilekh and Aangan usable by real doctors, clinics and patients, as a finished product with how-to-use guides. Real patient data at outside clinics is his decision; nothing is deployed until he merges and says so.
+- This PR (Never-break rule, any decimal value gets its own tap): unit, printed range, medicine line (strength), dose and duration with a decimal point now need the patient's own tick; a medicine line counts as read the same only when its strength is on Vision's row too (a name found with another strength is Unresolved). The dose picker now handles "check it yourself". Tests on invented lines.
+- Also opened today: the doctor's view flags a medicine not found on the DDA register; reading limits settable from the server's settings, and an optional "a paper is ready to check" SMS (off until switched on); how-to-use guides. In zentrust-inc/aangan: a log file for clinic problems, and guides.
+- Not checked: a real low-cost Android phone, native Nepali review, the live app (still the 8 Dec build).
 
 ## 10 Dec 2026 — Patient-controlled sharing with Aangan (B9)
 
