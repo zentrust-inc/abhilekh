@@ -32,8 +32,8 @@ And always:
 ## 3. Show it before setting up
 
 1. Open **app.abhilekh.org** on the patient's phone (or yours).
-2. Choose **नेपाली** or **English**.
-3. Tap **Try it first, without an account**.
+2. If needed, tap **English** or **नेपाली** at the top right.
+3. Tap **Demo**.
 4. Walk through: **My papers**, **See what it says**, **See the photo**, then **Sharing**.
 5. Tap **Sign in or create an account** when they are ready.
 

@@ -64,7 +64,7 @@ const RETRIES = 2; // a paper the readers could not read can be read again at mo
 const MAX_PEOPLE = 6;
 const KIND_TITLE = { lab_report: 'Lab report', prescription: 'Prescription', other: 'Paper' };
 const MAX_PHOTO = 15 * 1024 * 1024; // 15 MB: a phone photo, with room to spare
-const TYPES = { '.json': 'application/json; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const TYPES = { '.json': 'application/json; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' };
 
 export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-record.json'), testMode = false, seedSample = false, photos = false, originals = null, readers = null, readingLimits = {}, registerIndex = null, now = () => Date.now(), sms = memorySender(), mail = memoryMail(), google = null, rp = null, secureCookies = true, authLimits, onSave = null, helpWhatsapp = null, readyNotice = { sms: false, email: false } } = {}) {
   const record = JSON.parse(readFileSync(recordPath, 'utf8'));
@@ -142,7 +142,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       if (req.method === 'POST' && !String(req.headers['content-type'] || '').startsWith('application/json') && path !== '/api/papers') return send(res, 415, { error: 'Send JSON.' });
       if (req.method === 'GET' && path === '/healthz') return send(res, 200, { ok: true });
       if (req.method === 'GET' && path === '/') return file(res, 'patient.html');
-      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/bs-months.json')) return file(res, path.slice(1));
+      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/bs-months.json' || path === '/icon.png')) return file(res, path.slice(1));
       if (req.method === 'GET' && /^\/s\/[a-z0-9]+$/.test(path)) return file(res, 'doctor.html'); // the shell shows nothing; data comes from /api/s/:id
 
       if (req.method === 'GET' && path === '/api/sample') return send(res, 200, guestRecord()); // public on purpose: invented SAMPLE data only, nothing saved

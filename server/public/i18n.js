@@ -440,6 +440,11 @@ const NE={
 "Health record":"स्वास्थ्य अभिलेख",
 "This copy shows what each paper says. It gives no advice. The photo of each paper is the record.":"यो प्रतिलिपिले हरेक कागजमा के लेखिएको छ त्यही देखाउँछ। यसले कुनै सल्लाह दिँदैन। हरेक कागजको फोटो नै अभिलेख हो।",
 "Allergies":"एलर्जी",
+// Start page in Aangan's style (16 Dec 2026)
+"Open Abhilekh":"अभिलेख खोल्नुहोस्",
+"Open your medical papers, or make an account.":"आफ्ना स्वास्थ्य कागजात खोल्नुहोस्, वा खाता बनाउनुहोस्।",
+"Demo":"नमूना",
+"Try Abhilekh with invented SAMPLE papers. Nothing is saved.":"बनावटी नमूना (SAMPLE) कागजहरूबाट अभिलेख चलाएर हेर्नुहोस्। केही पनि सेभ हुँदैन।",
 // Try it first, kinds of paper, allergies and medicines (6 Dec 2026)
 "Not sure yet?":"अझै पक्का हुनुहुन्न?",
 "Look around with invented SAMPLE papers first. No number, no PIN, nothing is saved.":"पहिले बनावटी नमूना (SAMPLE) कागजहरू हेरेर बुझ्नुहोस्। नम्बर चाहिँदैन, पिन चाहिँदैन, केही पनि सेभ हुँदैन।",

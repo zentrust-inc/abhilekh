@@ -36,12 +36,21 @@ async function load(){try{SH=(await api('/api/shares')).shares;if(REC.docs){REC=
 window.addEventListener('langchange',()=>{if(SH&&document.getElementById('shares'))render()});
 let PHONE='',TICKET='';
 const show=(...ids)=>{['stepWelcome','stepPhone','stepCode','stepPin'].forEach(i=>$(i).style.display=ids.includes(i)?'':'none');const t=document.querySelector('.tryfirst');if(t)t.style.display=ids.includes('stepPhone')||ids.includes('stepWelcome')?'':'none'};
-function showDown(){$('app').style.display='none';$('auth').style.display='none';$('down').style.display=''}
+function showDown(){$('app').style.display='none';$('auth').style.display='none';$('start').style.display='none';$('down').style.display=''}
+// Start page (16 Dec 2026): what a signed-out visitor sees first, in Aangan's style. Sign in opens the same sign-in steps as before.
+function showStart(){
+  leaveGuest();$('startErr').textContent='';
+  for(const i of ['auth','app','down'])$(i).style.display='none';
+  $('start').style.display='';
+}
+$('startSignIn').onclick=()=>{OTHER=false;showAuth()};
+$('startTry').onclick=async()=>{$('startErr').textContent='';try{await startGuest(true)}catch(e){$('startErr').textContent=e.message}};
+$('authBack').onclick=()=>{authErr();showStart()};
 $('downRetry').onclick=()=>enter();
 let OTHER=false;
 async function showAuth(){
   leaveGuest();
-  $('down').style.display='none';$('app').style.display='none';$('auth').style.display='';show('stepPhone');head(true);
+  $('down').style.display='none';$('app').style.display='none';$('start').style.display='none';$('auth').style.display='';show('stepPhone');head(true);
   if(OTHER)return;
   try{const h=await api('/api/auth/hello');
     if(h.known&&$('stepPhone').style.display!=='none'){ // a returning browser: greet it, do not show the new-user form
@@ -62,7 +71,7 @@ $('verifyBtn').onclick=async()=>{authErr();try{const r=await post('/api/auth/ver
   $('pinIntro').textContent=r.isNew?'Welcome. Choose a 6-digit PIN. You will use it on this device instead of a code.':'Set a new PIN. Other devices are signed out, and new shares wait 24 hours. You can still stop shares at once.';show('stepPin');$('pin1').focus()}catch(e){authErr(e)}};
 $('pinBtn').onclick=async()=>{authErr();if($('pin1').value!==$('pin2').value)return authErr(new Error('The two PINs are not the same.'));
   try{await post('/api/auth/pin',{ticket:TICKET,pin:$('pin1').value});$('pin1').value=$('pin2').value='';await enter()}catch(e){authErr(e)}};
-$('logoutBtn').onclick=async()=>{await post('/api/auth/logout');OTHER=false;showAuth()};
+$('logoutBtn').onclick=async()=>{await post('/api/auth/logout');OTHER=false;showStart()};
 // Fingerprint or face (passkeys). The phone's own unlock does the check; Abhilekh never sees a fingerprint or a face.
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
@@ -122,9 +131,9 @@ $('pkOn').onclick=async()=>{pkErr();try{
 $('pkOff').onclick=async()=>{pkErr();try{const me=await post('/api/auth/passkey/remove');pkMark(false);pkShow(me)}catch(e){pkErr(e)}};
 let started=false;
 async function enter(){
-  let me;try{me=await api('/api/me')}catch(e){return e.status===401?showAuth():showDown()}
+  let me;try{me=await api('/api/me')}catch(e){return e.status===401?showStart():showDown()}
   leaveGuest();$('down').style.display='none';closeMenu();tab('home');
-  $('auth').style.display='none';$('app').style.display='';$('who-am-i').textContent='Signed in: '+(me.label||me.phone);pkShow(me);
+  $('auth').style.display='none';$('start').style.display='none';$('app').style.display='';$('who-am-i').textContent='Signed in: '+(me.label||me.phone);pkShow(me);
   $('paused').style.display=me.sharesPausedUntil?'':'none';
   if(me.sharesPausedUntil)$('paused').textContent='Your PIN was reset with a new code, so new shares are paused until '+fmt(me.sharesPausedUntil)+'. You can still stop shares.';
   if(!started){started=true;await setup()}else await load();
@@ -132,11 +141,11 @@ async function enter(){
 // ---- Try it first (6 Dec 2026): a read-only SAMPLE record, no account. Invented papers only; nothing is saved. ----
 // Anything that would add, save or share (marked data-acct) asks to sign in instead.
 let GUEST=false;
-async function startGuest(){
+async function startGuest(fromStart){
   authErr();
-  try{REC=await api('/api/sample')}catch(e){return authErr(e)}
+  try{REC=await api('/api/sample')}catch(e){if(fromStart===true)throw e;return authErr(e)}
   GUEST=true;SH=[];
-  $('auth').style.display='none';$('down').style.display='none';$('app').style.display='';
+  $('auth').style.display='none';$('start').style.display='none';$('down').style.display='none';$('app').style.display='';
   $('guestBar').style.display='';$('guestNeed').style.display='none';$('paused').style.display='none';
   closeMenu();tab('home');paint();
 }
@@ -665,15 +674,8 @@ const GERR={expired:'That sign-in took too long or came from another browser. Tr
       show('stepPin');$('pin1').focus()}catch(e){showAuth();authErr(e)}
     return}
   if(q.get('try')==='1'){history.replaceState(null,'','/');if(window.i18n&&!i18n.chosen())i18n.set('ne');return startGuest()} // abhilekh.org "See a sample first": straight to Parbati's SAMPLE record
-  if(window.i18n&&!i18n.chosen())return langFirst(); // first visit on this phone: language first, then sign-in
   enter();
 })();
-// ---- First screen (6 Dec 2026): choose the language before anything else. One tap; Nepali is picked by default. ----
-function langFirst(){
-  for(const i of ['auth','app','down'])$(i).style.display='none';
-  $('langPick').style.display='';
-  document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{i18n.set(b.dataset.pick);$('langPick').style.display='none';enter()});
-}
 
 // ---- PIN keypad: big number buttons, dots that fill, and the next step happens by itself at six digits ----
 // The original <input> stays (hidden) so the rest of the page reads and writes its value as before.
