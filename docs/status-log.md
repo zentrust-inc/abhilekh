@@ -2,7 +2,15 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
-## 16 Dec 2026 — Start page in Aangan's style, with a नेपाली / English toggle (pull request, not live)
+## 16 Dec 2026 (14:05) — New start page deployed to the live app (#84)
+
+- Deployed by Claude via Kudu on Dr. Shrestha's yes, after he merged #84 (main b695f0c). Full server test suite passed on main first: 157 of 157 (Node 22). The entry below describes the change.
+- The 5 live files matched the 12:41 deploy (056c56a) exactly and were backed up to /home/data/deploy-backups/20261216-1400-before-pr84/. Then 6 files (server.mjs, public/patient.html, public/patient.js, public/style.css, public/i18n.js and the new public/icon.png) were fetched from GitHub at b695f0c, each checked by SHA-256 before and after upload. No app setting changed. App restarted from the portal at 13:58.
+- Checked live, signed out, no patient data: /healthz ok; start-up log on Node 22.24 with no error or warning lines (reading on, ready notice SMS off and email off, SMS akash, Google sign-in on, passkeys, photos, backup, register 13,534 names, port 8080); /icon.png served as image/png (proves the new server.mjs); served patient.js, i18n.js and style.css match b695f0c by SHA-256; in a browser the start page shows the logo, both cards and the toggle, the toggle switches Nepali and English, Sign in opens the sign-in screen and Back returns, Demo opens the SAMPLE record; /api/me 401; ?try=1 and /api/sample 200. Not yet tried on a real phone. No rollback. Counts only.
+- Rollback if needed: copy the 5 files back from the backup folder, delete public/icon.png, restart.
+- Still open: try the start page on a low-cost Android phone and a clinic PC; Google sign-in secret rotation; backup restore test; native Nepali review of the new card text; support contact; reading budget (USD 50) and the ready notice.
+
+## 16 Dec 2026 — Start page in Aangan's style, with a नेपाली / English toggle (#84)
 
 - Dr. Shrestha asked for app.abhilekh.org to open like Aangan's start page, with a toggle between Nepali and English. New first screen for anyone signed out: the Abhilekh logo (the purple mark he sent, also the browser icon), "Abhilekh अभिलेख", and two cards in Aangan's style: **Sign in** (opens the same sign-in steps as before, with a Back link) and **Demo** (the SAMPLE record, as Try it first). Signing out now returns here.
 - The toggle (नेपाली · English, top right) replaces the separate language screen of 6 Dec; नेपाली is still the default. The planned नेपाल भाषा and मैथिली chips are no longer shown.
