@@ -17,7 +17,7 @@
 // The original is never changed. The readers get a smaller JPEG copy made in memory (long side at most 2000 px), because a
 // phone photo is often larger than a reader accepts; the copy is not kept. Regions are given in the original's pixels.
 //
-// Cost (decided 25 Nov 2026): at most US$0.10 a page and US$20 a month. A page is only started when the month still has
+// Cost (decided 25 Nov 2026): at most US$0.10 a page and US$20 a month (settable since 15 Dec 2026: notice.mjs). A page is only started when the month still has
 // US$0.10 left; when the month is used up, photos wait ("paused") and are read next month. Spend is kept in the store.
 import { createHash } from 'node:crypto';
 import jpeg from 'jpeg-js';
@@ -45,7 +45,7 @@ export function readingCopy(buf, mime) {
   return { buf: Buffer.from(jpeg.encode({ data: out, width: w, height: h }, 85).data), mime: 'image/jpeg', scale: f };
 }
 
-export function createReading({ store, save, keep, readers, rules, register = null, record = null, now = () => Date.now(), monthCapUsd = 20, pageCapUsd = 0.10, logger = console }) {
+export function createReading({ store, save, keep, readers, rules, register = null, record = null, now = () => Date.now(), monthCapUsd = 20, pageCapUsd = 0.10, onBatch = null, logger = console }) {
   const { mustConfirmValue, checkMedicine, namePart, ddaIndex, loose, norm, confirmsDose, valueRegion, rangeRegion, dateRegion } = rules;
   const queue = [];
   let running = false;
@@ -65,6 +65,7 @@ export function createReading({ store, save, keep, readers, rules, register = nu
   async function pump() {
     if (running) return;
     running = true;
+    const readyNow = []; // papers that became ready in this run: one "ready to check" notice per account (notice.mjs)
     try {
       while (queue.length) {
         const id = queue.shift(), p = find(id);
@@ -90,7 +91,7 @@ export function createReading({ store, save, keep, readers, rules, register = nu
           p.reading.usd = Math.round(usd * 10000) / 10000;
           p.reading.readers = [a, b].map(r => r.status === 'fulfilled' ? r.value.model : 'failed');
           if (record && oldCopy && p.reading.copy) record.reconcile(p, oldCopy); // decided paths whose text changed are reopened
-          p.status = 'ready'; delete p.error;
+          p.status = 'ready'; delete p.error; readyNow.push(p.id);
           logger.log('Read ' + p.id + ': ' + p.reading.summary.fields + ' fields, ' + p.reading.summary.agreed + ' agreed, US$' + usd.toFixed(3));
         } catch (e) {
           p.status = 'failed'; p.error = String(e.message).slice(0, 200);
@@ -98,7 +99,10 @@ export function createReading({ store, save, keep, readers, rules, register = nu
         }
         save();
       }
-    } finally { running = false; }
+    } finally {
+      running = false;
+      if (onBatch && readyNow.length) try { await onBatch(readyNow); } catch (e) { logger.error('After reading: ' + e.message); }
+    }
   }
 
   // ---- Claude's fields, confirmed or disputed by Vision's lines ----
