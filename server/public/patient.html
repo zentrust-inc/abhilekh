@@ -1,19 +1,21 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Abhilekh: your medical papers</title><link rel="stylesheet" href="/style.css"></head><body><div class="wrap">
+<meta name="theme-color" content="#f6f4ef">
+<title>Abhilekh: your medical papers</title><link rel="icon" href="/icon.png" type="image/png"><link rel="apple-touch-icon" href="/icon.png"><link rel="stylesheet" href="/style.css"></head><body><div class="wrap">
 <div id="down" style="display:none"><p>Can't reach Abhilekh right now. You are still signed in.</p><button id="downRetry" type="button">Try again</button></div>
-<div id="langPick" style="display:none">
-<p class="brand">अभिलेख · Abhilekh</p>
-<h1 class="pickhead">भाषा छान्नुहोस्<br><span>Choose your language</span></h1>
-<div class="langpick" role="group" aria-label="भाषा · Language">
-  <button type="button" class="big on" data-pick="ne" lang="ne">नेपाली</button>
-  <button type="button" class="big" data-pick="en" lang="en">English</button>
-  <button type="button" class="big" disabled lang="new">नेपाल भाषा <small>योजना · Planned</small></button>
-  <button type="button" class="big" disabled lang="mai">मैथिली <small>योजना · Planned</small></button>
-</div>
-<p class="mute pickfoot">पछि मेनुबाट बदल्न सकिन्छ · You can change it later in the menu</p>
+<!-- Start page (16 Dec 2026): the first screen, in the same look as Aangan's start page. Two ways in, and a नेपाली / English
+     toggle (it replaces the separate language screen; नेपाली stays the default). The sign-in steps themselves are unchanged. -->
+<div id="start" style="display:none">
+<div class="lang langtoggle" role="group" aria-label="Language"><button type="button" data-lang="ne">नेपाली</button><button type="button" data-lang="en">English</button></div>
+<header class="brandhead"><img src="/icon.png" width="76" height="76" alt=""><h1 class="brandname">Abhilekh <span lang="ne">अभिलेख</span></h1></header>
+<nav class="choices" aria-label="Open Abhilekh">
+  <button type="button" class="choice" id="startSignIn"><strong>Sign in</strong><span>Open your medical papers, or make an account.</span></button>
+  <button type="button" class="choice" id="startTry"><strong>Demo</strong><span>Try Abhilekh with invented SAMPLE papers. Nothing is saved.</span></button>
+</nav>
+<div class="mute" id="startErr" style="color:#a01212;margin-top:10px"></div>
 </div>
 <div id="auth" style="display:none">
+<button class="orig authback" id="authBack" type="button">Back</button>
 <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" class="on">English</button><button type="button" data-lang="ne">नेपाली</button></div>
 <h1 id="authHead">Sign in to Abhilekh</h1>
 <p class="sub" id="authSub">Continue with Google, or your mobile number gets one SMS code the first time, or your email address gets one code by mail. A PIN protects sharing; with a mobile number or email you also use it to sign in on that device.</p>

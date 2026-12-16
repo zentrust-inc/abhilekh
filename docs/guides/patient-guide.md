@@ -36,17 +36,19 @@ Every example in this guide is invented (SAMPLE).
 
 1. Open the phone's internet browser (for example Chrome).
 2. Go to **app.abhilekh.org**.
-3. The first time, choose your language: **नेपाली** or **English**. You can change it later.
+3. The first screen shows the Abhilekh logo and two choices: **Sign in** and **Demo**. It opens in Nepali the first time; tap **English** or **नेपाली** at the top right to switch.
 
 To change the language later, tap **English** or **नेपाली** at the top of Home, or in the menu (☰, top right).
 
 ## 2. Look around first, without an account
 
-1. On the sign-in screen, tap **Try it first, without an account**.
+1. On the first screen, tap **Demo**. (On the sign-in screen, **Try it first, without an account** does the same.)
 2. You see the papers of an invented patient, marked **SAMPLE · नमूना**. Nothing you do is saved.
 3. When you are ready, tap **Sign in or create an account**.
 
 ## 3. Sign up
+
+On the first screen, tap **Sign in**. (Tap **Back** to return to the first screen.)
 
 You can sign up in one of three ways. Use the one you will remember.
 
@@ -74,7 +76,7 @@ Note: a phone account, an email account and a Google account are three separate 
 
 ## 4. Sign in again
 
-On the same phone, Abhilekh greets you with **Welcome back**.
+On the first screen, tap **Sign in**. On the same phone, Abhilekh then greets you with **Welcome back**.
 
 1. Type your PIN, or tap **Sign in with fingerprint or face** if you turned it on.
 2. On a new phone, or if this is not you, tap **Not you, or a new device? Use another account**.

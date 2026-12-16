@@ -2,6 +2,13 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 16 Dec 2026 — Start page in Aangan's style, with a नेपाली / English toggle (pull request, not live)
+
+- Dr. Shrestha asked for app.abhilekh.org to open like Aangan's start page, with a toggle between Nepali and English. New first screen for anyone signed out: the Abhilekh logo (the purple mark he sent, also the browser icon), "Abhilekh अभिलेख", and two cards in Aangan's style: **Sign in** (opens the same sign-in steps as before, with a Back link) and **Demo** (the SAMPLE record, as Try it first). Signing out now returns here.
+- The toggle (नेपाली · English, top right) replaces the separate language screen of 6 Dec; नेपाली is still the default. The planned नेपाल भाषा and मैथिली chips are no longer shown.
+- No change to sign-in logic, Google sign-in, passkeys, shares or the doctor's view. Guides (patient and support, English and Nepali) updated. New Nepali lines are drafts for the native reviewer.
+- Checked: all 157 server tests pass, plus new tests for the start page and the logo. Not checked: the page was not opened in a real browser or phone here; a static preview was made for Dr. Shrestha to look at.
+
 ## 16 Dec 2026 (11:25) — Main deployed to the live app (#72, #74, #75, #76); runtime on Node 22
 
 - Deployed by Claude via Kudu on Dr. Shrestha's yes. Full test suite passed first (150 of 150 on Node 22). Azure was already on Node 22 LTS (startup `node server.mjs`), so no setting changed; the container runs Node 22.24.0. This closes the Node end-of-life notice from 26 Nov (Node 22 is supported until 30 Apr 2027).
