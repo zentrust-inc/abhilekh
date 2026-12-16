@@ -104,7 +104,7 @@ test('a wrong code: 5 tries, then the code is dead; a code ends after 10 minutes
   s.close();
 });
 
-test('SMS limits: one a minute, 3 an hour, 5 a day per number; 10 an hour per connection; a daily cap', async () => {
+test('SMS limits: one a minute, 3 an hour, 5 a day per number; 30 new sign-ups an hour per connection; a daily cap', async () => {
   const s = await start({ authLimits: { dailyCap: 12 } });
   const ph = s.phone();
   const ask = num => ph.call('/api/auth/code', 'POST', { phone: num });
@@ -121,9 +121,24 @@ test('SMS limits: one a minute, 3 an hour, 5 a day per number; 10 an hour per co
   s.close();
   const t = await start();
   const p2 = t.phone();
-  for (let i = 0; i < 10; i++) assert.equal((await p2.call('/api/auth/code', 'POST', { phone: '98430000' + String(i).padStart(2, '0') })).status, 200);
-  assert.equal((await p2.call('/api/auth/code', 'POST', { phone: '9843000099' })).status, 429); // 10 an hour from one connection
+  for (let i = 0; i < 30; i++) assert.equal((await p2.call('/api/auth/code', 'POST', { phone: '98430000' + String(i).padStart(2, '0') })).status, 200);
+  assert.equal((await p2.call('/api/auth/code', 'POST', { phone: '9843000099' })).status, 429); // 30 new sign-ups an hour from one connection
+  t.clock.advance(61);
+  assert.equal((await p2.call('/api/auth/code', 'POST', { phone: '9843000099' })).status, 200); // the next hour
   t.close();
+});
+
+test('one clinic Wi-Fi: codes for existing accounts are not held back by the connection limit', async () => {
+  const s = await start();
+  const nums = Array.from({ length: 12 }, (_, i) => '98440000' + String(i).padStart(2, '0'));
+  for (const n of nums) await s.signUp(s.phone(), n); // 12 patients signed up earlier
+  s.clock.advance(61);
+  const desk = s.phone(); // every phone at the clinic shares one connection
+  for (let i = 0; i < 30; i++) assert.equal((await desk.call('/api/auth/code', 'POST', { phone: '98450000' + String(i).padStart(2, '0') })).status, 200);
+  assert.equal((await desk.call('/api/auth/code', 'POST', { phone: '9845000099' })).status, 429); // new sign-ups: limit reached
+  for (const n of nums) assert.equal((await desk.call('/api/auth/code', 'POST', { phone: n })).status, 200); // a new phone or a forgotten PIN still works
+  assert.equal((await desk.call('/api/auth/code', 'POST', { phone: nums[0] })).status, 429); // per-number limits still hold (one a minute)
+  s.close();
 });
 
 test('weak PIN refused at sign-up; PIN sign-in works on the same phone, not on another', async () => {

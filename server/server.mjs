@@ -30,13 +30,13 @@ import { readingSettings, createReadyNotice } from './notice.mjs';
 const READER = existsSync(join(dirname(fileURLToPath(import.meta.url)), 'reader')) ? './reader/' : '../reader/';
 const { loose, norm, mustConfirmValue, confirmsDose } = await import(READER + 'normalise.mjs');
 const { loadList, checkMedicine, namePart } = await import(READER + 'medicine-check.mjs');
-const { valueRegion, rangeRegion, dateRegion } = await import(READER + 'regions.mjs');
+const { valueRegion, rangeRegion, dateRegion, textRegion, lineRegion } = await import(READER + 'regions.mjs');
 const { checkCopy } = await import(READER + 'copy.mjs');
 // Spec v1.0 checklist (reader/checklist.mjs reads ../schema/checklist.json). Loaded so that a deployment without it
 // still runs: only the record endpoints answer 503 until schema/ is deployed next to reader/.
 let CHECKLIST = null;
 try { CHECKLIST = await import(READER + 'checklist.mjs'); } catch (e) { console.error('Checklist rules not loaded: ' + e.message); }
-const RULES = { checkCopy, loose, norm, mustConfirmValue, confirmsDose, checkMedicine, namePart, valueRegion, rangeRegion, dateRegion, ddaIndex: loadList(fileURLToPath(new URL(READER + 'dda/nlem-2021.json', import.meta.url))) };
+const RULES = { checkCopy, loose, norm, mustConfirmValue, confirmsDose, checkMedicine, namePart, valueRegion, rangeRegion, dateRegion, textRegion, lineRegion, ddaIndex: loadList(fileURLToPath(new URL(READER + 'dda/nlem-2021.json', import.meta.url))) };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(HERE, 'public');
@@ -71,7 +71,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
   // 'Try it first' (6 Dec 2026): a read-only SAMPLE record anyone can look at before signing up. Invented data only.
   const guestPath = join(HERE, 'data', 'sample-guest.json');
   const guestExtra = existsSync(guestPath) ? JSON.parse(readFileSync(guestPath, 'utf8')) : { label: 'SAMPLE', docs: [], allergies: [] };
-  const docOut = d => ({ id: d.id, title: d.title, facility: d.facility, date: d.date_as_written, origin: d.origin || 'sample', kind: d.kind || null, paper: d.paperId || null, results: d.results.map(({ img, ...r }) => r), medicines: d.medicines || [] });
+  const docOut = d => ({ id: d.id, title: d.title, facility: d.facility, date: d.date_as_written, origin: d.origin || 'sample', kind: d.kind || null, paper: d.paperId || null, results: d.results.map(({ img, ...r }) => r), medicines: (d.medicines || []).map(({ img, ...m }) => m) });
   const guestRecord = () => ({ guest: true, label: guestExtra.label, person: null, people: [],
     docs: [...record.docs.filter(d => d.patient === 'Parbati Udaharan'), ...guestExtra.docs].map(d => docOut({ ...d, origin: 'sample' })).reverse(),
     papers: [], stated: { allergies: guestExtra.allergies || [] }, details: { dob: null, calendar: null, sex: null, updated: null }, photos: false, testMode: false, minutes: [], help: { whatsapp: null } });
@@ -391,6 +391,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         if (!date && !noDate) return send(res, 400, { error: 'Type the date exactly as it is printed on the paper.' });
         if (!noDate && rd.date && rd.date.state === 'confirm' && !sentDate.ok) return send(res, 400, { error: 'Check the date against the paper.' });
         // each submitted field: { value, ok } where ok = the patient ticked "Matches the paper" (or typed it) or chose to leave it Unresolved
+        const sameText = (v, from) => !!v && !!from && [from.text, from.a].some(t => t && loose(t) === loose(v)); // what she confirmed is what the readers found
         const take = (sent, from, label) => {
           if (sent?.none) return ''; // "Not written on the paper"
           const v = str(sent?.value), keep = !!sent?.unresolved;
@@ -405,12 +406,20 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
           results = rd.results.map((x, i) => R[i]?.removed ? null : ({ test: take(R[i].test, x.test, 'the test name'), value: take(R[i].value, x.value, 'the value of ' + (x.test.text || x.test.a || 'a test')), unit: take(R[i].unit, x.unit, 'the unit'), range: take(R[i].range, x.range, 'the printed range'), flag: take(R[i].flag, x.flag, 'the printed flag'), box: x.vregion?.box || null })).filter(Boolean);
           medicines = rd.medicines.map((x, i) => { if (M[i]?.removed) return null; const w = take(M[i].as_written, x.as_written, 'the medicine line');
             const reg = register.lookup(w); // looked up again on what the patient confirmed: exact name only
-            return { as_written: w, dose: take(M[i].dose, x.dose, 'the dose'), duration: take(M[i].duration, x.duration, 'the duration'), dda: reg ? 'on_register' : x.dda === 'on_register' ? 'not_found' : x.dda, register: reg }; }).filter(Boolean);
+            return { as_written: w, dose: take(M[i].dose, x.dose, 'the dose'), duration: take(M[i].duration, x.duration, 'the duration'), dda: reg ? 'on_register' : x.dda === 'on_register' ? 'not_found' : x.dda, register: reg, box: sameText(w, x.as_written) ? x.region?.box || null : null }; }).filter(Boolean);
         } catch (e) { return send(res, e.status || 400, { error: e.status ? e.message : 'Bad request.' }); }
-        let crops = results.map(() => null);
-        try { crops = cropsOf(await keep.get(p.ref), p.mime, results.map(x => x.box)); } catch (e) { console.error('Crops not made: ' + e.message); }
-        const doc = { id: 'd' + p.id.slice(1), paperId: p.id, origin: 'photo', kind: rd.kind || 'other', title: KIND_TITLE[rd.kind] || 'Paper', facility: str(b.facility) || '', clinician: str(b.clinician) || '', patient: '', date_as_written: date,
-          results: results.map(({ box, ...x }, i) => ({ ...x, ...(crops[i] ? { img: crops[i] } : {}) })), medicines, confirmedAt: new Date(now()).toISOString() };
+        // The image is the record: every line links to where it stands on the photo. A line the patient typed differently
+        // from what the readers found keeps no link (the region was found for the readers' words, not hers).
+        const facility = str(b.facility) || '', clinician = str(b.clinician) || '';
+        const heads = [rd.date?.region?.box || null, sameText(facility, rd.facility) ? rd.facility?.region?.box || null : null, sameText(clinician, rd.clinician) ? rd.clinician?.region?.box || null : null];
+        const boxes = [...heads, ...results.map(x => x.box), ...medicines.map(x => x.box)];
+        let crops = boxes.map(() => null);
+        try { crops = cropsOf(await keep.get(p.ref), p.mime, boxes); } catch (e) { console.error('Crops not made: ' + e.message); }
+        const cropAt = i => crops[i] ? { img: crops[i] } : {};
+        const doc = { id: 'd' + p.id.slice(1), paperId: p.id, origin: 'photo', kind: rd.kind || 'other', title: KIND_TITLE[rd.kind] || 'Paper', facility, clinician, patient: '', date_as_written: date,
+          ...(crops[0] ? { date_img: crops[0] } : {}), ...(crops[1] ? { facility_img: crops[1] } : {}), ...(crops[2] ? { clinician_img: crops[2] } : {}),
+          results: results.map(({ box, ...x }, i) => ({ ...x, ...cropAt(3 + i) })),
+          medicines: medicines.map(({ box, ...x }, i) => ({ ...x, ...cropAt(3 + results.length + i) })), confirmedAt: new Date(now()).toISOString() };
         r.docs = r.docs.filter(d => d.paperId !== p.id); r.docs.push(doc);
         p.status = 'confirmed'; save();
         return send(res, 200, summary());
