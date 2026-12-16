@@ -2,6 +2,14 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 16 Dec 2026 — Live app check-up; README corrected (readme-truth)
+
+- Checked main (9e1e70c) and the status log against what the live app does. Reading and the patient's check screen have been live since 25 Nov; the README said reading was not built. README status line and "What is here" now match.
+- Live patient page matches the 8 Dec deploy (53a91f6). PR #72 (sharing into Aangan) is merged on main but not on the live app. Live app settings were not read (no Azure access); "switched on" comes from the start-up lines in the status log.
+- "Never break" rules: patient confirms before anything reaches a doctor is met; no advice is met in the code checked. Partly met: every value linked to its photo region (results only), two readers plus own tap (decimals in ranges, doses and strengths were pre-ticked at 9e1e70c; PR #74, merged 16 Dec, fixes this on main, not yet live), shares (no download is enforced only in the browser), DDA flag (shown to the patient, not on the doctor's view).
+- Build plan: M0 and M1 done; M2, M3, M4 partly; M5 and M6 not started.
+- Full findings and ranked gaps: Google Doc "Abhilekh live app check-up (16 Dec 2026)" in Kakani-3 › Abhilekh. Counts only; no test paper content.
+
 ## 15 Dec 2026 — Getting both apps ready for real doctors and clinics
 
 - Dr. Shrestha's direction: make Abhilekh and Aangan usable by real doctors, clinics and patients, as a finished product with how-to-use guides. Real patient data at outside clinics is his decision; nothing is deployed until he merges and says so.
