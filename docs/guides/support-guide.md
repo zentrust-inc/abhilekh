@@ -93,7 +93,7 @@ Say exactly what the app's Help says:
 | **This photo is already kept.** | The same photo was sent twice. Nothing to do. |
 | **Original kept · waiting to be read** for a long time | Wait. If it stays for hours, tell support. |
 | **Waiting: the reading limit for this month is reached** | The monthly reading limit is used up. The photo is safe. Tell support. |
-| **Could not be read. The original is kept.** | Take a clearer photo and add it again. The first one can be deleted. |
+| **Could not be read. The original is kept.** | Tap **Read it again** (at most twice for one photo). If it still fails, take a clearer photo and add it again. The first one can be deleted. |
 | Cannot press **Add to my record**: **N lines still to check** | Go to the yellow lines: tick **Matches the paper**, type from the paper, or **Leave it Unresolved**. The date must always be typed or ticked. |
 | A value was added wrong | A checked paper cannot be edited. Delete the paper, add the photo again, check again. |
 | **Show a doctor** is grey | No checked paper yet. Check one first. |

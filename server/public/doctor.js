@@ -42,7 +42,7 @@ document.addEventListener('dragstart',e=>e.preventDefault());
   }
   for(const d of j.docs){
     const c=el('div',{class:'card',style:'margin-top:10px'});
-    c.append(el('h2',{},d.title),el('div',{class:'mute'},[d.facility,d.patient,d.date_as_written].filter(Boolean).join(' · ')));
+    c.append(el('h2',{},d.title),el('div',{class:'mute'},[d.facility,d.patient,d.date_as_written||(d.origin==='photo'?'No date on the paper':'')].filter(Boolean).join(' · ')));
     d.results.forEach(r=>{
       const row=el('div',{class:'res'});
       row.append(el('div',{class:'t'},r.test),el('div',{class:'v'},r.value+' ',el('span',{class:'u'},r.unit||''),r.flag?el('span',{class:'flag',title:'printed on the paper'},r.flag):''));
