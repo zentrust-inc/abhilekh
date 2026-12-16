@@ -16,11 +16,11 @@ const A = { kind: 'lab_report', date_as_printed: '2083-08-09', facility: 'Namuna
 const V = { words: [], lines: ['Namuna Lab (SAMPLE)', '2083-08-09', 'TSH 6.8 µIU/mL 0.4-4.0 H', 'Hemoglobin 18 g/dL 12-16', 'Tab Metformin 500 mg 1-0-1 30 days'] };
 const PHOTO = Buffer.from(jpeg.encode({ data: Buffer.alloc(300 * 200 * 4, 180), width: 300, height: 200 }, 90).data);
 
-async function start() {
+async function start(rA = A, rV = V) {
   const sms = memorySender();
   const dir = mkdtempSync(join(tmpdir(), 'abk-m3-'));
   const app = createApp({ sms, secureCookies: false, storePath: join(dir, 'store.json'), photos: true,
-    readers: { claude: async () => ({ data: A, usd: 0.03 }), vision: async () => ({ data: V, usd: 0.0015 }) }, readingLimits: { logger: { log() {}, error() {} } } });
+    readers: { claude: async () => ({ data: rA, usd: 0.03 }), vision: async () => ({ data: rV, usd: 0.0015 }) }, readingLimits: { logger: { log() {}, error() {} } } });
   const srv = http.createServer(app.handler);
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port;
@@ -103,5 +103,20 @@ test('a line the readers invented can be removed ("not on the paper")', async ()
   const r = await s.call('/api/papers/' + s.id + '/confirm', 'POST', b);
   assert.equal(r.status, 200);
   assert.deepEqual(r.json.docs[0].results.map(x => x.test), ['TSH']);
+  s.close();
+});
+
+test('a dose with a decimal point needs her own tick; the server enforces it', async () => {
+  const A3 = { ...A, results: [], medicines: [{ as_written: 'Tab Atenolol 50 mg', dose: '0.5-0-0.5', duration: null }] };
+  const V3 = { ...V, lines: [...V.lines, 'Tab Atenolol 50 mg 0.5-0-0.5'] };
+  const s = await start(A3, V3);
+  const body = ok => ({ date: f('2083-08-09', true), facility: 'Namuna Lab (SAMPLE)', clinician: '', results: [],
+    medicines: [{ as_written: f('Tab Atenolol 50 mg', true), dose: f('0.5-0-0.5', ok), duration: { value: '', none: true } }] });
+  const no = await s.call('/api/papers/' + s.id + '/confirm', 'POST', body(false));
+  assert.equal(no.status, 400);
+  assert.match(no.json.error, /Check the dose/);
+  const yes = await s.call('/api/papers/' + s.id + '/confirm', 'POST', body(true));
+  assert.equal(yes.status, 200, JSON.stringify(yes.json));
+  assert.equal(yes.json.docs[0].medicines[0].dose, '0.5-0-0.5');
   s.close();
 });

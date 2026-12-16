@@ -2,6 +2,13 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 15 Dec 2026 — Getting both apps ready for real doctors and clinics
+
+- Dr. Shrestha's direction: make Abhilekh and Aangan usable by real doctors, clinics and patients, as a finished product with how-to-use guides. Real patient data at outside clinics is his decision; nothing is deployed until he merges and says so.
+- This PR (Never-break rule, any decimal value gets its own tap): unit, printed range, medicine line (strength), dose and duration with a decimal point now need the patient's own tick; a medicine line counts as read the same only when its strength is on Vision's row too (a name found with another strength is Unresolved). The dose picker now handles "check it yourself". Tests on invented lines.
+- Also opened today: the doctor's view flags a medicine not found on the DDA register; reading limits settable from the server's settings, and an optional "a paper is ready to check" SMS (off until switched on); how-to-use guides. In zentrust-inc/aangan: a log file for clinic problems, and guides.
+- Not checked: a real low-cost Android phone, native Nepali review, the live app (still the 8 Dec build).
+
 ## 10 Dec 2026 — Patient-controlled sharing with Aangan (B9)
 
 - The 15-minute QR opens selected records in Aangan read-only. Patients can stop the share from Abhilekh.
