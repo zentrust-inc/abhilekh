@@ -2,6 +2,15 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 16 Dec 2026 (12:43) — Three trial-gap fixes deployed to the live app (#79, #80, #82)
+
+- Deployed by Claude via Kudu on Dr. Shrestha's yes, after he merged #79, #80 and #82 (main 056c56a). #81 (two-reader name check) closed unmerged at his word. Full test suite passed on main first: server 154 of 154, reader 37 of 37 (Node 22).
+- #79: sign-in codes no longer run out after 10 an hour when a whole clinic shares one Wi-Fi. #80: date, clinic, doctor and medicine lines now link to their region of the photo. #82: a paper can be read again after a failed reading, and a paper with no date can be added and shows "No date on the paper".
+- The 7 live files matched this morning's deploy (d1185a6) exactly and were backed up to /home/data/deploy-backups/20261216-1245-before-pr79-82/. Then 7 changed files (server.mjs, reading.mjs, auth.mjs, public/doctor.js, public/i18n.js, public/patient.js, reader/regions.mjs) were fetched from GitHub at 056c56a, each checked by SHA-256 before and after upload. No new files; no app setting changed. App restarted from the portal at 12:41.
+- Checked live, signed out, no patient data: /healthz ok; start-up log clean on Node 22.24 (SMS akash, Google sign-in on, passkeys on, reading on at US$0.10 a page and US$20 a month, ready notice SMS off and email off, photos on, backup uploaded, register 13,534 names, server on 8080, only certificate warnings); /api/me 401; served doctor.js, patient.js and i18n.js match 056c56a by SHA-256 (new "See the original", "Read it again" and "No date on the paper" text present); ?try=1 and /api/sample 200; store-live.json in the shared drive updated at 12:43. No rollback. Counts only.
+- Rollback if needed: copy the 7 files back from the backup folder and restart.
+- Still open: Google sign-in secret rotation; backup restore test; a real Windows PC and a low-cost Android phone; native Nepali review; support contact; reading budget (USD 50) and the ready notice; key files in the 11 Dec dev folder copy in Drive.
+
 ## 16 Dec 2026 (11:25) — Main deployed to the live app (#72, #74, #75, #76); runtime on Node 22
 
 - Deployed by Claude via Kudu on Dr. Shrestha's yes. Full test suite passed first (150 of 150 on Node 22). Azure was already on Node 22 LTS (startup `node server.mjs`), so no setting changed; the container runs Node 22.24.0. This closes the Node end-of-life notice from 26 Nov (Node 22 is supported until 30 Apr 2027).
