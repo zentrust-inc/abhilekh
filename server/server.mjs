@@ -60,6 +60,7 @@ export function checkDob(dob, calendar, today) {
 }
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'; // 31 letters/digits, no look-alikes
 const ALLOWED_MINUTES = [15]; // PRD v2.1 FR-064A: a share lasts 15 minutes. Never "forever". (TEST_MODE also allows 1 minute.)
+const RETRIES = 2; // a paper the readers could not read can be read again at most twice (16 Dec 2026): each reading costs money
 const MAX_PEOPLE = 6;
 const KIND_TITLE = { lab_report: 'Lab report', prescription: 'Prescription', other: 'Paper' };
 const MAX_PHOTO = 15 * 1024 * 1024; // 15 MB: a phone photo, with room to spare
@@ -155,7 +156,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       const acct = () => (store.records[cur.account.id] = store.records[cur.account.id] || { people: [{ id: pid(), name: '', docs: seedSample ? sampleDocs() : [], papers: [] }] }); // seedSample: tests only
       const mine = () => { const r = acct(); return r.people.find(p => p.id === cur.session.personId) || r.people[0]; }; // the person in view on this session
       const forPerson = s => mineOnly(s) && (s.personId ? s.personId === mine().id : mine() === acct().people[0]); // shares made before M1 belong to the first person
-      const paperOut = p => ({ id: p.id, sha256: p.sha256, mime: p.mime, bytes: p.bytes, added: p.added, status: p.status, reading: p.reading ? { ...p.reading, usd: undefined } : null });
+      const paperOut = p => ({ id: p.id, sha256: p.sha256, mime: p.mime, bytes: p.bytes, added: p.added, status: p.status, retriesLeft: p.status === 'failed' ? Math.max(0, RETRIES - (p.retries || 0)) : undefined, reading: p.reading ? { ...p.reading, usd: undefined } : null });
       // My details (decided 26 Nov 2026): identity only, as the patient typed it. Date of birth only, never an age (the
       // owner's decision: no age is typed and none is computed). Never reconciled with an age a paper prints.
       const detailsOf = r => { const d = r.details || {}; return { dob: d.dob || null, calendar: d.calendar || null, sex: d.sex || null, updated: d.updated || null }; };
@@ -360,6 +361,19 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       // --- M3: the patient checks what the readers found against the paper, then adds it to the record ---
       // Rules (PRD v2.1, date changed 25 Nov 2026): the date is filled in only when both readers agree and then needs its own tick, otherwise typed; a value with a decimal point needs its own tick; an Unresolved field is
       // typed from the paper or left Unresolved. Nothing reaches a doctor until this is done. The server checks the same.
+      // A paper the readers could not read (16 Dec 2026): the patient can ask for it to be read again, at most twice,
+      // since each reading costs money. The original is the same; nothing else changes.
+      mp = path.match(/^\/api\/papers\/(p[0-9a-f]+)\/retry$/);
+      if (req.method === 'POST' && mp) {
+        const r = mine(), p = r.papers.find(x => x.id === mp[1]);
+        if (!p) return send(res, 404, { error: 'No such paper.' });
+        if (p.status !== 'failed') return send(res, 409, { error: 'This paper is not waiting to be read again.' });
+        if (!reading) return send(res, 503, { error: 'Reading is not switched on yet. Try again later.' });
+        if ((p.retries || 0) >= RETRIES) return send(res, 409, { error: 'This paper was already read again twice. Take a clearer photo and add it again.' });
+        p.retries = (p.retries || 0) + 1; p.status = 'waiting'; delete p.error; save();
+        reading.enqueue(p.id);
+        return send(res, 200, summary());
+      }
       mp = path.match(/^\/api\/papers\/(p[0-9a-f]+)\/confirm$/);
       if (req.method === 'POST' && mp) {
         const r = mine(), p = r.papers.find(x => x.id === mp[1]);
@@ -371,8 +385,11 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         // the date: filled in only when both readers agreed, and then the patient ticks it herself; otherwise she types it
         const sentDate = b.date && typeof b.date === 'object' ? b.date : { value: b.date, ok: false };
         const date = str(sentDate.value, 40);
-        if (!date) return send(res, 400, { error: 'Type the date exactly as it is printed on the paper.' });
-        if (rd.date && rd.date.state === 'confirm' && !sentDate.ok) return send(res, 400, { error: 'Check the date against the paper.' });
+        // A paper with no date (16 Dec 2026): she ticks "No date on the paper". Only when the readers did not both read a
+        // date: if both read one, she checks it against the paper or types what is printed.
+        const noDate = !date && sentDate.none === true && !(rd.date && rd.date.state === 'confirm');
+        if (!date && !noDate) return send(res, 400, { error: 'Type the date exactly as it is printed on the paper.' });
+        if (!noDate && rd.date && rd.date.state === 'confirm' && !sentDate.ok) return send(res, 400, { error: 'Check the date against the paper.' });
         // each submitted field: { value, ok } where ok = the patient ticked "Matches the paper" (or typed it) or chose to leave it Unresolved
         const sameText = (v, from) => !!v && !!from && [from.text, from.a].some(t => t && loose(t) === loose(v)); // what she confirmed is what the readers found
         const take = (sent, from, label) => {

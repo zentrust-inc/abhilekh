@@ -42,7 +42,7 @@ document.addEventListener('dragstart',e=>e.preventDefault());
   }
   for(const d of j.docs){
     const c=el('div',{class:'card',style:'margin-top:10px'});
-    c.append(el('h2',{},d.title),el('div',{class:'mute'},[d.facility,d.patient,d.date_as_written].filter(Boolean).join(' · ')));
+    c.append(el('h2',{},d.title),el('div',{class:'mute'},[d.facility,d.patient,d.date_as_written||(d.origin==='photo'?'No date on the paper':'')].filter(Boolean).join(' · ')));
     if(d.clinician)c.append(el('div',{class:'mute'},'Doctor, as written: '+d.clinician));
     // every line links to where it stands on the original page (the image is the record)
     const orig=(img,what,parent)=>{if(!img)return;const im=el('img',{class:'crop',src:img,alt:'Region of the original page for '+what,style:'display:none',draggable:'false'});parent.append(el('button',{class:'orig',onclick:()=>{im.style.display=im.style.display==='none'?'block':'none'}},'See the original: '+what),im)};

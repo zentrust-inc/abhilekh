@@ -438,6 +438,7 @@ function checkField(label,f,opt={}){
   const inp=el('input',{type:'text',value:st==='agreed'||st==='confirm'?f.text:'',maxlength:'200','aria-label':label});
   const tick=el('input',{type:'checkbox'});if(st==='agreed')tick.checked=true;
   const leave=el('input',{type:'checkbox'});
+  const none=el('input',{type:'checkbox'}); // the date only: "No date on the paper", when the readers did not both read one
   const note=el('div',{class:'mute'});
   wrap.append(el('div',{class:'t'},label),inp);
   if(opt.date&&st==='confirm')note.textContent='Both readers read this date the same. Check it against the paper.';
@@ -448,9 +449,11 @@ function checkField(label,f,opt={}){
   wrap.append(note);
   if(st==='agreed'||st==='confirm')wrap.append(el('label',{class:'opt'},tick,el('span',{},'Matches the paper')));
   if(!opt.date&&st==='unresolved')wrap.append(el('label',{class:'opt'},leave,el('span',{},'Leave it Unresolved')));
-  inp.addEventListener('input',()=>{if(st==='agreed'||st==='confirm')tick.checked=false;if(inp.value)leave.checked=false});
-  return{node:wrap,get:()=>({value:inp.value.trim(),ok:tick.checked,unresolved:leave.checked}),
-    done:()=>opt.date&&st!=='confirm'?!!inp.value.trim():st==='confirm'?tick.checked&&!!inp.value.trim():st==='unresolved'?(!!inp.value.trim()||leave.checked):true,mark:on=>wrap.classList.toggle('need',on)};
+  if(opt.date&&st!=='confirm'){wrap.append(el('label',{class:'opt'},none,el('span',{},'No date on the paper')));
+    none.addEventListener('change',()=>{if(none.checked){inp.value='';inp.disabled=true}else inp.disabled=false})}
+  inp.addEventListener('input',()=>{if(st==='agreed'||st==='confirm')tick.checked=false;if(inp.value){leave.checked=false;none.checked=false}});
+  return{node:wrap,get:()=>none.checked?{value:'',none:true}:({value:inp.value.trim(),ok:tick.checked,unresolved:leave.checked}),
+    done:()=>opt.date&&st!=='confirm'?(!!inp.value.trim()||none.checked):st==='confirm'?tick.checked&&!!inp.value.trim():st==='unresolved'?(!!inp.value.trim()||leave.checked):true,mark:on=>wrap.classList.toggle('need',on)};
 }
 // How often: chosen from the usual ways it is written (shown exactly as written), or typed under "Other".
 function doseField(f){
@@ -536,6 +539,8 @@ function paperCard(p){
   img.onclick=()=>viewPhoto(p.id);img.style.cursor='zoom-in';
   card.append(el('div',{},el('span',{class:'chip'},'Photo')),img,
     el('div',{class:'t',style:'margin-top:6px'},STATUS[p.status]||p.status));
+  if(p.status==='failed'&&p.retriesLeft>0){const m=el('div',{class:'mute'});
+    card.append(el('button',{class:'go',type:'button',onclick:async e=>{e.target.disabled=true;try{REC=await post('/api/papers/'+p.id+'/retry',{});paint()}catch(x){m.textContent=x.message;e.target.disabled=false}}},'Read it again'),m)}
   if(p.status==='ready'&&p.reading){
     const s=p.reading.summary;
     card.append(el('div',{class:'mute'},s.agreed+' agreed by both readers · '+s.confirm+' for you to check · '+s.unresolved+' unresolved'));
@@ -618,7 +623,7 @@ function paint(){
     if(KIND!=='all'&&!kindsOf(d).includes(KIND))continue;
     const card=el('div',{class:'card'});
     const body=el('div',{style:'display:none'},resultRows(d));
-    card.append(el('div',{},d.origin==='sample'?el('span',{class:'chip'},'SAMPLE'):el('span',{class:'chip'},'Checked by you')),el('div',{class:'t',style:'margin-top:6px'},d.title),el('div',{class:'mute'},d.facility+' · '+d.date),
+    card.append(el('div',{},d.origin==='sample'?el('span',{class:'chip'},'SAMPLE'):el('span',{class:'chip'},'Checked by you')),el('div',{class:'t',style:'margin-top:6px'},d.title),el('div',{class:'mute'},d.facility+' · ',d.date||el('span',{},'No date on the paper')),
       el('button',{class:'orig',type:'button',onclick:e=>{const o=body.style.display==='none';body.style.display=o?'':'none';e.target.textContent=o?'Hide what it says':'See what it says'}},'See what it says'),
       d.paper?el('span',{},' · ',el('button',{class:'orig',type:'button',onclick:()=>viewPhoto(d.paper)},'See the photo')):'',body,
       el('div',{},...deleteBox('/api/docs/'+d.id+'/delete',d.origin==='sample'?'Remove this SAMPLE page':'Delete this paper')));
@@ -633,7 +638,7 @@ function paintForm(){
   $('docs').replaceChildren();
   const told=STATED().length,details=hasDet();$('toldPick').style.display=told?'':'none';$('mePick').style.display=details?'':'none';
   $('noPapers').style.display=n||told||details?'none':'';$('create').disabled=!(n||told||details);
-  REC.docs.forEach(d=>{const id='d-'+d.id,cb=el('input',{type:'checkbox',id});cb.checked=!samePerson||picked.get(id)===true;$('docs').append(el('label',{class:'opt',for:id},cb,el('span',{},d.title,el('br'),el('span',{class:'mute'},d.facility+' · '+d.date))))});
+  REC.docs.forEach(d=>{const id='d-'+d.id,cb=el('input',{type:'checkbox',id});cb.checked=!samePerson||picked.get(id)===true;$('docs').append(el('label',{class:'opt',for:id},cb,el('span',{},d.title,el('br'),el('span',{class:'mute'},d.facility+' · ',d.date||el('span',{},'No date on the paper')))))});
 }
 async function setup(){
   REC=await api('/api/record');

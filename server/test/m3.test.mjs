@@ -16,11 +16,11 @@ const A = { kind: 'lab_report', date_as_printed: '2083-08-09', facility: 'Namuna
 const V = { words: [], lines: ['Namuna Lab (SAMPLE)', '2083-08-09', 'TSH 6.8 µIU/mL 0.4-4.0 H', 'Hemoglobin 18 g/dL 12-16', 'Tab Metformin 500 mg 1-0-1 30 days'] };
 const PHOTO = Buffer.from(jpeg.encode({ data: Buffer.alloc(300 * 200 * 4, 180), width: 300, height: 200 }, 90).data);
 
-async function start(rA = A, rV = V) {
+async function start(rA = A, rV = V, readers = null) {
   const sms = memorySender();
   const dir = mkdtempSync(join(tmpdir(), 'abk-m3-'));
   const app = createApp({ sms, secureCookies: false, storePath: join(dir, 'store.json'), photos: true,
-    readers: { claude: async () => ({ data: rA, usd: 0.03 }), vision: async () => ({ data: rV, usd: 0.0015 }) }, readingLimits: { logger: { log() {}, error() {} } } });
+    readers: readers || { claude: async () => ({ data: rA, usd: 0.03 }), vision: async () => ({ data: rV, usd: 0.0015 }) }, readingLimits: { logger: { log() {}, error() {} } } });
   const srv = http.createServer(app.handler);
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port;
@@ -41,7 +41,7 @@ async function start(rA = A, rV = V) {
   const id = up.json.papers[0].id;
   for (let i = 0; i < 200 && !app.reading.idle(); i++) await new Promise(r => setTimeout(r, 5));
   const anon = async p => { const r = await fetch(base + p); return { status: r.status, json: await r.json().catch(() => null) }; };
-  return { call, anon, id, base, close: () => { srv.closeAllConnections(); srv.close(); } };
+  return { call, anon, id, base, app, close: () => { srv.closeAllConnections(); srv.close(); } };
 }
 const f = (value, ok = false, unresolved = false) => ({ value, ok, unresolved });
 const good = () => ({ date: f('2083-08-09', true), facility: 'Namuna Lab (SAMPLE)', clinician: '',
@@ -119,6 +119,43 @@ test('a dose with a decimal point needs her own tick; the server enforces it', a
   assert.equal(yes.status, 200, JSON.stringify(yes.json));
   assert.equal(yes.json.docs[0].medicines[0].dose, '0.5-0-0.5');
   s.close();
+});
+
+test('a paper with no date can be added: "No date on the paper", only when the readers did not both read a date', async () => {
+  const s = await start({ ...A, date_as_printed: null }, { ...V, lines: V.lines.filter(l => l !== '2083-08-09') });
+  const b = good(); b.date = { value: '', none: true };
+  const r = await s.call('/api/papers/' + s.id + '/confirm', 'POST', b);
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.docs[0].date, '');
+  s.close();
+  const t = await start(); // both readers read 2083-08-09: she checks it or types it, she cannot skip it
+  const b2 = good(); b2.date = { value: '', none: true };
+  assert.match((await t.call('/api/papers/' + t.id + '/confirm', 'POST', b2)).json.error, /Type the date/);
+  t.close();
+});
+
+test('a paper the readers could not read can be read again, at most twice', async () => {
+  let fail = 3;
+  const s = await start(A, V, { claude: async () => { if (fail-- > 0) throw new Error('reader down'); return { data: A, usd: 0.03 }; }, vision: async () => ({ data: V, usd: 0.0015 }) });
+  const wait = async () => { for (let i = 0; i < 200 && !s.app.reading.idle(); i++) await new Promise(r => setTimeout(r, 5)); };
+  let p = (await s.call('/api/record')).json.papers[0];
+  assert.equal(p.status, 'failed');
+  assert.equal(p.retriesLeft, 2);
+  assert.equal((await s.call('/api/papers/' + s.id + '/retry', 'POST', {})).status, 200); await wait();
+  p = (await s.call('/api/record')).json.papers[0];
+  assert.equal(p.status, 'failed'); assert.equal(p.retriesLeft, 1);
+  assert.equal((await s.call('/api/papers/' + s.id + '/retry', 'POST', {})).status, 200); await wait();
+  p = (await s.call('/api/record')).json.papers[0];
+  assert.equal(p.retriesLeft, 0);
+  assert.match((await s.call('/api/papers/' + s.id + '/retry', 'POST', {})).json.error, /already read again twice/); // the money limit holds
+  s.close();
+  fail = 1;
+  const t = await start(A, V, { claude: async () => { if (fail-- > 0) throw new Error('reader down'); return { data: A, usd: 0.03 }; }, vision: async () => ({ data: V, usd: 0.0015 }) });
+  assert.equal((await t.call('/api/papers/' + t.id + '/retry', 'POST', {})).status, 200);
+  for (let i = 0; i < 200 && !t.app.reading.idle(); i++) await new Promise(r => setTimeout(r, 5));
+  assert.equal((await t.call('/api/record')).json.papers[0].status, 'ready');               // read the second time
+  assert.equal((await t.call('/api/papers/' + t.id + '/retry', 'POST', {})).status, 409);   // only a failed paper
+  t.close();
 });
 
 test('the image is the record: the date, clinic, doctor and medicine lines link to their place on the photo', async () => {
