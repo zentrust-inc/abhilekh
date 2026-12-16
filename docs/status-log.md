@@ -2,6 +2,15 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 16 Dec 2026 (11:25) — Main deployed to the live app (#72, #74, #75, #76); runtime on Node 22
+
+- Deployed by Claude via Kudu on Dr. Shrestha's yes. Full test suite passed first (150 of 150 on Node 22). Azure was already on Node 22 LTS (startup `node server.mjs`), so no setting changed; the container runs Node 22.24.0. This closes the Node end-of-life notice from 26 Nov (Node 22 is supported until 30 Apr 2027).
+- The 7 live files matched the 8 Dec deploy (53a91f6) exactly and were backed up to /home/data/deploy-backups/20261216-1122-before-pr72-76/. Then 7 changed files (server.mjs, reading.mjs, README.md, public/doctor.js, public/i18n.js, public/patient.html, public/patient.js) and 3 new ones (notice.mjs, exchange.mjs, schema/zentrust.exchange.v1.schema.json) were fetched from GitHub at d1185a6, each checked by SHA-256 before and after upload. App restarted from the portal at 11:24.
+- No app setting added: reading limits stay at the defaults (US$0.10 a page, US$20 a month); ready-to-check notice off (SMS off, email off).
+- Checked live, signed out, no patient data: /healthz ok; start-up log clean (SMS akash, Google sign-in on, passkeys on, reading on, photos on, backup uploaded, register 13,534 names, no checklist error); /api/me 401; doctor's view has the DDA-register flag; clinic-copy option on the patient page; decimal "check it yourself" text served; a bad share link's exchange returns the new 404 text; ?try=1 and /api/sample 200; store-live.json in the shared drive updated at 11:25. All 10 checks passed; no rollback. Counts only.
+- Rollback if needed: copy the 7 files back from the backup folder, delete the 3 new files, restart.
+- Still open: Dr. Shrestha's yes for the reading budget (USD 50) and the ready notice; Aangan release; support contact; a real Windows PC and a low-cost Android phone; native Nepali review; key file and old client secret in Drive (remove, rotate).
+
 ## 16 Dec 2026 — Live app check-up; README corrected (readme-truth)
 
 - Checked main (9e1e70c) and the status log against what the live app does. Reading and the patient's check screen have been live since 25 Nov; the README said reading was not built. README status line and "What is here" now match.
