@@ -58,6 +58,8 @@ document.addEventListener('dragstart',e=>e.preventDefault());
       if(m.duration)row.append(el('div',{class:'mute'},'How long: '+m.duration));
       if(r&&!r.mixed){const p=r.products[0];row.append(el('div',{class:'mute'},'DDA register: '+[p.registered,p.manufacturer].filter(Boolean).join(' · ')+(p.valid?'':' · registration lapsed')))}
       else if(r&&r.mixed)row.append(el('div',{class:'mute'},'DDA register: several products share this name'));
+      // not on the register: said plainly, so a doctor never takes the line as checked (same words as the patient's screen)
+      if(!r&&m.dda==='not_found')row.append(el('div',{class:'mute'},'Not found on the DDA register: shown as written.'));
       c.append(row)}
     if(d.origin==='photo'){ // the whole original, under the same watermark; asked for, not loaded by itself
       const big=el('img',{class:'crop',alt:'The whole original page',style:'display:none',draggable:'false'});
