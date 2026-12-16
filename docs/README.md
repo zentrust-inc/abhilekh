@@ -8,4 +8,6 @@ Copies of the Abhilekh product docs, pushed here so the repo has them next to th
 | [website-prd-v3.0.md](website-prd-v3.0.md) | [Claude doc](https://claude.ai/artifact/46XjXEeDf6sZifWhh1qbkG) | Abhilekh website PRD v3.0 (updated 6 Dec 2026) |
 | [status-log.md](status-log.md) | Drive status log | अभिलेख (Abhilekh) — status log |
 
+How-to-use guides for patients, doctors, family helpers and support, in English and Nepali: [guides/](guides/README.md).
+
 No test papers, patient details or keys go in this folder.

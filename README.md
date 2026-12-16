@@ -20,6 +20,10 @@ Abhilekh keeps the record and shows what the paper says. It gives no advice: no 
 | `film/` | Film sources and scripts |
 | `CLAUDE.md` | Working rules for anyone (human or Claude) changing this repository |
 
+## How to use it
+
+Step-by-step guides for patients, doctors, family helpers and support, in English and Nepali: [docs/guides/](docs/guides/README.md).
+
 ## Where the rest lives
 
 - Product baseline: **Abhilekh PRD v2.1** (24 Nov 2026). Build order: **Abhilekh app build plan v1** (25 Nov 2026). Status log and other docs: Google Drive › Kakani-3 › Abhilekh.
