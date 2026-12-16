@@ -164,3 +164,19 @@ test('any copy with a decimal point gets its own tick; a medicine line is agreed
   assert.equal(r.summary.confirm, all.filter(f => f.state === 'confirm').length);
   assert.ok(!all.some(f => f.state === 'agreed' && /\d\.\d/.test(f.text)), 'nothing with a decimal point is pre-ticked');
 });
+
+test('two readers: a clinic or doctor name agrees only when it stands whole on one line, never pieced together', async () => {
+  const { app } = await setup({ claude, vision });
+  const c = (facility, clinician, lines) => app.reading.compare({ ...A, facility, clinician }, { words: [], lines });
+  let r = c('Namuna Lab (SAMPLE)', 'Dr. Ram Udaharan', ['Namuna Lab (SAMPLE)', 'Dr. Ram Udaharan, MBBS']);
+  assert.equal(r.facility.state, 'agreed');
+  assert.equal(r.clinician.state, 'agreed');                                      // whole words on one line, more words around it are fine
+  r = c('Namuna Lab', 'Dr. Ram', ['Namuna', 'Lab Road', 'Dr. Ramesh Udaharan']);
+  assert.equal(r.facility.state, 'unresolved');                                   // letters spread over two lines: not agreed
+  assert.equal(r.facility.a, 'Namuna Lab');                                       // the first reader's copy is kept for the patient to check
+  assert.equal(r.clinician.state, 'unresolved');                                  // "Dr. Ram" inside "Dr. Ramesh": not agreed
+  r = c('नमुना क्लिनिक', null, ['नमुना क्लिनिक, काठमाडौं']);
+  assert.equal(r.facility.state, 'agreed');                                       // Nepali script, whole words
+  r = c('Namuna Lab', null, null);
+  assert.equal(r.facility.state, 'unresolved');                                   // one reader only: nothing agreed
+});

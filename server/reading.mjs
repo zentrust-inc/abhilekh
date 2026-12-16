@@ -116,6 +116,16 @@ export function createReading({ store, save, keep, readers, rules, register = nu
     if (where === null || !on(where, a1)) return { text: '', state: 'unresolved', a: a1 };
     return { text: a1, state: confirm ? 'confirm' : 'agreed' };
   }
+  // The clinic's and the doctor's name count as read the same only when the name stands whole on one of Vision's lines,
+  // as whole words (16 Dec 2026). Before, a name agreed if its letters were anywhere on the page, even spread over two
+  // lines or inside a longer word ("Dr. Ram" inside "Dr. Ramesh"). Otherwise Unresolved: the patient types it.
+  const wordsOf = t => ' ' + norm(t).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim() + ' ';
+  function nameField(a, lines) {
+    if (blank(a)) return { text: '', state: 'empty' };
+    const a1 = String(a), w = wordsOf(a1);
+    if (lines === null || !w.trim() || !lines.some(l => wordsOf(l).includes(w))) return { text: '', state: 'unresolved', a: a1 };
+    return { text: a1, state: 'agreed' };
+  }
   function flagField(a, row) {
     if (row === null) return blank(a) ? { text: '', state: 'empty' } : { text: '', state: 'unresolved', a: String(a) };
     const toks = norm(row).split(/[\s|]+/);
@@ -149,8 +159,8 @@ export function createReading({ store, save, keep, readers, rules, register = nu
     const out = {
       kind: ['prescription', 'lab_report'].includes(A.kind) ? A.kind : 'other',
       date: { ...field(A.date_as_printed, all, { confirm: true }), region: region(() => dateRegion(words)) }, // agreed: filled in, the patient ticks it; otherwise she types it
-      facility: field(A.facility, all),
-      clinician: field(A.clinician, all),
+      facility: nameField(A.facility, lines),
+      clinician: nameField(A.clinician, lines),
       results: [], medicines: [],
       oneReader: lines === null,
     };
