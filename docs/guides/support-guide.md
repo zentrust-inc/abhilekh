@@ -81,7 +81,7 @@ Say exactly what the app's Help says:
 | Problem | What to check or do |
 |---|---|
 | No SMS code arrives | Is the number right (10 digits, 98/97/96)? Wait one minute and ask again. Limits: one code a minute, 3 an hour, 5 a day per number. Or use email or Google. |
-| **Too many codes from this connection. Try again later.** | All phones on one Wi-Fi count as one connection: at most 10 codes an hour. On a busy day at the clinic, ask patients to use their mobile data instead of the clinic Wi-Fi. |
+| **Too many codes from this connection. Try again later.** | All phones on one Wi-Fi count as one connection: at most 30 codes an hour for new sign-ups. Codes for people who already have an account (new phone, forgotten PIN) do not count. If it still happens, ask patients to use their mobile data instead of the clinic Wi-Fi, or wait an hour. |
 | **Codes by SMS are not switched on yet …** or **Sign-up is paused for today.** | Not the patient's fault. Try email or Google, or try again tomorrow. Tell support. |
 | **That code is not right** / **This code has ended** | Codes work 10 minutes and 5 tries. Ask for a new one. Use the newest code. |
 | Forgot PIN | Sign-in screen › **New here, new device or forgot PIN? Get a code …**, or for Google: **Forgot your PIN on a Google account? Sign in with Google again**. After that, new shares wait 24 hours and fingerprint or face must be turned on again. |
