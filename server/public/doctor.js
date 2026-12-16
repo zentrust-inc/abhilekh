@@ -43,6 +43,10 @@ document.addEventListener('dragstart',e=>e.preventDefault());
   for(const d of j.docs){
     const c=el('div',{class:'card',style:'margin-top:10px'});
     c.append(el('h2',{},d.title),el('div',{class:'mute'},[d.facility,d.patient,d.date_as_written].filter(Boolean).join(' · ')));
+    if(d.clinician)c.append(el('div',{class:'mute'},'Doctor, as written: '+d.clinician));
+    // every line links to where it stands on the original page (the image is the record)
+    const orig=(img,what,parent)=>{if(!img)return;const im=el('img',{class:'crop',src:img,alt:'Region of the original page for '+what,style:'display:none',draggable:'false'});parent.append(el('button',{class:'orig',onclick:()=>{im.style.display=im.style.display==='none'?'block':'none'}},'See the original: '+what),im)};
+    if(d.origin==='photo'){orig(d.date_img,'the date',c);orig(d.facility_img,'the clinic',c);orig(d.clinician_img,'the doctor',c)}
     d.results.forEach(r=>{
       const row=el('div',{class:'res'});
       row.append(el('div',{class:'t'},r.test),el('div',{class:'v'},r.value+' ',el('span',{class:'u'},r.unit||''),r.flag?el('span',{class:'flag',title:'printed on the paper'},r.flag):''));
@@ -60,6 +64,8 @@ document.addEventListener('dragstart',e=>e.preventDefault());
       else if(r&&r.mixed)row.append(el('div',{class:'mute'},'DDA register: several products share this name'));
       // not on the register: said plainly, so a doctor never takes the line as checked (same words as the patient's screen)
       if(!r&&m.dda==='not_found')row.append(el('div',{class:'mute'},'Not found on the DDA register: shown as written.'));
+      if(m.img){const im=el('img',{class:'crop',src:m.img,alt:'Region of the original page for '+m.as_written,style:'display:none',draggable:'false'});row.append(el('button',{class:'orig',onclick:()=>{im.style.display=im.style.display==='none'?'block':'none'}},'See the original'),im)}
+      else if(d.origin==='photo')row.append(el('div',{class:'mute'},'Original region not found; see the whole page.'));
       c.append(row)}
     if(d.origin==='photo'){ // the whole original, under the same watermark; asked for, not loaded by itself
       const big=el('img',{class:'crop',alt:'The whole original page',style:'display:none',draggable:'false'});

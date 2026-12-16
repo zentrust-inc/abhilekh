@@ -120,3 +120,31 @@ test('a dose with a decimal point needs her own tick; the server enforces it', a
   assert.equal(yes.json.docs[0].medicines[0].dose, '0.5-0-0.5');
   s.close();
 });
+
+test('the image is the record: the date, clinic, doctor and medicine lines link to their place on the photo', async () => {
+  const q = (t, x0, y0, x1, y1) => [t, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]];
+  const A2 = { ...A, clinician: 'Dr. Ram Udaharan' };
+  const V2 = { lines: [...V.lines, 'Dr. Ram Udaharan'], words: [q('Namuna', 10, 5, 60, 15), q('Lab', 65, 5, 85, 15), q('(SAMPLE)', 90, 5, 140, 15),
+    q('Date:', 10, 25, 40, 35), q('2083-08-09', 50, 25, 110, 35), q('Dr.', 10, 40, 25, 50), q('Ram', 30, 40, 55, 50), q('Udaharan', 60, 40, 110, 50),
+    q('TSH', 10, 70, 30, 80), q('6.8', 60, 70, 80, 80),
+    q('Tab', 10, 150, 30, 160), q('Metformin', 35, 150, 90, 160), q('500', 95, 150, 115, 160), q('mg', 118, 150, 130, 160), q('1-0-1', 140, 150, 170, 160)] };
+  const s = await start(A2, V2);
+  const b = good(); b.clinician = 'Dr. Ram Udaharan';
+  const r = await s.call('/api/papers/' + s.id + '/confirm', 'POST', b);
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.docs[0].medicines[0].img, undefined); // the patient's own list carries no crops
+  const sh = await s.call('/api/shares', 'POST', { docs: [r.json.docs[0].id], minutes: 15, pin: PIN });
+  const d = (await s.anon('/api/s/' + sh.json.id)).json.docs[0];
+  for (const k of ['date_img', 'facility_img', 'clinician_img']) assert.match(d[k] || '', /^data:image\/jpeg;base64,/, k);
+  assert.match(d.medicines[0].img || '', /^data:image\/jpeg;base64,/);
+  s.close();
+  // a clinic name the patient typed differently from what the readers found keeps no link
+  const t = await start(A2, V2);
+  const b2 = good(); b2.facility = 'Some Other Lab';
+  const r2 = await t.call('/api/papers/' + t.id + '/confirm', 'POST', b2);
+  const sh2 = await t.call('/api/shares', 'POST', { docs: [r2.json.docs[0].id], minutes: 15, pin: PIN });
+  const d2 = (await t.anon('/api/s/' + sh2.json.id)).json.docs[0];
+  assert.equal(d2.facility_img, undefined);
+  assert.match(d2.date_img || '', /^data:image/);
+  t.close();
+});

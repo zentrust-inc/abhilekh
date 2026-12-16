@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { valueRegion, rangeRegion, dateRegion } from '../regions.mjs';
+import { valueRegion, rangeRegion, dateRegion, textRegion, lineRegion } from '../regions.mjs';
 
 // Synthetic words laid out like test-set-v3 L21 (labels and range as the service reads printed text; the handwritten
 // words where it would put them). Not a real Vision response: a real one is needed before trusting this on photos.
@@ -70,4 +70,20 @@ test('a tilted photo: the row runs down the page, so the column box follows it',
   assert.equal(r.how, 'column');
   const rowAtResult = 520 + 0.1 * (520 - 85) + 15, rowAtUnit = 520 + 0.1 * (690 - 85) + 15;  // the label's middle, carried along the slope
   assert.ok(r.box[1] < rowAtResult && r.box[3] > rowAtUnit, JSON.stringify(r.box));
+});
+
+test('the clinic or doctor line is the words that spell it; found twice or not at all is null', () => {
+  const W = [q('Namuna', 10, 5, 60, 15), q('Lab', 65, 5, 85, 15), q('(SAMPLE)', 90, 5, 140, 15), q('Dr.', 10, 40, 25, 50), q('Ram', 30, 40, 55, 50), q('Udaharan', 60, 40, 110, 50)];
+  assert.deepEqual(textRegion(W, 'Namuna Lab (SAMPLE)').box, [10, 5, 140, 15]);
+  assert.deepEqual(textRegion(W, 'Dr. Ram Udaharan').box, [10, 40, 110, 50]);
+  assert.equal(textRegion(W, 'Sita Udaharan'), null);
+  assert.equal(textRegion([...W, q('Namuna', 10, 300, 60, 310), q('Lab', 65, 300, 85, 310), q('(SAMPLE)', 90, 300, 140, 310)], 'Namuna Lab (SAMPLE)'), null); // header and footer: no guess
+});
+test('a medicine line is its name and the words after it on the row, up to a wide gap; written twice is null', () => {
+  const W = [q('Tab', 10, 150, 30, 160), q('Metformin', 35, 150, 90, 160), q('500', 95, 150, 115, 160), q('mg', 118, 150, 130, 160), q('1-0-1', 140, 150, 170, 160),
+    q('30', 180, 150, 192, 160), q('days', 195, 150, 220, 160), q('Signed', 280, 150, 298, 160), q('Amlodipine', 35, 180, 100, 190), q('5', 105, 180, 112, 190)];
+  assert.deepEqual(lineRegion(W, 'metformin').box, [35, 150, 220, 160]); // the second column ("Signed") is not part of the line
+  assert.deepEqual(lineRegion(W, 'amlodipine').box, [35, 180, 112, 190]);
+  assert.equal(lineRegion(W, 'paracetamol'), null);
+  assert.equal(lineRegion([...W, q('Metformin', 35, 220, 90, 230)], 'metformin'), null);
 });

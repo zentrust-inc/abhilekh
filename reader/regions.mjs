@@ -92,3 +92,29 @@ export function dateRegion(words) {
   const shaped = W.filter((w) => { const t = ascii(w.text).replace(/\s/g, ''); return DATE_SHAPE.test(t) && /\d{4}/.test(t); });
   return shaped.length === 1 ? { box: union(shaped), how: 'shape' } : null;
 }
+
+// Every place a text stands on the page, as consecutive words.
+function allRuns(W, wanted) {
+  const out = [];
+  for (let from = 0; ;) { const r = findRun(W, wanted, from); if (!r) return out; out.push(r); from = W.indexOf(r[0]) + 1; }
+}
+// The region of a line read whole, such as the clinic's or the doctor's name: the words that spell it. Found more than
+// once (a name printed in the header and again in the footer), or not at all, is null: never a guess between two places.
+export function textRegion(words, text) {
+  const { W } = prep(words);
+  const runs = allRuns(W, text);
+  return runs.length === 1 ? { box: union(runs[0]), how: 'matched' } : null;
+}
+// The region of a medicine line: the words of its name and the words after it on the same row (strength, dose, how
+// long), up to a wide gap (a second column of the paper is not part of the line). A name found on more than one row
+// (the same medicine written twice) or not found is null.
+export function lineRegion(words, name) {
+  const { W, slope } = prep(words);
+  const runs = allRuns(W, name);
+  if (runs.length !== 1) return null;
+  const { L, ws } = rowRight(W, runs[0], slope);
+  const line = [...runs[0]];
+  let edge = L.x1;
+  for (const w of ws) { if (w.x0 - edge > 4 * L.h) break; line.push(w); edge = Math.max(edge, w.x1); }
+  return { box: union(line), how: 'name-row' };
+}
