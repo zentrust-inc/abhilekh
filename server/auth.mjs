@@ -27,7 +27,9 @@ import { verifyRegistration, verifyAssertion, ALGS } from './passkey.mjs';
 const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 export const LIMITS = {
   codeMinutes: 10, codeTries: 5,
-  phoneCooldownMs: MIN, phonePerHour: 3, phonePerDay: 5, ipPerHour: 10, dailyCap: 200, emailDailyCap: 1000,
+  // ipPerHour counts only codes for a number or address with no account yet (a new sign-up). One clinic's Wi-Fi is one
+  // connection, so a code for an existing account (a new phone, a forgotten PIN) is limited per number only (16 Dec 2026).
+  phoneCooldownMs: MIN, phonePerHour: 3, phonePerDay: 5, ipPerHour: 30, dailyCap: 200, emailDailyCap: 1000,
   pinSoftLock: 5, pinSoftLockMs: 15 * MIN, pinHardLock: 10,
   sessionMs: 30 * DAY, challengeMs: 5 * MIN, passkeysPerAccount: 5, deviceMs: 400 * DAY, ticketMs: 10 * MIN, recoveryHoldMs: DAY,
 };
@@ -240,10 +242,11 @@ export function createAuth({ store, save, now = () => Date.now(), sms, mail = no
       const last = mine.reduce((m, x) => Math.max(m, x.at), 0);
       if (t - last < L.phoneCooldownMs) return send(res, 429, { error: 'A code was just sent. Wait a minute before asking again.' }), true;
       if (mine.filter(x => t - x.at < HOUR).length >= L.phonePerHour || mine.length >= L.phonePerDay) return send(res, 429, { error: 'Too many codes for this ' + (viaMail ? 'address' : 'number') + '. Try again later.' }), true;
-      if (store.smsLog.filter(x => x.ip === ip && t - x.at < HOUR).length >= L.ipPerHour) return send(res, 429, { error: 'Too many codes from this connection. Try again later.' }), true;
+      const fresh = !store.accounts.some(a => a.key === who.key); // a new sign-up, not a code for an existing account
+      if (fresh && store.smsLog.filter(x => x.ip === ip && x.fresh !== false && t - x.at < HOUR).length >= L.ipPerHour) return send(res, 429, { error: 'Too many codes from this connection. Try again later.' }), true;
       if (store.smsLog.filter(x => x.kind === who.kind).length >= (viaMail ? L.emailDailyCap : L.dailyCap)) return send(res, 503, { error: 'Sign-up is paused for today. Try again tomorrow.' }), true;
       const code = String(randomInt(0, 1e6)).padStart(6, '0');
-      store.smsLog.push({ key: who.key, kind: who.kind, ip, at: t });
+      store.smsLog.push({ key: who.key, kind: who.kind, ip, at: t, fresh });
       store.codes = store.codes.filter(c => c.key !== who.key); // only the newest code works
       store.codes.push({ key: who.key, hash: sha(who.key + ':' + code), created: t, expires: t + L.codeMinutes * MIN, tries: 0, used: false });
       save();

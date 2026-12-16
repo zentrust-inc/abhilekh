@@ -46,7 +46,7 @@ export function readingCopy(buf, mime) {
 }
 
 export function createReading({ store, save, keep, readers, rules, register = null, record = null, now = () => Date.now(), monthCapUsd = 20, pageCapUsd = 0.10, onBatch = null, logger = console }) {
-  const { mustConfirmValue, checkMedicine, namePart, ddaIndex, loose, norm, confirmsDose, valueRegion, rangeRegion, dateRegion } = rules;
+  const { mustConfirmValue, checkMedicine, namePart, ddaIndex, loose, norm, confirmsDose, valueRegion, rangeRegion, dateRegion, textRegion, lineRegion } = rules;
   const queue = [];
   let running = false;
   store.reading = store.reading || { spend: {} };
@@ -159,8 +159,9 @@ export function createReading({ store, save, keep, readers, rules, register = nu
     const out = {
       kind: ['prescription', 'lab_report'].includes(A.kind) ? A.kind : 'other',
       date: { ...field(A.date_as_printed, all, { confirm: true }), region: region(() => dateRegion(words)) }, // agreed: filled in, the patient ticks it; otherwise she types it
-      facility: nameField(A.facility, lines),
-      clinician: nameField(A.clinician, lines),
+      // every line links to where it stands on the photo (rule: the image is the record); not found means no region
+      facility: { ...nameField(A.facility, lines), region: blank(A.facility) || !textRegion ? null : region(() => textRegion(words, String(A.facility))) },
+      clinician: { ...nameField(A.clinician, lines), region: blank(A.clinician) || !textRegion ? null : region(() => textRegion(words, String(A.clinician))) },
       results: [], medicines: [],
       oneReader: lines === null,
     };
@@ -187,6 +188,7 @@ export function createReading({ store, save, keep, readers, rules, register = nu
         as_written: !lineOk ? { text: '', state: 'unresolved', a: whole } : { text: whole, state: dec(whole) ? 'confirm' : 'agreed' },
         dose, duration: field(m.duration, row, { confirm: dec(m.duration) }),
         dda: checkMedicine(m.as_written || '', ddaIndex).status, // 'on_list' | 'not_found': shown as written either way
+        region: name && lineRegion ? region(() => lineRegion(words, name)) : null,
       });
     }
     const fs = [out.date, out.facility, out.clinician, ...out.results.flatMap(r => [r.test, r.value, r.unit, r.range, r.flag]), ...out.medicines.flatMap(m => [m.as_written, m.dose, m.duration])].filter(f => f.state !== 'empty');
