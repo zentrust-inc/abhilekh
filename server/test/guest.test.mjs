@@ -34,6 +34,7 @@ test('the SAMPLE preview opens without signing in and holds only invented SAMPLE
   assert.ok(g.stated.allergies.length, 'a SAMPLE told allergy shows the allergies card');
   assert.deepEqual(g.papers, []);
   assert.equal(g.photos, false);
+  assert.equal(g.voice, 'phone', 'Demo shows Read aloud, in the phone\'s own voice');
   s.close();
 });
 
