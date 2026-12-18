@@ -86,7 +86,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
   const docOut = d => ({ id: d.id, title: d.title, facility: d.facility, date: d.date_as_written, origin: d.origin || 'sample', kind: d.kind || null, paper: d.paperId || null, results: d.results.map(({ img, ...r }) => ({ ...r, crop: !!img })), medicines: (d.medicines || []).map(({ img, ...m }) => ({ ...m, crop: !!img })) }); // crop: this line of the photo can be opened (R1)
   const guestRecord = () => ({ guest: true, label: guestExtra.label, person: null, people: [],
     docs: [...record.docs.filter(d => d.patient === 'Parbati Udaharan'), ...guestExtra.docs].map(d => docOut({ ...d, origin: 'sample' })).reverse(),
-    papers: [], stated: { allergies: guestExtra.allergies || [] }, details: { dob: null, calendar: null, sex: null, updated: null }, photos: false, testMode: false, minutes: [], help: { whatsapp: null } });
+    papers: [], stated: { allergies: guestExtra.allergies || [] }, details: { dob: null, calendar: null, sex: null, updated: null }, photos: false, testMode: false, minutes: [], help: { whatsapp: null }, voice: VOICE }); // read aloud in Demo too: the phone's own voice
   let store = { shares: [] };
   if (storePath) {
     mkdirSync(dirname(storePath), { recursive: true });
