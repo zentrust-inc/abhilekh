@@ -2,6 +2,16 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 18 Dec 2026 (night, 10:05 UTC) — R2 and R3 deployed to the live app
+
+- Dr. Shrestha merged #90 and said "Merged, deploy now". Deployed main at 5f9e9bc (R2 and R3) to the Azure app abhilekh-share-sample.
+- Before: the live files matched the R1 release exactly. The 8 files to be replaced were copied to /home/data/deploy-backups/20261218-1015-before-r2-r3/ and each copy was read back and matched.
+- Uploaded 15 files from GitHub at 5f9e9bc: server.mjs and, in public/, admin.html, admin.js, doctor.html, doctor.js, find.js, i18n.js, manifest.webmanifest, patient.html, patient.js, r2.js, r3.js, speak.js, style.css, sw.js. Each was read back from the server and its SHA-256 matched the repository.
+- One app setting added: ADMIN_ACCOUNTS (the two team accounts Dr. Shrestha named; the values are kept out of this public repository). No other setting changed; 15 settings now. Saving it restarted the app.
+- Start-up log at 10:05 UTC is clean and the same as at the R1 deploy: SMS akash, Google sign-in on, passkeys on, reading on (US$0.10 a page, US$20 a month), ready notice off, photos on, backup uploaded, register 13,534 names.
+- Checked live: /admin opens and asks a signed-out visitor to sign in first (/api/admin answers 401); /?v=V-001 loads the start page, keeps the number on the phone and cleans the address; the service worker and manifest are served; the demo shows Allergies and medicines first; a share page (/s/…) opens with the English/Nepali switch and says an unknown link is not valid.
+- Not checked live: the team page and printed sheet when signed in as a team account, read aloud on a signed-in account, and a doctor opening a real share. Read aloud does not show in Demo mode, because the demo record does not carry the voice setting.
+
 ## 18 Dec 2026 (night) — R3 changed to Dr. Shrestha's direction (same pull request #90, not merged or deployed)
 
 - His rules for building the apps, in his words: "no more lawyer or any mandatory legal advice is needed to build our apps"; "Our apps do not give reminders or follow-ups". The R3 pull request was changed to match. Not deployed; no live setting changed.
