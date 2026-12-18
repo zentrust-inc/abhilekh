@@ -1,0 +1,11 @@
+{
+  "name": "Abhilekh",
+  "short_name": "Abhilekh",
+  "description": "Your medical papers, exactly as printed, on your phone.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f4ef",
+  "theme_color": "#f6f4ef",
+  "icons": [{ "src": "/icon.png", "sizes": "146x146", "type": "image/png", "purpose": "any" }]
+}

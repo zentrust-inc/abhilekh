@@ -147,3 +147,11 @@ body.doctor img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:no
 .sayout{position:fixed;left:8px;right:8px;bottom:66px;max-width:414px;margin:0 auto;background:#fff;border:1.5px solid var(--accent);border-radius:12px;padding:10px 12px;z-index:30}
 .pshare{display:flex;gap:12px;align-items:center;margin-top:14px;border:1px solid #999;border-radius:8px;padding:8px}.pqr svg{width:130px;height:130px}
 @media print{body.onepage{font-size:11px}body.onepage #printDoc h1{font-size:18px;margin:0 0 4px}body.onepage #printDoc h2{font-size:13px;margin:8px 0 2px}body.onepage .ptable td,body.onepage .ptable th{padding:2px 4px}.pshare{break-inside:avoid}.ecard{break-inside:avoid}}
+/* R3 anywhere (18 Dec 2026): photos waiting for signal, helpers, reminders */
+.qrow{display:flex;gap:10px;align-items:flex-start;margin:8px 0;text-align:left}.qthumb{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.chip.helper{background:#e8eef9;color:#1d2a4a;margin:6px 0}
+.hcode{font-size:34px;font-weight:700;letter-spacing:4px;font-variant-numeric:tabular-nums;margin:6px 0}
+.rtimes .row{display:flex;gap:8px;align-items:center;justify-content:center;margin:6px 0}.rtimes input[type=time]{font-size:20px;min-height:48px;padding:4px 8px}
+.rrow{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;color:var(--ink);font-weight:400;padding:8px 0;border-bottom:1px solid var(--line)}.rrow b{font-variant-numeric:tabular-nums;min-width:56px}
+.r3down{margin-top:14px;text-align:left}
+.fsbody .card{text-align:left}.fsbody input[type=text],.fsbody input[type=password]{width:100%;font-size:18px;min-height:48px;margin:6px 0}

@@ -48,6 +48,14 @@ const BSM = JSON.parse(readFileSync(join(PUBLIC, 'bs-months.json'), 'utf8'));
 // The same date reading the page uses (public/find.js), so Family home orders papers exactly as the timeline does (R1).
 // Read-aloud voice (R2.2): none until the owner decides (PRD open decision 5). Test mode shows the words instead.
 const VOICE = null;
+// Reminders (R3.3): how a reminder reaches the patient (SMS or a voice call) waits for the owner (PRD open decision 9).
+// Until then reminders are kept and shown in the app, and nothing is sent.
+const REMIND_CHANNEL = null;
+const MAX_REMINDERS = 20;
+const TIME_RE = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+// Helper mode (R3.2): a health volunteer adds photos for a patient. An invite code lasts 24 hours and works once.
+const INVITE_MS = 24 * 3600 * 1000;
+const HELPER_DAY = 30; // photos one helper can add for one person in a day
 const FIND = (() => { const c = {}; vm.runInNewContext(readFileSync(join(PUBLIC, 'find.js'), 'utf8'), c); return c.abkFind; })();
 export function checkDob(dob, calendar, today) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob || ''); if (!m) return false;
@@ -69,7 +77,7 @@ const RETRIES = 2; // a paper the readers could not read can be read again at mo
 const MAX_PEOPLE = 6;
 const KIND_TITLE = { lab_report: 'Lab report', prescription: 'Prescription', other: 'Paper' };
 const MAX_PHOTO = 15 * 1024 * 1024; // 15 MB: a phone photo, with room to spare
-const TYPES = { '.json': 'application/json; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' };
+const TYPES = { '.json': 'application/json; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json; charset=utf-8' };
 
 export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-record.json'), testMode = false, seedSample = false, photos = false, originals = null, readers = null, readingLimits = {}, registerIndex = null, now = () => Date.now(), sms = memorySender(), mail = memoryMail(), google = null, rp = null, secureCookies = true, authLimits, onSave = null, helpWhatsapp = null, readyNotice = { sms: false, email: false } } = {}) {
   const record = JSON.parse(readFileSync(recordPath, 'utf8'));
@@ -85,6 +93,8 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
     mkdirSync(dirname(storePath), { recursive: true });
     if (existsSync(storePath)) store = JSON.parse(readFileSync(storePath, 'utf8'));
   }
+  store.helpers = store.helpers || []; // R3.2: { id, ownerId, personId, helperId, name, created } one helper for one person
+  store.helperInvites = store.helperInvites || []; // { hash, ownerId, personId, expires } one use
   store.records = store.records || {}; // one record per account: { people: [{ id, name, docs, papers }] }. Nobody else's papers are ever visible.
   const pid = () => 'p' + randomBytes(6).toString('hex');
   // Records made before M1 were { label, docs }: they become the account's first person, papers and name kept.
@@ -146,10 +156,10 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().replace(/:\d+$/, '');
       // Every POST must be JSON: a plain cross-site form cannot send it (with SameSite=Strict cookies, against CSRF).
       // The photo upload is the one exception: raw image bytes, and it must carry the X-Abhilekh-Upload header (a cross-site form cannot).
-      if (req.method === 'POST' && !String(req.headers['content-type'] || '').startsWith('application/json') && path !== '/api/papers') return send(res, 415, { error: 'Send JSON.' });
+      if (req.method === 'POST' && !String(req.headers['content-type'] || '').startsWith('application/json') && path !== '/api/papers' && !/^\/api\/helping\/h[0-9a-f]+\/papers$/.test(path)) return send(res, 415, { error: 'Send JSON.' });
       if (req.method === 'GET' && path === '/healthz') return send(res, 200, { ok: true });
       if (req.method === 'GET' && path === '/') return file(res, 'patient.html');
-      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/find.js' || path === '/speak.js' || path === '/r2.js' || path === '/bs-months.json' || path === '/icon.png')) return file(res, path.slice(1));
+      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/find.js' || path === '/speak.js' || path === '/r2.js' || path === '/r3.js' || path === '/sw.js' || path === '/manifest.webmanifest' || path === '/bs-months.json' || path === '/icon.png')) return file(res, path.slice(1));
       if (req.method === 'GET' && /^\/s\/[a-z0-9]+$/.test(path)) return file(res, 'doctor.html'); // the shell shows nothing; data comes from /api/s/:id
 
       if (req.method === 'GET' && path === '/api/sample') return send(res, 200, guestRecord()); // public on purpose: invented SAMPLE data only, nothing saved
@@ -163,7 +173,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       const acct = () => (store.records[cur.account.id] = store.records[cur.account.id] || { people: [{ id: pid(), name: '', docs: seedSample ? sampleDocs() : [], papers: [] }] }); // seedSample: tests only
       const mine = () => { const r = acct(); return r.people.find(p => p.id === cur.session.personId) || r.people[0]; }; // the person in view on this session
       const forPerson = s => mineOnly(s) && (s.personId ? s.personId === mine().id : mine() === acct().people[0]); // shares made before M1 belong to the first person
-      const paperOut = p => ({ id: p.id, sha256: p.sha256, mime: p.mime, bytes: p.bytes, added: p.added, status: p.status, retriesLeft: p.status === 'failed' ? Math.max(0, RETRIES - (p.retries || 0)) : undefined, reading: p.reading ? { ...p.reading, usd: undefined } : null });
+      const paperOut = p => ({ id: p.id, sha256: p.sha256, mime: p.mime, bytes: p.bytes, added: p.added, status: p.status, retriesLeft: p.status === 'failed' ? Math.max(0, RETRIES - (p.retries || 0)) : undefined, reading: p.reading ? { ...p.reading, usd: undefined } : null, addedBy: p.addedBy ? { name: p.addedBy.name } : null });
       // My details (decided 26 Nov 2026): identity only, as the patient typed it. Date of birth only, never an age (the
       // owner's decision: no age is typed and none is computed). Never reconciled with an age a paper prints.
       const detailsOf = r => { const d = r.details || {}; return { dob: d.dob || null, calendar: d.calendar || null, sex: d.sex || null, updated: d.updated || null }; };
@@ -172,7 +182,11 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       const lastAdded = p => [...p.papers.map(x => x.added), ...p.docs.map(x => x.confirmedAt)].filter(Boolean).sort().at(-1) || null;
       // Family home (R1.6): the date printed on this person's newest paper, exactly as typed from it. SAMPLE pages do not count.
       const lastPaperDate = p => FIND.newestDate(p.docs.filter(d => (d.origin || 'sample') !== 'sample').map(d => ({ date: d.date_as_written })), new Date(now()).getFullYear(), BSM);
-      const summary = () => { const r = mine(); return { label: r.name, person: r.id, people: acct().people.map(p => ({ id: p.id, name: p.name, papers: p.docs.length + p.papers.length, lastAdded: lastAdded(p), lastPaperDate: lastPaperDate(p) })), docs: r.docs.map(docOut).reverse(), papers: r.papers.map(paperOut).reverse(), stated: { allergies: (r.stated && r.stated.allergies) || [] }, details: detailsOf(r), emergency: r.emergency || null, voice: VOICE || (testMode ? 'test' : null), photos: photos || testMode, testMode, minutes: ALLOWED_MINUTES, help: { whatsapp: helpWhatsapp } }; };
+      // R3.3: a reminder points at one medicine line of a checked paper; a line that is gone takes its reminder with it.
+      const medLine = (r, x) => { const d = r.docs.find(d => d.id === x.doc); return d && (d.medicines || [])[x.i] ? { d, m: d.medicines[x.i] } : null; };
+      const remindersOf = r => (r.reminders || []).filter(x => medLine(r, x)).map(({ id, doc, i, times, created }) => ({ id, doc, i, times, created }));
+      const helpersOf = r => store.helpers.filter(h => h.ownerId === cur.account.id && h.personId === r.id).map(h => ({ id: h.id, name: h.name, created: h.created, added: r.papers.filter(p => p.addedBy && p.addedBy.helper === h.id).length }));
+      const summary = () => { const r = mine(); return { label: r.name, person: r.id, people: acct().people.map(p => ({ id: p.id, name: p.name, papers: p.docs.length + p.papers.length, lastAdded: lastAdded(p), lastPaperDate: lastPaperDate(p) })), docs: r.docs.map(docOut).reverse(), papers: r.papers.map(paperOut).reverse(), stated: { allergies: (r.stated && r.stated.allergies) || [] }, details: detailsOf(r), emergency: r.emergency || null, reminders: remindersOf(r), remind: { channel: REMIND_CHANNEL }, helpers: helpersOf(r), helping: store.helpers.filter(h => h.helperId === cur.account.id).length, voice: VOICE || (testMode ? 'test' : null), photos: photos || testMode, testMode, minutes: ALLOWED_MINUTES, help: { whatsapp: helpWhatsapp } }; };
       if (req.method === 'GET' && path === '/api/record') return send(res, 200, summary());
       if (req.method === 'POST' && path === '/api/record/sample') { // copy the invented SAMPLE papers into THIS account only; asking twice adds nothing
         const r = mine();
@@ -223,24 +237,106 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         return send(res, 200, summary());
       }
       // --- photos: the original is kept exactly as sent; nothing is read or shared yet ---
-      if (req.method === 'POST' && path === '/api/papers') {
-        if (!(photos || testMode)) return send(res, 403, { error: 'Adding photos is not switched on yet.' });
-        if (req.headers['x-abhilekh-upload'] !== '1') return send(res, 400, { error: 'Bad request.' }); // a cross-site form cannot set this header
+      // The photo itself: kept exactly as sent. R3.1: a photo taken with no signal waits on the phone and is sent later; the
+      // phone sends the SHA-256 it made, and the photo is refused if what arrived is not the same.
+      const takePhoto = async (r, addedBy) => {
+        if (!(photos || testMode)) return [403, { error: 'Adding photos is not switched on yet.' }];
+        if (req.headers['x-abhilekh-upload'] !== '1') return [400, { error: 'Bad request.' }]; // a cross-site form cannot set this header
         const mime = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
-        if (!EXT[mime]) return send(res, 415, { error: 'Send a photo (JPEG, PNG, WebP or HEIC).' });
+        if (!EXT[mime]) return [415, { error: 'Send a photo (JPEG, PNG, WebP or HEIC).' }];
         const buf = await readRaw(req, MAX_PHOTO);
-        if (!buf) return send(res, 413, { error: 'This photo is larger than 15 MB.' });
-        if (buf.length < 100) return send(res, 400, { error: 'This photo is empty.' });
+        if (!buf) return [413, { error: 'This photo is larger than 15 MB.' }];
+        if (buf.length < 100) return [400, { error: 'This photo is empty.' }];
         const sha256 = createHash('sha256').update(buf).digest('hex');
-        const r = mine();
-        if (r.papers.some(x => x.sha256 === sha256)) return send(res, 200, { ...summary(), already: true }); // the same photo twice: kept once
+        const said = String(req.headers['x-abhilekh-sha256'] || '').toLowerCase();
+        if (said && said !== sha256) return [422, { error: 'The photo changed on the way. Nothing was added. It will be sent again.' }];
+        if (r.papers.some(x => x.sha256 === sha256)) return [200, { already: true }]; // the same photo twice: kept once
         let ref;
-        try { ref = await keep.put(sha256, mime, buf); } catch (e) { console.error('Original not kept: ' + e.message); return send(res, 503, { error: 'The photo could not be kept just now. Nothing was added. Try again in a minute.' }); }
-        const paper = { id: pid(), sha256, mime, bytes: buf.length, ref, added: new Date(now()).toISOString(), status: 'waiting' };
+        try { ref = await keep.put(sha256, mime, buf); } catch (e) { console.error('Original not kept: ' + e.message); return [503, { error: 'The photo could not be kept just now. Nothing was added. Try again in a minute.' }]; }
+        const paper = { id: pid(), sha256, mime, bytes: buf.length, ref, added: new Date(now()).toISOString(), status: 'waiting', ...(addedBy ? { addedBy } : {}) };
         r.papers.push(paper);
-        save(); if (reading) reading.enqueue(paper.id); return send(res, 201, summary());
+        save(); if (reading) reading.enqueue(paper.id); return [201, { sha256 }];
+      };
+      if (req.method === 'POST' && path === '/api/papers') {
+        // R3.1: a photo queued on the phone names the person it was taken for. Adding needs no PIN, so it goes to that person.
+        const who = req.headers['x-abhilekh-person'];
+        const r = who ? acct().people.find(p => p.id === String(who)) : mine();
+        if (!r) return send(res, 404, { error: 'This photo was taken for someone who is not on this account.' });
+        const [code, out] = await takePhoto(r);
+        return send(res, code, code >= 300 ? out : { ...summary(), ...out });
       }
-      let mp = path.match(/^\/api\/papers\/(p[0-9a-f]+)\/original$/);
+      // --- Helper mode (R3.2). The patient gives a volunteer a one-time code for the person in view. The volunteer adds
+      // photos, marked "added by <name>, helper". She sees only whether each one is waiting or checked, never what it says.
+      // Nothing enters the record until the patient checks it and confirms with her own PIN. The patient removes a helper
+      // at any time, with no PIN, like stopping a share.
+      if (req.method === 'POST' && path === '/api/helpers/invite') {
+        const r = mine();
+        if (store.helpers.filter(h => h.ownerId === cur.account.id && h.personId === r.id).length >= 5) return send(res, 400, { error: 'Up to 5 helpers can add papers for one person.' });
+        const code = Array.from(randomBytes(8), b => ALPHABET[b % 31]).join('');
+        store.helperInvites = store.helperInvites.filter(i => i.expires > now() && !(i.ownerId === cur.account.id && i.personId === r.id));
+        store.helperInvites.push({ hash: createHash('sha256').update(code).digest('hex'), ownerId: cur.account.id, personId: r.id, expires: now() + INVITE_MS });
+        save(); return send(res, 201, { code, expires: new Date(now() + INVITE_MS).toISOString() });
+      }
+      let mp = path.match(/^\/api\/helpers\/(h[0-9a-f]+)\/remove$/);
+      if (req.method === 'POST' && mp) {
+        const h = store.helpers.find(x => x.id === mp[1] && x.ownerId === cur.account.id);
+        if (!h) return send(res, 404, { error: 'No such helper.' });
+        store.helpers = store.helpers.filter(x => x !== h); save();
+        return send(res, 200, summary());
+      }
+      const helpingOut = () => store.helpers.filter(h => h.helperId === cur.account.id).map(h => {
+        const p = ((store.records[h.ownerId] || { people: [] }).people).find(x => x.id === h.personId);
+        return { id: h.id, name: (p && p.name) || '', papers: p ? p.papers.filter(x => x.addedBy && x.addedBy.helper === h.id).map(x => ({ added: x.added, checked: x.status === 'confirmed' })).reverse() : [] };
+      });
+      if (req.method === 'GET' && path === '/api/helping') return send(res, 200, { helping: helpingOut() });
+      if (req.method === 'POST' && path === '/api/helping/join') {
+        const b = await readJson(req);
+        const name = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+        if (!name) return send(res, 400, { error: 'Type your name, as the patient knows you.' });
+        const hash = createHash('sha256').update(String(b.code || '').toLowerCase().replace(/[^a-z0-9]/g, '')).digest('hex');
+        const inv = store.helperInvites.find(i => i.hash === hash && i.expires > now());
+        if (!inv) { if (tooManyMisses(ip)) return send(res, 429, { error: 'Too many tries.' }); return send(res, 400, { error: 'This code does not work. Ask the patient for a new one.' }); }
+        if (inv.ownerId === cur.account.id) return send(res, 400, { error: 'This code is for a helper on another phone.' });
+        store.helperInvites = store.helperInvites.filter(i => i !== inv);
+        const p = ((store.records[inv.ownerId] || { people: [] }).people).find(x => x.id === inv.personId);
+        if (!p) return send(res, 400, { error: 'This code does not work. Ask the patient for a new one.' });
+        if (!store.helpers.some(h => h.ownerId === inv.ownerId && h.personId === inv.personId && h.helperId === cur.account.id))
+          store.helpers.push({ id: 'h' + randomBytes(6).toString('hex'), ownerId: inv.ownerId, personId: inv.personId, helperId: cur.account.id, name, created: new Date(now()).toISOString() });
+        save(); return send(res, 201, { helping: helpingOut() });
+      }
+      mp = path.match(/^\/api\/helping\/(h[0-9a-f]+)\/papers$/);
+      if (req.method === 'POST' && mp) {
+        const h = store.helpers.find(x => x.id === mp[1] && x.helperId === cur.account.id);
+        if (!h) return send(res, 404, { error: 'You are no longer a helper for this person.' });
+        const p = ((store.records[h.ownerId] || { people: [] }).people).find(x => x.id === h.personId);
+        if (!p) return send(res, 404, { error: 'You are no longer a helper for this person.' });
+        const day = new Date(now()).toISOString().slice(0, 10);
+        if (p.papers.filter(x => x.addedBy && x.addedBy.helper === h.id && x.added.slice(0, 10) === day).length >= HELPER_DAY) return send(res, 429, { error: 'Up to 30 photos a day can be added for one person.' });
+        const [code, out] = await takePhoto(p, { helper: h.id, name: h.name });
+        return send(res, code, code >= 300 ? out : { ...out, helping: helpingOut() });
+      }
+      // --- Reminders (R3.3): copied word for word from a medicine line of a checked paper. The patient picks the times;
+      // nothing is suggested from the paper. Stop removes it at once, with no PIN. Nothing is sent until the channel is chosen.
+      if (req.method === 'POST' && path === '/api/reminders') {
+        const b = await readJson(req), r = mine();
+        const x = { doc: String(b.doc || ''), i: Number(b.i) };
+        if (!Number.isInteger(x.i) || !medLine(r, x)) return send(res, 400, { error: 'Choose a medicine line from a checked paper.' });
+        const times = [...new Set((Array.isArray(b.times) ? b.times : []).map(String))].sort();
+        if (!times.length || times.length > 6 || !times.every(t => TIME_RE.test(t))) return send(res, 400, { error: 'Pick from one to six times.' });
+        r.reminders = (r.reminders || []).filter(y => medLine(r, y));
+        const was = r.reminders.find(y => y.doc === x.doc && y.i === x.i);
+        if (was) was.times = times;
+        else { if (r.reminders.length >= MAX_REMINDERS) return send(res, 400, { error: 'Up to 20 reminders can be kept.' }); r.reminders.push({ id: 'm' + randomBytes(6).toString('hex'), ...x, times, created: new Date(now()).toISOString() }); }
+        save(); return send(res, 200, summary());
+      }
+      mp = path.match(/^\/api\/reminders\/(m[0-9a-f]+)\/stop$/);
+      if (req.method === 'POST' && mp) {
+        const r = mine();
+        if (!(r.reminders || []).some(y => y.id === mp[1])) return send(res, 404, { error: 'No such reminder.' });
+        r.reminders = r.reminders.filter(y => y.id !== mp[1]); save();
+        return send(res, 200, summary());
+      }
+      mp = path.match(/^\/api\/papers\/(p[0-9a-f]+)\/original$/);
       if (req.method === 'GET' && mp) {
         const p = mine().papers.find(x => x.id === mp[1]); // only the person in view, on their own account
         if (!p) return send(res, 404, { error: 'No such paper.' });
@@ -370,6 +466,8 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         delete store.records[cur.account.id];
         if (store.notices) delete store.notices[cur.account.id];
         store.shares = store.shares.filter(s => s.ownerId !== cur.account.id);
+        store.helpers = store.helpers.filter(h => h.ownerId !== cur.account.id && h.helperId !== cur.account.id);
+        store.helperInvites = store.helperInvites.filter(i => i.ownerId !== cur.account.id);
         const photos = { deleted: 0, trashed: 0, failed: 0, kept: 0 };
         for (const ref of refs) photos[await removePhoto(ref)]++;
         auth.removeAccount(res, cur.account); // saves; clears the sign-in cookies
@@ -420,6 +518,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         if (!p) return send(res, 404, { error: 'No such paper.' });
         if (p.status !== 'ready' || !p.reading) return send(res, 409, { error: 'This paper is not ready to check yet.' });
         const b = await readJson(req, 200000);
+        if (p.addedBy) { const ok = auth.confirm(cur.account, b); if (!ok.ok) return send(res, ok.status, ok); } // R3.2: added by a helper, so the patient's own PIN
         const str = (v, n = 200) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
         const rd = p.reading, UN = 'Unresolved. Original document available.';
         // the date: filled in only when both readers agreed, and then the patient ticks it herself; otherwise she types it
@@ -554,7 +653,19 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       send(res, 400, { error: 'Bad request.' });
     }
   };
-  return { handler, store: () => store, reading, register, useRegister: i => { register.set(i); return reading ? reading.refreshRegister() : 0; } };
+  // R3.3: the reminders due at one minute, as they would be sent. Nothing is sent: the channel waits for decision 9.
+  // The text is the medicine line exactly as the checked paper has it, with its dose and how long as written. No advice.
+  const remindersDue = (at, tz = 'Asia/Kathmandu') => {
+    const hm = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz }).format(new Date(at));
+    const out = [];
+    for (const [acc, rec] of Object.entries(store.records)) for (const p of rec.people || []) for (const x of p.reminders || []) {
+      if (!x.times.includes(hm)) continue;
+      const d = p.docs.find(d => d.id === x.doc), m = d && (d.medicines || [])[x.i];
+      if (m) out.push({ account: acc, person: p.id, id: x.id, time: hm, text: [m.as_written, m.dose, m.duration].filter(Boolean).join(' · ') });
+    }
+    return { channel: REMIND_CHANNEL, sent: 0, due: out };
+  };
+  return { handler, store: () => store, reading, remindersDue, register, useRegister: i => { register.set(i); return reading ? reading.refreshRegister() : 0; } };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

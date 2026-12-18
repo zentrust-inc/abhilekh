@@ -2,6 +2,17 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 18 Dec 2026 (evening) — R3 anywhere built (pull request, not merged or deployed)
+
+- R2 (#89) was merged by Dr. Shrestha and is not deployed. He then said "Build R3". Built R3.1 to R3.4 of the PRD on branch r3-anywhere. Not deployed; no live setting changed.
+- R3.1 Offline and installable: a web app manifest and a service worker that keeps only the app's own files (never /api/ or a share page). A photo taken with no signal waits on the phone (IndexedDB) exactly as taken, with **Will send when there is signal**, and sends when the signal returns or on **Send now**. The phone sends the photo's SHA-256; the server refuses it (nothing added, sent again) if what arrived is different. A queued photo goes to the person it was taken for, and only to a person on the same account. If the app opens with no signal, the no-signal screen still offers a photo for the person last open.
+- R3.2 Helper mode: the patient gives a one-time 8-letter code (24 hours, up to 5 helpers per person). The volunteer joins under **I am a helper** on her own phone and adds photos (up to 30 a day per person). Each paper shows **Added by <name>, helper**. She sees only waiting or checked, never what the paper says. The patient must type her own PIN (or use a passkey) to confirm a helper's paper. **Remove** takes a helper off at once, with no PIN. Not built: the patient checking on the volunteer's phone without signing in.
+- R3.3 Reminders: from a medicine line of a checked paper, word for word (as written · dose · how long). The patient picks 1 to 6 times; nothing is suggested. **Stop this reminder** is one tap, no PIN. Shown on Home. Nothing is sent: the channel and cost wait on decision 9. The server can list what would be due at a given minute (Nepal time), with sent = 0.
+- R3.4 Same names on earlier papers: on a paper ready to check, the lines on checked papers with exactly the same printed name (norm() only, no listed spellings), newest first, each with its date and its original.
+- R3.5 Family abroad read-only: not built; waits on decision 4 (lawyer).
+- Tests: 182 of 182 with the real jpeg-js (8 new in test/r3.test.mjs). The new tests caught a server bug before commit (a variable used before it was declared, which broke the routes after it); fixed. The screens were driven in a test browser (jsdom, with a stand-in for IndexedDB) against a test server: offline queue and send, helper code and join, helper photo, the helper chip and PIN card, a reminder, and same names. Not tried on a real phone.
+- New Nepali lines (about 75) are drafts for the native reviewer. Patient guide sections 24 to 28 and family helper guide section 7 added (English and Nepali).
+
 ## 18 Dec 2026 (afternoon) — R2 show and speak built (pull request, not merged or deployed)
 
 - Dr. Shrestha said "build R2". Built every R2 line of the PRD on branch r2-show-and-speak. Not deployed; no live setting changed.

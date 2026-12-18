@@ -38,7 +38,7 @@ async function load(){try{SH=(await api('/api/shares')).shares;if(REC.docs){REC=
 window.addEventListener('langchange',()=>{if(SH&&document.getElementById('shares'))render()});
 let PHONE='',TICKET='';
 const show=(...ids)=>{['stepWelcome','stepPhone','stepCode','stepPin'].forEach(i=>$(i).style.display=ids.includes(i)?'':'none');const t=document.querySelector('.tryfirst');if(t)t.style.display=ids.includes('stepPhone')||ids.includes('stepWelcome')?'':'none'};
-function showDown(){$('app').style.display='none';$('auth').style.display='none';$('start').style.display='none';$('down').style.display=''}
+function showDown(){$('app').style.display='none';$('auth').style.display='none';$('start').style.display='none';$('down').style.display='';if(window.R3)R3.down()}
 // Start page (16 Dec 2026): what a signed-out visitor sees first, in Aangan's style. Sign in opens the same sign-in steps as before.
 function showStart(){
   leaveGuest();$('startErr').textContent='';
@@ -336,7 +336,7 @@ $('labelSave').onclick=async()=>{try{REC=await post('/api/record/label',{label:$
 $('trySample').onclick=async()=>{try{REC=await post('/api/record/sample');paint();paintForm()}catch(e){alert(e.message)}};
 function resultRows(d){
   const box=el('div',{class:'res-list'});
-  (d.medicines||[]).forEach((m,i)=>{const row=el('div',{class:'res'});medRows(row,m.as_written,m.register,m.dose,m.duration);lineLinks(row,d,'m',i,m.crop,true);if(window.R2)R2.sayMed(row,m);box.append(row)});
+  (d.medicines||[]).forEach((m,i)=>{const row=el('div',{class:'res'});medRows(row,m.as_written,m.register,m.dose,m.duration);lineLinks(row,d,'m',i,m.crop,true);if(window.R2)R2.sayMed(row,m);if(window.R3)R3.remindBtn(row,d,i);box.append(row)});
   d.results.forEach((r,i)=>{
     const row=el('div',{class:'res'});
     row.append(el('div',{class:'t'},r.test),el('div',{class:'v'},r.value+' ',el('span',{class:'u'},r.unit||''),r.flag?el('span',{class:'flag',title:'printed on the paper'},r.flag):''));
@@ -390,17 +390,17 @@ $('galBtn').onclick=()=>$('galIn').click();
 // if one fails, the others still go, and the message says which did not.
 async function sendPhotos(files){
   const m=$('addMsg');m.style.color='';files=[...files];if(!files.length)return;
-  let kept=0,same=0;const failed=[];
+  let kept=0,same=0,later=0;const failed=[];
   for(let i=0;i<files.length;i++){
     const f=files[i];
     m.textContent=files.length>1?'Keeping the originals: '+(i+1)+' of '+files.length:'Keeping the original…';
     if(f.size>15*1024*1024){failed.push(f.name+': larger than 15 MB');continue}
-    try{const r=await api('/api/papers',{method:'POST',headers:{'content-type':f.type||'image/jpeg','x-abhilekh-upload':'1'},body:f});REC=r;r.already?same++:kept++;paint();paintForm()}
+    try{const r=window.R3?await R3.upload(f):await api('/api/papers',{method:'POST',headers:{'content-type':f.type||'image/jpeg','x-abhilekh-upload':'1'},body:f});if(r.queued){later++;paint();continue}REC=r;r.already?same++:kept++;paint();paintForm()}
     catch(e){failed.push(f.name+': '+e.message)}
   }
   m.style.color=failed.length?'#a01212':'#1d6b4a';
-  m.textContent=files.length===1&&!failed.length?(same?'This photo is already kept.':'Original kept. It will be read in the next step.')
-    :[kept+' kept',same?same+' already kept':'',failed.length?failed.length+' not kept':''].filter(Boolean).join(' · ')+'.';
+  m.textContent=files.length===1&&!failed.length?(later?'No signal. The photo will send when there is signal.':same?'This photo is already kept.':'Original kept. It will be read in the next step.')
+    :[kept+' kept',same?same+' already kept':'',later?later+' will send when there is signal':'',failed.length?failed.length+' not kept':''].filter(Boolean).join(' · ')+'.';
   if(failed.length)m.append(el('ul',{class:'log'},...failed.map(t=>el('li',{},t))));
 }
 $('camIn').onchange=e=>{sendPhotos(e.target.files);e.target.value=''};
@@ -544,6 +544,7 @@ function openCheck(p){
   const err=el('div',{class:'mute',style:'color:#a01212;margin-top:6px'});
   const go=el('button',{class:'go',type:'button'},'Add to my record');
   v.append(go,err,el('p',{class:'mute'},'Abhilekh keeps what the paper says. It gives no advice.'));
+  const hpin=window.R3&&p.addedBy?R3.pinField(v,go):null; // R3.2: a helper added it, so the patient's own PIN
   go.onclick=async()=>{
     let missing=0;
     const live=f=>!rows.concat(meds).some(r=>r.removed&&(Object.values(r.f).includes(f)||r.name===f));
@@ -551,7 +552,7 @@ function openCheck(p){
     if(missing){err.textContent=missing+' line'+(missing>1?'s':'')+' still to check. They are marked in yellow.';const n=v.querySelector('.need');if(n)n.scrollIntoView({block:'center'});return}
     err.textContent='';go.disabled=true;
     const pack=row=>row.removed?{removed:true}:Object.fromEntries(Object.entries(row.f).map(([k,c])=>[k,c.get()]));
-    try{REC=await post('/api/papers/'+p.id+'/confirm',{date:date.get(),facility:fac.get().value,clinician:doc.get().value,results:rows.map(pack),medicines:meds.map(pack)});
+    try{REC=await post('/api/papers/'+p.id+'/confirm',{date:date.get(),facility:fac.get().value,clinician:doc.get().value,results:rows.map(pack),medicines:meds.map(pack),...(hpin?await confirmAuth(hpin.value):{})});
       paint();paintForm();tab('papers')}
     catch(e){err.textContent=e.message;go.disabled=false}
   };
@@ -563,6 +564,7 @@ function paperCard(p){
   img.onclick=()=>viewPhoto(p.id);img.style.cursor='zoom-in';
   card.append(el('div',{},el('span',{class:'chip'},'Photo')),img,
     el('div',{class:'t',style:'margin-top:6px'},STATUS[p.status]||p.status));
+  if(window.R3)R3.paperTag(card,p);
   if(p.status==='failed'&&p.retriesLeft>0){const m=el('div',{class:'mute'});
     card.append(el('button',{class:'go',type:'button',onclick:async e=>{e.target.disabled=true;try{REC=await post('/api/papers/'+p.id+'/retry',{});paint()}catch(x){m.textContent=x.message;e.target.disabled=false}}},'Read it again'),m)}
   if(p.status==='ready'&&p.reading){
@@ -572,6 +574,7 @@ function paperCard(p){
     const body=el('div',{style:'display:none'},readingView(p.reading));
     card.append(el('button',{class:'go',type:'button',onclick:()=>openCheck(p)},'Check and add to my record'));
     card.append(el('button',{class:'orig',type:'button',onclick:e=>{const o=body.style.display==='none';body.style.display=o?'':'none';e.target.textContent=o?'Hide what the readers found':'See what the readers found'}},'See what the readers found'),body);
+    if(window.R3)R3.earlier(card,p);
   }
   card.append(el('div',{class:'mute'},'Added '+fmt(p.added)),el('div',{class:'mute'},Math.round(p.bytes/1024)+' KB'),
     el('div',{class:'mute',style:'font-size:12px;word-break:break-all'},'SHA-256 '+p.sha256));
@@ -739,6 +742,7 @@ function paint(){
     hc.append(el('button',{class:'card',style:'width:100%;text-align:left;font-weight:400;color:var(--ink)',...(GUEST?{'data-acct':''}:{}),onclick:()=>tab('share')},el('b',{},live?live+' active share'+(live>1?'s':''):'Nothing is being shared'),el('div',{class:'mute'},live?'Tap to see who looked':'Only you can see your papers')));
   }
   if(window.R2)R2.home(hc);
+  if(window.R3)R3.home(hc);
   paintTold();paintPin();
   const pl=$('papers');pl.replaceChildren();
   if(!n)pl.append(el('div',{class:'card mute'},'No papers yet. Photograph a paper from Home.'));

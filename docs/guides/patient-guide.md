@@ -415,3 +415,37 @@ The card has no link and no QR code, so it opens nothing else. For now it shows 
 ## 23. Read aloud
 
 When it is switched on, each line has a **Read aloud** button that says the line as printed: the name, value, unit, printed range and any printed flag (a flag "H" is said as "H"). Pressing and holding a big button also reads it. The voice is not chosen yet, so for now the button does not show.
+
+## 24. Put Abhilekh on your home screen
+
+On a phone that offers it, Home shows **Put Abhilekh on your home screen**. Tap it and say yes. Abhilekh then opens like an app, even with no signal. On an iPhone, use Safari's Share button and **Add to Home Screen**.
+
+## 25. Photograph a paper with no signal
+
+You can photograph a paper when there is no signal. The photo waits on this phone, exactly as taken, and Home shows **1 photo will send when there is signal**. It sends by itself when the signal comes back, or tap **Send now**. **Remove from this phone** deletes a waiting photo before it is sent.
+
+When it arrives, the server checks that the photo is the same one the phone took (its SHA-256 fingerprint). If it changed on the way, nothing is added and it is sent again.
+
+If Abhilekh opens with no signal at all, the "no signal" screen still lets you photograph a paper for the person you last had open.
+
+## 26. A health volunteer adds papers for you
+
+A health volunteer (SAMPLE: Sita) can photograph papers for you on her own phone.
+
+1. On Home, tap **Helpers**, then **Give a code to a new helper**.
+2. Tell her the 8-letter code. It works once, for 24 hours.
+3. On her phone she taps **I am a helper**, types the code and her name, and taps **Start helping**.
+
+Each paper she adds shows **Added by Sita, helper**. She sees only whether each photo is waiting or checked by you; she never sees what the papers say. Nothing joins your record until you check the paper and type your own PIN (or use fingerprint or face).
+
+To stop her at any time: **Helpers**, then **Remove**. No PIN is needed. Up to 5 helpers can add papers for one person.
+
+## 27. Reminders copied from the prescription
+
+On a checked prescription, each medicine line has **Remind me**. The reminder shows the line exactly as written on the paper. You pick the times (from one to six); Abhilekh does not choose them for you and gives no advice. **Stop this reminder** ends it at once.
+
+For now reminders are shown on Home and nothing is sent to your phone. How they reach you (for example SMS or a voice call) is not chosen yet.
+
+## 28. Same names on earlier papers
+
+When a new paper is ready to check, **Same names on earlier papers** lists the lines on your checked papers that print exactly the same test or medicine name, newest paper first, each with its date and **See the original**. Only the exact name counts: a different spelling or another name for the same test is not listed. Nothing is compared or judged.

@@ -170,7 +170,19 @@ function newestDate(docs,nowYear,bsm){
 const BLOOD=['blood group','blood grouping','abo group','abo grouping','abo and rh','abo rh','abo rh type','abo and rh d','blood group and rh','blood group abo rh','abo rhd','blood group rh','abo'];
 function isBloodGroup(name){return BLOOD.includes(norm(name))}
 
-const api={norm,expand,hasWords,sameKey,readDate,timeline,itemsOf,byPaperDate,search,seenTwice,sameTest,values,newestDate,isBloodGroup,SAME,SEARCH};
+// R3.4 slip to history: for each test or medicine name the readers found on a new paper, the checked lines of earlier
+// papers that print exactly the same name. Compared only as norm() compares (case, spaces, punctuation, Nepali digits):
+// never a listed spelling, never a guess. Newest paper first. Shown as printed; nothing is compared or judged.
+function sameNamesBefore(names,docs,nowYear,bsm){
+  const its=itemsOf(docs),out=[],seen=new Set();
+  for(const {type,name} of names||[]){
+    const n=norm(name),k=type+'|'+n;if(!n||seen.has(k))continue;seen.add(k);
+    const past=byPaperDate(its.filter(it=>it.type===type&&norm(it.name)===n),nowYear,bsm);
+    if(past.length)out.push({type,name,past});
+  }
+  return out;
+}
+const api={norm,expand,hasWords,sameKey,readDate,timeline,itemsOf,byPaperDate,search,seenTwice,sameTest,values,newestDate,isBloodGroup,sameNamesBefore,SAME,SEARCH};
 root.abkFind=api;
 if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -63,3 +63,7 @@ Each share belongs to the person it was made for. In **Sharing** you see only th
 - Opening another person's papers always asks for your PIN (or fingerprint or face). Adding a new person does not.
 - The person cannot sign in to your account separately. If they want their own account later, they sign up themselves. Abhilekh cannot yet move papers from one account to another.
 - Deleting your account deletes every person in it, with all their papers and shares.
+
+## 7. Health volunteers (helper mode)
+
+A health volunteer who is not family can add photos for someone without holding their PIN. The patient gives a one-time code from **Helpers** on Home; the volunteer types it under **I am a helper** on her own phone. She sees only whether each photo is waiting or checked, never what it says, and nothing joins the record until the patient checks it and types their own PIN. The patient can remove her at any time with no PIN. See the [patient guide](patient-guide.md), section 26.
