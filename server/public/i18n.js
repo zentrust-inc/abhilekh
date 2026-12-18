@@ -517,6 +517,17 @@ const NE={
 "Newest paper first, by the date on the paper. Each exactly as printed.":"कागजमा भएको मितिअनुसार, सबैभन्दा नयाँ कागज पहिले। हरेक छापिएजस्तै।",
 "Open now · tap to see the papers":"अहिले खुला छ · कागजात हेर्न थिच्नुहोस्",
 "Tap to open · asks for your PIN":"खोल्न थिच्नुहोस् · तपाईंको पिन चाहिन्छ",
+// R1 finished (18 Dec 2026). Not yet read by a native reviewer.
+"See this test on every paper":"यो जाँच सबै कागजमा हेर्नुहोस्",
+"Hide this test on other papers":"अरू कागजमा यो जाँच लुकाउनुहोस्",
+"Line":"पङ्क्ति",
+"Hide line":"पङ्क्ति लुकाउनुहोस्",
+"Page":"पाना",
+"Your papers":"तपाईंका कागजात",
+"Add someone I look after":"मैले हेरचाह गर्ने व्यक्ति थप्नुहोस्",
+"Paper by paper":"कागजअनुसार",
+"Each value on its own":"हरेक मान छुट्टाछुट्टै",
+"How to list":"कसरी देखाउने",
 };
 const ASK={"get a code by SMS":"SMS बाट कोड लिनुहोस्","get a code by email":"इमेलबाट कोड लिनुहोस्","sign in with Google again":"फेरि Google बाट साइन इन गर्नुहोस्"};
 const KIND=(k)=>k==='number'?'नम्बर':'ठेगाना';
@@ -524,6 +535,7 @@ const PAT=[
 [/^(\d{4}) (BS|AD)$/,m=>(m[2]==='BS'?'बि.सं. ':'ई.सं. ')+m[1]],
 [/^(\d+) found$/,m=>m[1]+' भेटियो'],
 [/^Last paper added (.+)$/,m=>'अन्तिम कागज थपिएको: '+m[1]],
+[/^Newest paper dated (.+)$/,m=>'सबैभन्दा नयाँ कागजको मिति: '+m[1]],
 [/^Told by you on (.+)$/,m=>'तपाईंले बताएको: '+m[1]],
 [/^Papers of (.+)$/,m=>m[1]+' का कागजातहरू'],
 [/^Date of birth: (.+) (BS|AD)$/,m=>'जन्म मिति: '+m[1]+' '+(m[2]==='BS'?'बि.सं.':'ई.सं.')],

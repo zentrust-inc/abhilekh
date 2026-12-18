@@ -334,12 +334,13 @@ $('labelSave').onclick=async()=>{try{REC=await post('/api/record/label',{label:$
 $('trySample').onclick=async()=>{try{REC=await post('/api/record/sample');paint();paintForm()}catch(e){alert(e.message)}};
 function resultRows(d){
   const box=el('div',{class:'res-list'});
-  (d.medicines||[]).forEach((m,i)=>{const row=el('div',{class:'res'});medRows(row,m.as_written,m.register,m.dose,m.duration);lineLinks(row,d,'m',i,m.crop,false);box.append(row)});
+  (d.medicines||[]).forEach((m,i)=>{const row=el('div',{class:'res'});medRows(row,m.as_written,m.register,m.dose,m.duration);lineLinks(row,d,'m',i,m.crop,true);box.append(row)});
   d.results.forEach((r,i)=>{
     const row=el('div',{class:'res'});
     row.append(el('div',{class:'t'},r.test),el('div',{class:'v'},r.value+' ',el('span',{class:'u'},r.unit||''),r.flag?el('span',{class:'flag',title:'printed on the paper'},r.flag):''));
     row.append(el('div',{class:'mute'},'Printed range: '+(r.range||'—')+(r.flag?' · flag printed on the paper: '+r.flag:'')));
-    lineLinks(row,d,'r',i,r.crop,false);
+    lineLinks(row,d,'r',i,r.crop,true);
+    sameLink(row,r.test);
     box.append(row);
   });
   return box;
@@ -578,7 +579,7 @@ function paperCard(p){
 // The kind comes from the paper itself (what the readers saw, as checked by the patient), never from a guess about health.
 // A paper can be in two kinds (a lab report with medicines on it). Papers not checked yet show under All only.
 const KINDS=[['all','All'],['lab','Lab results'],['med','Medicines'],['img','X-ray and scans'],['other','Other']];
-let KIND='all';
+let KIND='all',VIEW='paper';
 function kindsOf(d){
   const k=[],t=d.kind||(d.title==='Prescription'?'prescription':d.title==='Lab report'?'lab_report':'');
   if(t==='lab_report'||(d.results&&d.results.length))k.push('lab');
@@ -624,7 +625,7 @@ const F=window.abkFind,NOWY=new Date().getFullYear();
 let BSM_ASKED=false;
 function bsOrder(){if(!BSM&&!BSM_ASKED){BSM_ASKED=true;bsReady().then(()=>{if(REC.docs.length)paint()}).catch(()=>{})}return BSM}
 const whereFrom=d=>[d.date||'No date on the paper',d.facility,d.title].filter(Boolean).join(' · ');
-function itemRow(it){
+function itemRow(it,same=true){
   const d=it.doc,row=el('div',{class:'res'});
   if(it.type==='result'){
     row.append(el('div',{class:'t'},it.name),el('div',{class:'v'},it.value+' ',el('span',{class:'u'},it.unit),it.flag?el('span',{class:'flag',title:'printed on the paper'},it.flag):''));
@@ -632,7 +633,16 @@ function itemRow(it){
   }else medRows(row,it.name,it.register,it.dose,it.duration);
   row.append(el('div',{class:'mute'},d.origin==='sample'?el('span',{class:'chip'},'SAMPLE'):'',d.origin==='sample'?' ':'',whereFrom(d)));
   lineLinks(row,d,it.type==='result'?'r':'m',it.i,it.crop,true);
+  if(same&&it.type==='result')sameLink(row,it.name);
   return row;
+}
+// What changed (R1.5): every checked value of this test, from all papers, side by side. Shown only when the test is on
+// two or more papers. As printed, each with its own range; Abhilekh does not compare them.
+function sameLink(row,name){
+  const items=F.sameTest(REC.docs,name,NOWY,BSM);
+  if(new Set(items.map(x=>x.doc.id)).size<2)return;
+  const box=el('div',{style:'display:none'});
+  row.append(el('button',{class:'orig',type:'button','aria-expanded':'false',onclick:e=>{const o=box.style.display==='none';if(o&&!box.childNodes.length)box.append(sideBySide(F.sameTest(REC.docs,name,NOWY,BSM)));box.style.display=o?'':'none';e.currentTarget.setAttribute('aria-expanded',String(o));e.currentTarget.textContent=o?'Hide this test on other papers':'See this test on every paper'}},'See this test on every paper'),box);
 }
 // One test from several papers, side by side, newest paper first. Each value exactly as printed, with its own range and flag.
 function sideBySide(items){
@@ -641,10 +651,13 @@ function sideBySide(items){
   const tb=el('tbody',{});
   for(const it of items){
     const d=it.doc;
+    // both originals one tap away: this line cut from the photo, and the whole page
+    const crop=el('tr',{style:'display:none'},el('td',{colspan:'4'},el('img',{class:'crop',alt:'This line on the original photo'})));
+    const line=!GUEST&&it.crop?el('button',{class:'orig',type:'button',onclick:e=>{const o=crop.style.display==='none';const im=crop.querySelector('img');if(o&&!im.getAttribute('src'))im.src='/api/docs/'+d.id+'/crop/r/'+it.i;crop.style.display=o?'':'none';e.target.textContent=o?'Hide line':'Line'}},'Line'):'';
     tb.append(el('tr',{},el('td',{},d.date||el('span',{class:'mute'},'No date on the paper'),d.origin==='sample'?el('div',{},el('span',{class:'chip'},'SAMPLE')):''),
       el('td',{class:'val'},it.value+' ',el('span',{class:'u'},it.unit),it.flag?el('span',{class:'flag',title:'printed on the paper'},it.flag):''),
       el('td',{},it.range||'—'),
-      el('td',{},d.paper?el('button',{class:'orig',type:'button',onclick:()=>viewPhoto(d.paper)},'Photo'):'')));
+      el('td',{},line,line&&d.paper?el('br'):'',d.paper?el('button',{class:'orig',type:'button',onclick:()=>viewPhoto(d.paper)},'Page'):'')),crop);
   }
   t.append(tb);
   return t;
@@ -674,8 +687,9 @@ function paintFind(){
   card.append(el('b',{},found.length===1?'1 found':found.length+' found'),el('p',{class:'mute',style:'margin:4px 0 0'},'Newest paper first, by the date on the paper. Each exactly as printed.'));
   // the same test on two or more papers sits side by side first; every line is also listed on its own below
   const groups=new Map();for(const it of found)if(it.type==='result'){const k=F.sameKey(it.name);groups.set(k,[...(groups.get(k)||[]),it])}
-  for(const items of groups.values())if(new Set(items.map(x=>x.doc.id)).size>1)card.append(el('div',{class:'pinhead'},items[0].name),sideBySide(items));
-  for(const it of found)card.append(itemRow(it));
+  const shown=new Set();
+  for(const[k,items]of groups)if(new Set(items.map(x=>x.doc.id)).size>1){shown.add(k);card.append(el('div',{class:'pinhead'},items[0].name),sideBySide(items))}
+  for(const it of found)card.append(itemRow(it,!(it.type==='result'&&shown.has(F.sameKey(it.name)))));
   out.append(card);
 }
 $('findIn').addEventListener('input',paintFind);
@@ -689,16 +703,18 @@ function askSwitch(id){
 }
 const fmtDay=iso=>new Date(iso).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'});
 function familyCards(){
-  const ppl=REC.people||[];if(GUEST||ppl.length<2)return null;
-  const box=el('div',{},el('div',{class:'pinhead',style:'margin:0 2px 8px'},'Whose papers?'));
+  const ppl=REC.people||[];if(GUEST||!ppl.length)return null;
+  const box=el('div',{},el('div',{class:'pinhead',style:'margin:0 2px 8px'},ppl.length>1?'Whose papers?':'Your papers'));
   for(const p of ppl){
     const on=p.id===REC.person;
     box.append(el('button',{type:'button',class:'person'+(on?' on':''),onclick:()=>on?tab('papers'):askSwitch(p.id)},
       el('b',{},p.name||'(no name yet)'),
       el('div',{class:'mute'},p.papers===1?'1 paper':p.papers+' papers'),
-      p.lastAdded?el('div',{class:'mute'},'Last paper added '+fmtDay(p.lastAdded)):'',
+      // R1.6: the date printed on the newest paper, as typed from it; otherwise when the last photo came in
+      p.lastPaperDate?el('div',{class:'mute'},'Newest paper dated '+p.lastPaperDate):p.lastAdded?el('div',{class:'mute'},'Last paper added '+fmtDay(p.lastAdded)):'',
       el('div',{class:'mute'},on?'Open now · tap to see the papers':'Tap to open · asks for your PIN')));
   }
+  if(ppl.length<6)box.append(el('button',{class:'orig',type:'button',style:'margin:0 2px 12px',onclick:()=>{TARGET=null;$('switchBox').style.display='none';$('peopleErr').textContent='';$('peopleBox').style.display='';paintPeople();$('newPerson').focus();$('peopleBox').scrollIntoView({block:'nearest'})}},'Add someone I look after'));
   return box;
 }
 function paint(){
@@ -724,8 +740,21 @@ function paint(){
   paintKinds();
   // R1: the timeline by the date typed from the paper, newest first, under its year. Papers not checked yet come first.
   const docs=REC.docs.filter(d=>KIND==='all'||kindsOf(d).includes(KIND));
+  // R1.4 values as items: for Lab results and Medicines, each checked value can be listed on its own, newest paper first.
+  const vtype=KIND==='lab'?'result':KIND==='med'?'medicine':null;
+  if(vtype){
+    const vw=el('div',{class:'kinds',role:'group','aria-label':'How to list'});
+    for(const[v,label]of[['paper','Paper by paper'],['value','Each value on its own']])vw.append(el('button',{type:'button',class:VIEW===v?'on':'','aria-pressed':String(VIEW===v),onclick:()=>{VIEW=v;paint()}},label));
+    pl.append(vw);
+  }
   for(const g of F.timeline(docs,KIND==='all'?REC.papers:[],NOWY,bsOrder())){
     if(!g.docs.length&&!g.papers.length)continue;
+    if(vtype&&VIEW==='value'){
+      const its=F.itemsOf(g.docs).filter(it=>it.type===vtype);if(!its.length)continue;
+      pl.append(el('div',{class:'yearhead'},g.label));
+      const card=el('div',{class:'card'});for(const it of its)card.append(itemRow(it));pl.append(card);
+      continue;
+    }
     pl.append(el('div',{class:'yearhead'},g.label));
     for(const p of g.papers)pl.append(paperCard(p));
     for(const d of g.docs)pl.append(docCard(d));

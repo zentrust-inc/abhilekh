@@ -150,7 +150,23 @@ function seenTwice(docs,nowYear,bsm){
   return out.sort((a,b)=>norm(a.name)<norm(b.name)?-1:1);
 }
 
-const api={norm,expand,hasWords,sameKey,readDate,timeline,itemsOf,search,seenTwice,SAME,SEARCH};
+// Every confirmed value of one test (the same test by its listed spellings), newest paper first. For "What changed":
+// the values sit side by side exactly as printed; nothing here compares them.
+function sameTest(docs,name,nowYear,bsm){
+  const k=sameKey(name);if(!k)return [];
+  return byPaperDate(itemsOf(docs).filter(it=>it.type==='result'&&sameKey(it.name)===k),nowYear,bsm);
+}
+// Every value of one kind (results or medicines), each its own row, newest paper first.
+function values(docs,type,nowYear,bsm){return byPaperDate(itemsOf(docs).filter(it=>it.type===type),nowYear,bsm)}
+// The date of the newest paper, exactly as typed from it, for Family home. Only dates that can be read count;
+// null when no paper has one. Never a date made up or converted.
+function newestDate(docs,nowYear,bsm){
+  let best=null;
+  for(const d of docs||[]){const r=readDate(d.date,nowYear,bsm);if(r&&(!best||r.key>best.k))best={k:r.key,date:d.date}}
+  return best?best.date:null;
+}
+
+const api={norm,expand,hasWords,sameKey,readDate,timeline,itemsOf,byPaperDate,search,seenTwice,sameTest,values,newestDate,SAME,SEARCH};
 root.abkFind=api;
 if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

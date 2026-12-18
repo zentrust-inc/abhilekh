@@ -206,10 +206,13 @@ test('R1: a checked line opens its crop, for the person in view only; people car
   assert.equal((await s.anon('/api/docs/' + d.id + '/crop/m/0')).status, 401);   // signed in only
   const rec = (await s.call('/api/record')).json;
   assert.match(rec.people[0].lastAdded || '', /^\d{4}-\d\d-\d\dT/);
+  assert.equal(rec.people[0].lastPaperDate, d.date);                   // R1.6: the newest paper's date, exactly as typed from it
+  assert.ok(d.date);
   await s.call('/api/people', 'POST', { name: 'Aama' });                // now Aama is in view
   const rec2 = (await s.call('/api/record')).json;
   assert.equal(rec2.people.length, 2);
   assert.equal(rec2.people[1].lastAdded, null);                        // no papers yet
+  assert.equal(rec2.people[1].lastPaperDate, null);
   assert.equal((await s.call('/api/docs/' + d.id + '/crop/m/0')).status, 404); // another person's paper: nothing
   s.close();
 });
