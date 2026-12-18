@@ -2,6 +2,15 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 18 Dec 2026 (17:10 Nepal time) — R4 connected built and merged (not deployed); PRD v1.1 saved
+
+- Dr. Shrestha's R4 brief: build all of R4 from the PRD as pull requests, no deploy until he says yes. Built in parts; he reviewed and merged each one: Abhilekh #92 (read aloud in Demo), #93 (R4.2 papers back from the clinic wait under Waiting for you), #94 (R4.3 QR check-in, Abhilekh side), #95 (R4.4 SMART Health Links with FHIR R4 and the International Patient Summary), #96 (R4.6 one front door, R4.7 country packs); Aangan #111 (send a paper to the patient's Abhilekh), #112 (check in at the desk) and #113 (test fix). Nothing deployed to app.abhilekh.org; no live setting changed. Aangan #111 and #112 change the Aangan phone site; merging them ran its Cloudflare build (aangan-clinic, passed), so clinic.abhilekh.org probably shows them now (not checked from here). Aangan's desk check-in and send-back work only once Abhilekh #93 and #94 are deployed.
+- Aangan #112's Windows test failed after it was merged: a test check-in time had already passed, and the help page count was out of date (18, now 20). Fixed in Aangan #113 (tests only); all its checks passed, merged 11:19 UTC.
+- Tests: Abhilekh 200 of 200 pass. Aangan 377 pass and 85 skipped here (no browser); its browser tests pass on Windows CI.
+- PRD v1.1 saved as a new version in Kakani-3 › Abhilekh (v1.0 left as it was), and copied to docs/prd-v1.1.md: R3 rows say what shipped, R3.3 reminders removed, R4 rows built (merged, not live), decisions 2, 3, 4, 5 and 9 removed and the rest renumbered, Aangan for Mac listed as later work (after R4 and the pilot).
+- Not checked: the new screens in a browser on a phone; SMART Health Link bundles through the official HL7 FHIR validator; a real Aangan PC against Abhilekh.
+- Next: deploy R4 when Dr. Shrestha says yes, Abhilekh first.
+
 ## 18 Dec 2026 (night, 10:05 UTC) — R2 and R3 deployed to the live app
 
 - Dr. Shrestha merged #90 and said "Merged, deploy now". Deployed main at 5f9e9bc (R2 and R3) to the Azure app abhilekh-share-sample.
