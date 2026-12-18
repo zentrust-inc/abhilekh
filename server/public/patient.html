@@ -120,9 +120,18 @@
 <section id="tab-papers" class="tab" style="display:none">
   <h1>My papers</h1>
   <p class="sub">Each paper is shown the way it is printed. Dates keep the calendar printed on the paper; nothing is converted.</p>
+  <div class="card find" id="findCard">
+    <label for="findIn"><b>Find a test or medicine</b></label>
+    <div class="findrow"><input type="search" id="findIn" maxlength="60" autocomplete="off" enterkeyhint="search" placeholder="e.g. HbA1c, Metformin, चिनी"><button class="sec" id="findClear" type="button" style="display:none">Clear</button></div>
+    <p class="mute" style="margin:6px 0 0">Finds the name exactly as printed on your checked papers, or a listed spelling of it. No guessing.</p>
+  </div>
+  <div id="findOut"></div>
+  <div id="browse">
   <div class="card pin" id="pinCard"></div>
+  <div class="card" id="seenCard" style="display:none"></div>
   <div class="kinds" id="kinds" role="group" aria-label="Kind of paper"></div>
   <div id="papers"></div>
+  </div>
   <div class="card told" id="toldCard">
     <b>Allergies you told Abhilekh</b> <button class="qhelp" type="button" data-help="allergy" aria-label="Help">?</button>
     <p class="mute" style="margin:4px 0 8px">For an allergy no paper mentions. A doctor sees it marked “Told by the patient · not from a paper”. Abhilekh keeps it as you type it and does not check it.</p>
@@ -249,4 +258,4 @@
   <nav class="nav" id="nav"><button type="button" data-tab="home" class="on">Home</button><button type="button" data-tab="papers">My papers</button><button type="button" data-tab="share" data-acct>Sharing</button></nav>
 </div>
 </div>
-<script src="/qrcode.js"></script><script src="/help.js"></script><script src="/i18n.js"></script><script src="/medline.js"></script><script src="/patient.js"></script></body></html>
+<script src="/qrcode.js"></script><script src="/help.js"></script><script src="/i18n.js"></script><script src="/medline.js"></script><script src="/find.js"></script><script src="/patient.js"></script></body></html>

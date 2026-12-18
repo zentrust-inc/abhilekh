@@ -185,3 +185,31 @@ test('the image is the record: the date, clinic, doctor and medicine lines link 
   assert.match(d2.date_img || '', /^data:image/);
   t.close();
 });
+
+// R1, find and follow (18 Dec 2026): each checked line opens its own place on the photo; the family home shows when each
+// person's newest paper was added.
+test('R1: a checked line opens its crop, for the person in view only; people carry the date their newest paper was added', async () => {
+  const q = (t, x0, y0, x1, y1) => [t, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]];
+  const V2 = { lines: V.lines, words: [q('Namuna', 10, 5, 60, 15), q('Lab', 65, 5, 85, 15), q('(SAMPLE)', 90, 5, 140, 15), q('2083-08-09', 50, 25, 110, 35),
+    q('TSH', 10, 70, 30, 80), q('6.8', 60, 70, 80, 80),
+    q('Tab', 10, 150, 30, 160), q('Metformin', 35, 150, 90, 160), q('500', 95, 150, 115, 160), q('mg', 118, 150, 130, 160), q('1-0-1', 140, 150, 170, 160)] };
+  const s = await start(A, V2);
+  const r = await s.call('/api/papers/' + s.id + '/confirm', 'POST', good());
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  const d = r.json.docs[0];
+  assert.equal(d.medicines[0].crop, true);
+  assert.equal(d.medicines[0].img, undefined);                       // still no crop inside the list itself
+  const c = await s.call('/api/docs/' + d.id + '/crop/m/0');
+  assert.equal(c.status, 200);
+  assert.equal(c.buf[0], 0xff); assert.equal(c.buf[1], 0xd8);         // a JPEG
+  assert.equal((await s.call('/api/docs/' + d.id + '/crop/m/5')).status, 404);
+  assert.equal((await s.anon('/api/docs/' + d.id + '/crop/m/0')).status, 401);   // signed in only
+  const rec = (await s.call('/api/record')).json;
+  assert.match(rec.people[0].lastAdded || '', /^\d{4}-\d\d-\d\dT/);
+  await s.call('/api/people', 'POST', { name: 'Aama' });                // now Aama is in view
+  const rec2 = (await s.call('/api/record')).json;
+  assert.equal(rec2.people.length, 2);
+  assert.equal(rec2.people[1].lastAdded, null);                        // no papers yet
+  assert.equal((await s.call('/api/docs/' + d.id + '/crop/m/0')).status, 404); // another person's paper: nothing
+  s.close();
+});

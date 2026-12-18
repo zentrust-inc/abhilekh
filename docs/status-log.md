@@ -2,6 +2,17 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 18 Dec 2026 — R1, find and follow (pull request, not merged or deployed)
+
+- Dr. Shrestha said "start R1" after the PRD (Claude Doc "Abhilekh PRD v1.0", 18 Dec). Built on branch r1-find-and-follow for him to review and merge. Nothing deployed; no app setting changed.
+- My papers: papers listed by the date typed from the paper, newest first, under their year (BS or AD as printed); papers not checked yet first under "Date not checked"; then dates written another way; then "No date on the paper". BS dates are put in order with the checked BS table (bs-months.json). No date is shown converted.
+- Find a test or medicine: whole words of the printed name, or a spelling on a short listed table in public/find.js (for example HbA1c = Glycated Haemoglobin; चिनी finds every sugar test). Part of a word finds nothing; no spelling correction. The listed table is for Dr. Shrestha to review.
+- Tests on more than one paper: values side by side with the date, printed range and printed flag, exactly as printed. Only names that mean the very same test sit together (fasting and random sugar never do). No arrows, colours or words saying better or worse.
+- Values as items: every checked line opens its own place on the photo (new patient-only route /api/docs/:id/crop/r|m/:i, person in view only); search results also open the whole page.
+- Family home: one card per person on Home with name, paper count and when the last paper was added; opening another person still asks for the PIN.
+- New Nepali lines are drafts for the native reviewer. Patient guides (English and Nepali) updated.
+- Checked: server tests 163 of 163 (157 before, 6 new), run with a local stand-in for jpeg-js because installing packages needs Dr. Shrestha's yes. Not checked: real jpeg-js, a real browser or phone.
+
 ## 16 Dec 2026 (14:05) — New start page deployed to the live app (#84)
 
 - Deployed by Claude via Kudu on Dr. Shrestha's yes, after he merged #84 (main b695f0c). Full server test suite passed on main first: 157 of 157 (Node 22). The entry below describes the change.

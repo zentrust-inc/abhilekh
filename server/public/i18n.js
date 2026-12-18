@@ -497,10 +497,33 @@ const NE={
 "Month":"महिना",
 "Day":"गते",
 "Calendar":"पात्रो",
+// R1, find and follow (18 Dec 2026). Not yet read by a native reviewer.
+"Find a test or medicine":"जाँच वा औषधि खोज्नुहोस्",
+"Clear":"हटाउनुहोस्",
+"Finds the name exactly as printed on your checked papers, or a listed spelling of it. No guessing.":"तपाईंले जाँचेका कागजमा छापिएजस्तै नाम, वा सूचीमा भएको त्यसको अर्को हिज्जे खोज्छ। अनुमान गर्दैन।",
+"e.g. HbA1c, Metformin, चिनी":"जस्तै HbA1c, Metformin, चिनी",
+"Date not checked":"मिति जाँच भएको छैन",
+"Date written another way":"मिति अर्कै तरिकाले लेखिएको",
+"See this line on the photo":"फोटोमा यो पङ्क्ति हेर्नुहोस्",
+"Hide this line on the photo":"फोटोमा यो पङ्क्ति लुकाउनुहोस्",
+"This line on the original photo":"मूल फोटोमा यो पङ्क्ति",
+"See the whole page":"पूरा पाना हेर्नुहोस्",
+"Date on the paper":"कागजमा मिति",
+"As printed":"छापिएजस्तै",
+"Tests on more than one paper":"एकभन्दा बढी कागजमा भएका जाँच",
+"Side by side, exactly as printed, each with its own printed range. Abhilekh does not compare them or say what they mean.":"छापिएजस्तै, छेउछेउमा, हरेकको आफ्नै छापिएको दायरासहित। अभिलेखले यिनलाई तुलना गर्दैन र यिनको अर्थ भन्दैन।",
+"Nothing found":"केही भेटिएन",
+"Abhilekh looks for the name exactly as printed on your checked papers, or a listed spelling of it. Try the name as it is printed, or look at the photos.":"अभिलेखले तपाईंले जाँचेका कागजमा छापिएजस्तै नाम, वा सूचीमा भएको त्यसको अर्को हिज्जे खोज्छ। कागजमा छापिएजस्तै नाम लेखेर हेर्नुहोस्, वा फोटो हेर्नुहोस्।",
+"Newest paper first, by the date on the paper. Each exactly as printed.":"कागजमा भएको मितिअनुसार, सबैभन्दा नयाँ कागज पहिले। हरेक छापिएजस्तै।",
+"Open now · tap to see the papers":"अहिले खुला छ · कागजात हेर्न थिच्नुहोस्",
+"Tap to open · asks for your PIN":"खोल्न थिच्नुहोस् · तपाईंको पिन चाहिन्छ",
 };
 const ASK={"get a code by SMS":"SMS बाट कोड लिनुहोस्","get a code by email":"इमेलबाट कोड लिनुहोस्","sign in with Google again":"फेरि Google बाट साइन इन गर्नुहोस्"};
 const KIND=(k)=>k==='number'?'नम्बर':'ठेगाना';
 const PAT=[
+[/^(\d{4}) (BS|AD)$/,m=>(m[2]==='BS'?'बि.सं. ':'ई.सं. ')+m[1]],
+[/^(\d+) found$/,m=>m[1]+' भेटियो'],
+[/^Last paper added (.+)$/,m=>'अन्तिम कागज थपिएको: '+m[1]],
 [/^Told by you on (.+)$/,m=>'तपाईंले बताएको: '+m[1]],
 [/^Papers of (.+)$/,m=>m[1]+' का कागजातहरू'],
 [/^Date of birth: (.+) (BS|AD)$/,m=>'जन्म मिति: '+m[1]+' '+(m[2]==='BS'?'बि.सं.':'ई.सं.')],

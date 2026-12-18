@@ -334,14 +334,26 @@ $('labelSave').onclick=async()=>{try{REC=await post('/api/record/label',{label:$
 $('trySample').onclick=async()=>{try{REC=await post('/api/record/sample');paint();paintForm()}catch(e){alert(e.message)}};
 function resultRows(d){
   const box=el('div',{class:'res-list'});
-  for(const m of d.medicines||[]){const row=el('div',{class:'res'});medRows(row,m.as_written,m.register,m.dose,m.duration);box.append(row)}
-  for(const r of d.results){
+  (d.medicines||[]).forEach((m,i)=>{const row=el('div',{class:'res'});medRows(row,m.as_written,m.register,m.dose,m.duration);lineLinks(row,d,'m',i,m.crop,false);box.append(row)});
+  d.results.forEach((r,i)=>{
     const row=el('div',{class:'res'});
     row.append(el('div',{class:'t'},r.test),el('div',{class:'v'},r.value+' ',el('span',{class:'u'},r.unit||''),r.flag?el('span',{class:'flag',title:'printed on the paper'},r.flag):''));
     row.append(el('div',{class:'mute'},'Printed range: '+(r.range||'—')+(r.flag?' · flag printed on the paper: '+r.flag:'')));
+    lineLinks(row,d,'r',i,r.crop,false);
     box.append(row);
-  }
+  });
   return box;
+}
+// This line on the photo (cut when the paper was checked) and the whole page. The photo is the record.
+function lineLinks(row,d,kind,i,crop,page){
+  const links=el('div',{});let im=null;
+  if(!GUEST&&crop){
+    im=el('img',{class:'crop',alt:'This line on the original photo',style:'display:none'});
+    links.append(el('button',{class:'orig',type:'button',onclick:e=>{const o=im.style.display==='none';if(o&&!im.getAttribute('src'))im.src='/api/docs/'+d.id+'/crop/'+kind+'/'+i;im.style.display=o?'block':'none';e.target.textContent=o?'Hide this line on the photo':'See this line on the photo'}},'See this line on the photo'));
+  }
+  if(page&&d.paper){if(links.childNodes.length)links.append(el('span',{},' · '));links.append(el('button',{class:'orig',type:'button',onclick:()=>viewPhoto(d.paper)},'See the whole page'))}
+  if(links.childNodes.length)row.append(links);
+  if(im)row.append(im);
 }
 // ---- family: whose papers are in view; changing person asks for the PIN (or fingerprint/face) ----
 let TARGET=null;
@@ -351,8 +363,7 @@ function paintPeople(){
   const pl=$('peopleList');pl.replaceChildren();
   for(const p of REC.people||[]){
     const on=p.id===REC.person;
-    pl.append(el('button',{type:'button',class:'opt-person'+(on?' on':'')+(TARGET===p.id?' pick':''),onclick:()=>{if(on)return;TARGET=p.id;$('peopleErr').textContent='';$('switchBox').style.display='';
-      $('switchPk').style.display=(ME&&ME.passkeys>0&&PK_ON&&PK_OK)?'':'none';paintPeople();PADS.switch&&PADS.switch.reset()}},
+    pl.append(el('button',{type:'button',class:'opt-person'+(on?' on':'')+(TARGET===p.id?' pick':''),onclick:()=>{if(!on)askSwitch(p.id)}},
       el('b',{},p.name||'(no name yet)'),el('span',{class:'mute'},' · '),el('span',{class:'mute'},on?'open now':p.papers+' paper'+(p.papers===1?'':'s'))));
   }
 }
@@ -607,6 +618,89 @@ function paintPin(){
     c.append(g);
   }
 }
+// ---- R1, find and follow (18 Dec 2026): search by test or medicine name, values as items, the same test side by side. ----
+// What a paper says is shown as printed: no arrows, colours or words saying better or worse. Search is exact (find.js).
+const F=window.abkFind,NOWY=new Date().getFullYear();
+let BSM_ASKED=false;
+function bsOrder(){if(!BSM&&!BSM_ASKED){BSM_ASKED=true;bsReady().then(()=>{if(REC.docs.length)paint()}).catch(()=>{})}return BSM}
+const whereFrom=d=>[d.date||'No date on the paper',d.facility,d.title].filter(Boolean).join(' · ');
+function itemRow(it){
+  const d=it.doc,row=el('div',{class:'res'});
+  if(it.type==='result'){
+    row.append(el('div',{class:'t'},it.name),el('div',{class:'v'},it.value+' ',el('span',{class:'u'},it.unit),it.flag?el('span',{class:'flag',title:'printed on the paper'},it.flag):''));
+    row.append(el('div',{class:'mute'},'Printed range: '+(it.range||'—')+(it.flag?' · flag printed on the paper: '+it.flag:'')));
+  }else medRows(row,it.name,it.register,it.dose,it.duration);
+  row.append(el('div',{class:'mute'},d.origin==='sample'?el('span',{class:'chip'},'SAMPLE'):'',d.origin==='sample'?' ':'',whereFrom(d)));
+  lineLinks(row,d,it.type==='result'?'r':'m',it.i,it.crop,true);
+  return row;
+}
+// One test from several papers, side by side, newest paper first. Each value exactly as printed, with its own range and flag.
+function sideBySide(items){
+  const t=el('table',{class:'sbs'});
+  t.append(el('thead',{},el('tr',{},el('th',{},'Date on the paper'),el('th',{},'As printed'),el('th',{},'Printed range'),el('th',{},''))));
+  const tb=el('tbody',{});
+  for(const it of items){
+    const d=it.doc;
+    tb.append(el('tr',{},el('td',{},d.date||el('span',{class:'mute'},'No date on the paper'),d.origin==='sample'?el('div',{},el('span',{class:'chip'},'SAMPLE')):''),
+      el('td',{class:'val'},it.value+' ',el('span',{class:'u'},it.unit),it.flag?el('span',{class:'flag',title:'printed on the paper'},it.flag):''),
+      el('td',{},it.range||'—'),
+      el('td',{},d.paper?el('button',{class:'orig',type:'button',onclick:()=>viewPhoto(d.paper)},'Photo'):'')));
+  }
+  t.append(tb);
+  return t;
+}
+function paintSeen(){
+  const c=$('seenCard');c.replaceChildren();
+  const seen=F.seenTwice(REC.docs,NOWY,BSM);
+  if(!seen.length){c.style.display='none';return}
+  c.style.display='';
+  c.append(el('b',{},'Tests on more than one paper'),el('p',{class:'mute',style:'margin:4px 0 0'},'Side by side, exactly as printed, each with its own printed range. Abhilekh does not compare them or say what they mean.'));
+  for(const g of seen){
+    const body=el('div',{style:'display:none'},sideBySide(g.items));
+    const n=new Set(g.items.map(x=>x.doc.id)).size;
+    c.append(el('button',{class:'seenbtn',type:'button','aria-expanded':'false',onclick:e=>{const o=body.style.display==='none';body.style.display=o?'':'none';e.currentTarget.setAttribute('aria-expanded',String(o))}},el('span',{},g.name),el('span',{class:'mute'},n+' papers')),body);
+  }
+}
+function paintFind(){
+  const q=$('findIn').value.trim(),out=$('findOut');out.replaceChildren();
+  $('findClear').style.display=q?'':'none';$('browse').style.display=q?'none':'';
+  if(!q)return;
+  const found=F.search(REC.docs,q,NOWY,BSM);
+  const card=el('div',{class:'card'});
+  if(!found.length){
+    card.append(el('b',{},'Nothing found'),el('p',{class:'mute',style:'margin:4px 0 0'},'Abhilekh looks for the name exactly as printed on your checked papers, or a listed spelling of it. Try the name as it is printed, or look at the photos.'));
+    out.append(card);return;
+  }
+  card.append(el('b',{},found.length===1?'1 found':found.length+' found'),el('p',{class:'mute',style:'margin:4px 0 0'},'Newest paper first, by the date on the paper. Each exactly as printed.'));
+  // the same test on two or more papers sits side by side first; every line is also listed on its own below
+  const groups=new Map();for(const it of found)if(it.type==='result'){const k=F.sameKey(it.name);groups.set(k,[...(groups.get(k)||[]),it])}
+  for(const items of groups.values())if(new Set(items.map(x=>x.doc.id)).size>1)card.append(el('div',{class:'pinhead'},items[0].name),sideBySide(items));
+  for(const it of found)card.append(itemRow(it));
+  out.append(card);
+}
+$('findIn').addEventListener('input',paintFind);
+$('findIn').addEventListener('search',paintFind);
+$('findClear').onclick=()=>{$('findIn').value='';paintFind();$('findIn').focus()};
+// Family home (R1): one big card per person. Opening another person asks for the PIN, as before.
+function askSwitch(id){
+  TARGET=id;$('peopleBox').style.display='';$('peopleErr').textContent='';$('switchBox').style.display='';
+  $('switchPk').style.display=(ME&&ME.passkeys>0&&PK_ON&&PK_OK)?'':'none';paintPeople();PADS.switch&&PADS.switch.reset();
+  $('peopleBox').scrollIntoView({block:'nearest'});
+}
+const fmtDay=iso=>new Date(iso).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'});
+function familyCards(){
+  const ppl=REC.people||[];if(GUEST||ppl.length<2)return null;
+  const box=el('div',{},el('div',{class:'pinhead',style:'margin:0 2px 8px'},'Whose papers?'));
+  for(const p of ppl){
+    const on=p.id===REC.person;
+    box.append(el('button',{type:'button',class:'person'+(on?' on':''),onclick:()=>on?tab('papers'):askSwitch(p.id)},
+      el('b',{},p.name||'(no name yet)'),
+      el('div',{class:'mute'},p.papers===1?'1 paper':p.papers+' papers'),
+      p.lastAdded?el('div',{class:'mute'},'Last paper added '+fmtDay(p.lastAdded)):'',
+      el('div',{class:'mute'},on?'Open now · tap to see the papers':'Tap to open · asks for your PIN')));
+  }
+  return box;
+}
 function paint(){
   paintPeople();
   $('tilePhoto').disabled=!REC.photos&&!GUEST;$('tilePhotoSub').textContent=REC.photos||GUEST?'Kept exactly as taken':'Coming soon';
@@ -617,6 +711,7 @@ function paint(){
   $('firstUse').style.display=n?'none':'';
   $('tileShow').disabled=!REC.docs.length&&!GUEST;$('tileShowSub').textContent=REC.docs.length?'Choose papers, set the time':'Add a checked paper first';
   const hc=$('homeCards');hc.replaceChildren();
+  const fam=familyCards();if(fam)hc.append(fam);
   if(n){
     const live=SH.filter(s=>s.state==='live').length;
     const ready=(REC.papers||[]).filter(p=>p.status==='ready').length;
@@ -627,17 +722,24 @@ function paint(){
   const pl=$('papers');pl.replaceChildren();
   if(!n)pl.append(el('div',{class:'card mute'},'No papers yet. Photograph a paper from Home.'));
   paintKinds();
-  if(KIND==='all')for(const p of REC.papers||[])if(p.status!=='confirmed')pl.append(paperCard(p));
-  for(const d of REC.docs){
-    if(KIND!=='all'&&!kindsOf(d).includes(KIND))continue;
-    const card=el('div',{class:'card'});
-    const body=el('div',{style:'display:none'},resultRows(d));
-    card.append(el('div',{},d.origin==='sample'?el('span',{class:'chip'},'SAMPLE'):el('span',{class:'chip'},'Checked by you')),el('div',{class:'t',style:'margin-top:6px'},d.title),el('div',{class:'mute'},d.facility+' · ',d.date||el('span',{},'No date on the paper')),
-      el('button',{class:'orig',type:'button',onclick:e=>{const o=body.style.display==='none';body.style.display=o?'':'none';e.target.textContent=o?'Hide what it says':'See what it says'}},'See what it says'),
-      d.paper?el('span',{},' · ',el('button',{class:'orig',type:'button',onclick:()=>viewPhoto(d.paper)},'See the photo')):'',body,
-      el('div',{},...deleteBox('/api/docs/'+d.id+'/delete',d.origin==='sample'?'Remove this SAMPLE page':'Delete this paper')));
-    pl.append(card);
+  // R1: the timeline by the date typed from the paper, newest first, under its year. Papers not checked yet come first.
+  const docs=REC.docs.filter(d=>KIND==='all'||kindsOf(d).includes(KIND));
+  for(const g of F.timeline(docs,KIND==='all'?REC.papers:[],NOWY,bsOrder())){
+    if(!g.docs.length&&!g.papers.length)continue;
+    pl.append(el('div',{class:'yearhead'},g.label));
+    for(const p of g.papers)pl.append(paperCard(p));
+    for(const d of g.docs)pl.append(docCard(d));
   }
+  paintSeen();paintFind();
+}
+function docCard(d){
+  const card=el('div',{class:'card'});
+  const body=el('div',{style:'display:none'},resultRows(d));
+  card.append(el('div',{},d.origin==='sample'?el('span',{class:'chip'},'SAMPLE'):el('span',{class:'chip'},'Checked by you')),el('div',{class:'t',style:'margin-top:6px'},d.title),el('div',{class:'mute'},d.facility+' · ',d.date||el('span',{},'No date on the paper')),
+    el('button',{class:'orig',type:'button',onclick:e=>{const o=body.style.display==='none';body.style.display=o?'':'none';e.target.textContent=o?'Hide what it says':'See what it says'}},'See what it says'),
+    d.paper?el('span',{},' · ',el('button',{class:'orig',type:'button',onclick:()=>viewPhoto(d.paper)},'See the photo')):'',body,
+    el('div',{},...deleteBox('/api/docs/'+d.id+'/delete',d.origin==='sample'?'Remove this SAMPLE page':'Delete this paper')));
+  return card;
 }
 function paintForm(){
   const n=REC.docs.length;
