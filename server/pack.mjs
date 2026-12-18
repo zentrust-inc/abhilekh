@@ -45,7 +45,9 @@ export function packProblems(p) {
 // All the packs in a folder, by id. A pack with a problem is left out and its problems are returned, never half-used.
 export function readPacks(dir) {
   const packs = {}, refused = {};
-  for (const f of readdirSync(dir).filter(f => f.endsWith('.json')).sort()) {
+  let files = [];
+  try { files = readdirSync(dir); } catch (e) { return { packs, refused: { [dir]: ['The packs folder is missing.'] } }; }
+  for (const f of files.filter(f => f.endsWith('.json')).sort()) {
     let p;
     try { p = JSON.parse(readFileSync(join(dir, f), 'utf8')); } catch (e) { refused[f] = ['It is not valid JSON.']; continue; }
     const why = packProblems(p);
@@ -57,9 +59,12 @@ export function readPacks(dir) {
 }
 
 // The pack to use: the one asked for, or Nepal. Asking for a pack that does not exist falls back to Nepal and says so.
+// The Nepal pack as shipped, kept here too so the app still starts if the packs folder was not copied.
+export const NEPAL = Object.freeze({ format: PACK_FORMAT, id: 'np', name: 'Nepal', name_local: 'नेपाल', publisher: 'Abhilekh', version: '1.0.0', sample: false, languages: Object.freeze(['ne', 'en']), calendars: Object.freeze(['BS', 'AD']), national_record: null });
+
 export function choosePack(packs, want) {
   if (want && packs[want]) return { pack: packs[want], note: null };
-  if (!packs.np) throw new Error('The Nepal pack (np.json) is missing or refused.');
+  if (!packs.np) return { pack: NEPAL, note: 'The packs folder has no usable np.json; using the built-in Nepal pack.' };
   return { pack: packs.np, note: want ? `No country pack called "${want}"; using Nepal.` : null };
 }
 

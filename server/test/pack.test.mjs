@@ -60,7 +60,9 @@ test('a broken or duplicate pack file is left out with its reasons, never half-u
   const { packs, refused } = readPacks(dir);
   assert.deepEqual(Object.keys(packs), ['np']);
   assert.deepEqual(Object.keys(refused).sort(), ['b.json', 'c.json', 'd.json']);
-  assert.throws(() => choosePack({}, ''), /Nepal pack/);
+  assert.equal(choosePack({}, '').pack.id, 'np', 'the built-in Nepal pack when np.json is missing');
+  assert.deepEqual(publicPack(choosePack({}, '').pack), publicPack(readPacks(PACKS).packs.np), 'built-in Nepal matches np.json');
+  assert.equal(Object.keys(readPacks(join(dir, 'nope')).packs).length, 0);
 });
 
 test('GET /api/pack is public and gives display settings only; a pack changes nothing that is stored', async () => {
