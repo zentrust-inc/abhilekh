@@ -8,21 +8,33 @@ function watermark(text){
 // No saving: no right-click or long-press menu, no dragging an image out, no printing (style.css hides the page in print).
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('dragstart',e=>e.preventDefault());
+// R2.1: one message when a share ends, however it ended, with the reason under it.
+function ended(state){
+  $('doctor').replaceChildren(el('div',{class:'gone'},'This share has ended.',
+    el('div',{class:'mute',style:'font-weight:400;margin-top:6px'},state==='revoked'?'The patient stopped it.':'Time ran out.'),
+    el('div',{class:'mute',style:'font-weight:400;margin-top:6px'},'Ask the patient for a new link.')));
+}
 (async()=>{
   const ph=$('doctor');ph.replaceChildren();
   const id=location.pathname.split('/').pop();
   const r=await fetch('/api/s/'+id);const j=await r.json().catch(()=>({}));
   if(r.status===404||r.status===429){ph.append(el('div',{class:'gone'},'This link is not valid.',el('div',{class:'mute',style:'font-weight:400;margin-top:6px'},'Ask the patient for a new link.')));return}
-  if(r.status===410){ph.append(el('div',{class:'gone'},j.state==='revoked'?'This share was stopped by the patient.':'This share has run out of time.',el('div',{class:'mute',style:'font-weight:400;margin-top:6px'},'Ask the patient for a new link.')));return}
+  if(r.status===410)return ended(j.state);
   // PRD v2.1 FR-064A: watermark on, no download. The watermark names who shared it and when it was opened;
   // it lies over every page and every crop of the original. Saving, dragging and printing are switched off.
   watermark('Shared by the patient · opened '+fmt(new Date().toISOString()));
   ph.append(el('div',{class:'banner'},'Patient-provided records. Not institution-verified. May be incomplete.'));
   const left=el('div',{class:'mute'});ph.append(left);
   const tick=()=>{const ms=Date.parse(j.expires)-Date.now();
-    if(ms<=0){ph.replaceChildren(el('div',{class:'gone'},'This share has run out of time.',el('div',{class:'mute',style:'font-weight:400;margin-top:6px'},'Ask the patient for a new link.')));return}
+    if(ms<=0)return ended('expired');
     left.textContent='Patient-confirmed record · visible for '+Math.ceil(ms/60000)+' more minute'+(Math.ceil(ms/60000)>1?'s':'')+' (until '+fmt(j.expires)+')';setTimeout(tick,15000)};
   tick();
+  // Who looked (R2.6): every 30 seconds the page tells Abhilekh it is still open, so the patient sees for how long.
+  // Nothing about the doctor or the phone is sent. If the patient stopped the share, the page ends at once.
+  const seen=()=>{if(!j.open)return;fetch('/api/s/'+id+'/seen',{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({open:j.open})}).then(x=>{if(x.status===410)x.json().then(b=>ended(b.state)).catch(()=>ended('expired'))}).catch(()=>{})};
+  const beat=setInterval(seen,30000);
+  addEventListener('pagehide',()=>{clearInterval(beat);seen()});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')seen()});
   // Details told by the patient (date of birth as typed; sex; never an age): only if she included
   // them; never turned into an age; shown apart from the papers, as not from a paper.
   if(j.details){
@@ -32,12 +44,18 @@ document.addEventListener('dragstart',e=>e.preventDefault());
     if(d.sex)c.append(el('div',{class:'res'},'Sex: '+({female:'Female',male:'Male',other:'Other'}[d.sex]||d.sex)));
     ph.append(c);
   }
-  // Allergies told by the patient: only if she included them; always shown apart from the papers, as not from a paper.
-  if(j.stated&&j.stated.allergies&&j.stated.allergies.length){
-    const c=el('div',{class:'card told',style:'margin-top:10px'});
-    c.append(el('h2',{},'Allergies'),el('div',{class:'mute'},'Told by the patient · not from a paper'));
-    for(const a of j.stated.allergies)c.append(el('div',{class:'res'},el('div',{class:'t'},a.substance),
+  // R2.1: what a doctor checks first, on top. Allergies the patient told (never from a paper), then every medicine as
+  // written on the shared papers, newest paper date as written. Each medicine still has its own line further down.
+  const told=(j.stated&&j.stated.allergies)||[],meds=j.docs.flatMap(d=>(d.medicines||[]).map(m=>({m,d})));
+  if(told.length||meds.length){
+    const c=el('div',{class:'card first',style:'margin-top:10px'});c.append(el('h2',{},'Allergies and medicines'));
+    c.append(el('h3',{},'Allergies'),el('div',{class:'mute'},'Told by the patient · not from a paper'));
+    if(!told.length)c.append(el('div',{class:'mute'},'The patient did not include allergies in this share.'));
+    for(const a of told)c.append(el('div',{class:'res'},el('div',{class:'t'},a.substance),
       a.reaction?el('div',{class:'mute'},'What happened, in the patient\u2019s words: '+a.reaction):'',el('div',{class:'mute'},'Entered by the patient on '+fmt(a.added))));
+    c.append(el('h3',{},'Medicines, as written on the shared papers'));
+    if(!meds.length)c.append(el('div',{class:'mute'},'No medicines on the shared papers.'));
+    for(const {m,d} of meds)c.append(el('div',{class:'res'},el('div',{class:'t'},m.as_written),el('div',{class:'mute'},[m.dose,m.duration,d.date_as_written||'No date on the paper',d.facility].filter(Boolean).join(' · '))));
     ph.append(c);
   }
   for(const d of j.docs){

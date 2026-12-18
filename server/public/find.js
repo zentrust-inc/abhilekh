@@ -166,7 +166,11 @@ function newestDate(docs,nowYear,bsm){
   return best?best.date:null;
 }
 
-const api={norm,expand,hasWords,sameKey,readDate,timeline,itemsOf,byPaperDate,search,seenTwice,sameTest,values,newestDate,SAME,SEARCH};
+// A line that is a blood group test, by its printed name (for the emergency card, R2.5). Exact names only.
+const BLOOD=['blood group','blood grouping','abo group','abo grouping','abo and rh','abo rh','abo rh type','abo and rh d','blood group and rh','blood group abo rh','abo rhd','blood group rh','abo'];
+function isBloodGroup(name){return BLOOD.includes(norm(name))}
+
+const api={norm,expand,hasWords,sameKey,readDate,timeline,itemsOf,byPaperDate,search,seenTwice,sameTest,values,newestDate,isBloodGroup,SAME,SEARCH};
 root.abkFind=api;
 if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

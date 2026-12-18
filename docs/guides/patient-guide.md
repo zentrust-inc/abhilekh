@@ -31,6 +31,8 @@ Every example in this guide is invented (SAMPLE).
 19. [Delete a paper or your account](#19-delete-a-paper-or-your-account)
 20. [Where your papers are kept](#20-where-your-papers-are-kept)
 21. [When something goes wrong](#21-when-something-goes-wrong)
+22. [Emergency card](#22-emergency-card)
+23. [Read aloud](#23-read-aloud)
 
 ## 1. Open Abhilekh
 
@@ -290,9 +292,15 @@ Under **Your shares**, the new share says **Active**, with a QR code and a link.
 - Or tap **Send by WhatsApp** to send the link.
 - **Open the link** shows you what the doctor sees.
 
+**Show it full screen.** Right after you tap **Create share link**, the share opens full screen: a big QR code, the time left, and a big red **Stop sharing now** button. Hand the phone to the doctor or hold it up. **Close (keeps sharing)** goes back without stopping it. Later, **Show a doctor** on Home, or **Show full screen** on the share, opens it again. The screen stays on while it is open. When the time runs out, it says **This share has ended.**
+
+**Print one page.** On an active share, **Print one page** makes one page for the doctor's file: every line you shared, newest paper first, as printed (date on the paper, test or medicine, value, printed range, printed flag), your allergies and details only if you included them, and the QR code with the time it works until. After that time the QR shows **This share has ended.** Tap **Save as PDF or print**.
+
 The doctor needs no account. The doctor sees only what you chose, for 15 minutes, under a watermark, with no download button. A web page cannot stop a screenshot or a photo of the screen.
 
 **Who looked, and when:** lists every open, also when someone tried after the share ended ("Nothing was shown"). The list updates by itself.
+
+**Who looked** (the card at the top of Your shares) puts all your shares together: when each was opened, whether on a doctor's phone or in a clinic's Aangan, about how long the page stayed open, and the name you gave. If you stopped a share early, it says how many minutes early. Abhilekh keeps nothing about the doctor or the doctor's phone.
 
 ## 16. Stop a share
 
@@ -302,9 +310,11 @@ No PIN is needed.
 2. On that share, tap **Stop sharing**.
 3. Tap **Yes, stop now** (within 5 seconds).
 
+Or, on the full screen, tap **Stop sharing now** once.
+
 The doctor's link stops working at once. The share now says **Stopped by you**. A share that ended by itself says **Time ran out**.
 
-Note: if the doctor already has the page open, what it already shows stays on that screen until the page is reloaded or the 15 minutes end. Nothing new can be opened from it.
+If the doctor already has the page open, it changes to **This share has ended.** within about 30 seconds. Nothing new can be opened from it.
 
 ## 17. Forgot your PIN, or a new phone
 
@@ -384,3 +394,24 @@ Abhilekh is free.
 | **Add a checked paper first** | Check a paper before you share. |
 
 Inside the app: menu (☰) › **Help and questions**, or the **?** buttons. If the app shows **Write to us on WhatsApp**, you can ask questions there. Never send a photo of a paper, your PIN or a code by WhatsApp.
+
+## 22. Emergency card
+
+A card with what someone helping you in an emergency may need: your name, blood group, allergies, medicines and who to call. You pick every line.
+
+1. On Home, tap **Make an emergency card**.
+2. Tick what it shows:
+   - **Show the name**.
+   - **Blood group**: only a blood group line from a checked paper, exactly as printed. If no checked paper has one yet, there is nothing to pick.
+   - **Allergies**: the allergies you told Abhilekh. The card says they were told by you, not from a paper.
+   - **Medicines**: lines from your checked papers, as written.
+   - **Who to call**: a name and a phone number you type.
+3. Tap **Save the card**.
+
+After that, Home shows **Emergency card**. Tap it to show it full screen. **Print** makes a paper copy for your wallet. **Change** lets you pick again; **Remove the card** deletes it.
+
+The card has no link and no QR code, so it opens nothing else. For now it shows inside Abhilekh after you sign in; it does not show on the phone's lock screen.
+
+## 23. Read aloud
+
+When it is switched on, each line has a **Read aloud** button that says the line as printed: the name, value, unit, printed range and any printed flag (a flag "H" is said as "H"). Pressing and holding a big button also reads it. The voice is not chosen yet, so for now the button does not show.
