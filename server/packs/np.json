@@ -1,0 +1,12 @@
+{
+  "format": "abhilekh.pack.v1",
+  "id": "np",
+  "name": "Nepal",
+  "name_local": "नेपाल",
+  "publisher": "Abhilekh",
+  "version": "1.0.0",
+  "sample": false,
+  "languages": ["ne", "en"],
+  "calendars": ["BS", "AD"],
+  "national_record": null
+}

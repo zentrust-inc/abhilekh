@@ -1,4 +1,5 @@
-// R4, connected (18 Dec 2026). Records back from the clinic ("Waiting for you"), and QR check-in at the clinic. Loaded after r3.js, and uses
+// R4, connected (18 Dec 2026). Records back from the clinic ("Waiting for you"), QR check-in at the clinic, SMART Health
+// Links, and the country pack (display only). Loaded after r3.js, and uses
 // patient.js helpers (el, $, REC, api, load, paint, fmt, GUEST).
 //
 // A clinic using Aangan shows a QR for a paper it keeps (a lab report, a discharge summary). The QR opens
@@ -232,5 +233,30 @@ function shareTab(box){
   if(LINKS)paint();
   lLoad().then(paint); // always fresh: a link may have ended or been opened since
 }
-window.R4={home,open,wGet,cGet,shareTab,lGet};
+// ---- R4.7 Country packs: display only ----
+// The server says which pack it uses. The pack picks the languages offered, which calendar comes first for a date of
+// birth, and an optional link out to the country's own national health record. It changes nothing that is stored.
+let PACK=null;
+async function packLoad(){
+  try{PACK=await (await fetch('/api/pack',{credentials:'same-origin'})).json()}catch(e){return}
+  if(!PACK||!Array.isArray(PACK.languages))return;
+  document.querySelectorAll('[data-lang]').forEach(b=>{b.hidden=!PACK.languages.includes(b.getAttribute('data-lang'))});
+  if(window.i18n&&!PACK.languages.includes(i18n.lang())&&PACK.languages[0])i18n.set(PACK.languages[0]);
+  const cal=document.querySelector('[data-cal]');
+  if(cal&&Array.isArray(PACK.calendars)){const box=cal.parentNode,bs=[...box.querySelectorAll('[data-cal]')];
+    bs.forEach(b=>{b.hidden=!PACK.calendars.includes(b.dataset.cal)});
+    PACK.calendars.slice().reverse().forEach(c=>{const b=bs.find(x=>x.dataset.cal===c);if(b)box.prepend(b)})}
+  const line=document.getElementById('packLine');
+  if(line)line.textContent='Country pack: '+PACK.name+' · '+PACK.publisher+' · version '+PACK.version;
+}
+function natCard(hc){
+  const n=PACK&&PACK.national_record;if(!n||!/^https:\/\//.test(n.url))return;
+  hc.append(el('div',{class:'card natrec'},el('a',{href:n.url,target:'_blank',rel:'noopener noreferrer'},n.label),
+    el('p',{class:'mute',style:'margin:4px 0 0'},'This opens another website. Abhilekh sends it nothing.')));
+}
+packLoad();
+const home0=home;
+function homeAll(hc){home0(hc);if(!GUEST)natCard(hc)}
+
+window.R4={home:homeAll,open,wGet,cGet,shareTab,lGet,pack:()=>PACK};
 })();

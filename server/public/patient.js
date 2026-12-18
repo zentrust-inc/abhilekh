@@ -47,6 +47,7 @@ function showStart(){
   $('start').style.display='';
 }
 $('startSignIn').onclick=()=>{OTHER=false;showAuth()};
+$('startClinic').onclick=()=>{const p=$('doorClinic'),o=p.style.display==='none';p.style.display=o?'':'none';$('startClinic').setAttribute('aria-expanded',o);if(o)p.scrollIntoView({block:'nearest'})}; // R4.6: directs only, opens no record
 $('startTry').onclick=async()=>{$('startErr').textContent='';try{await startGuest(true)}catch(e){$('startErr').textContent=e.message}};
 $('authBack').onclick=()=>{authErr();showStart()};
 $('downRetry').onclick=()=>enter();

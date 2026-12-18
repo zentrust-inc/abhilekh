@@ -168,3 +168,9 @@ a.go{display:block;text-align:center;text-decoration:none;padding:12px;border-ra
 .wfacts dt{color:var(--mute,#666)}
 .wfacts dd{margin:0}
 .wpages{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+
+/* R4.6 one front door and R4.7 country pack line */
+.doorpanel{margin-top:12px}.doorpanel h2{margin:0 0 8px;font-size:20px}.doorpanel p{margin:0 0 10px}
+.doorlink{display:inline-block;text-decoration:none;text-align:center}
+.packline{margin-top:18px;text-align:center;font-size:14px}
+.natrec a{font-weight:600}
