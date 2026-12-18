@@ -46,6 +46,8 @@ const PUBLIC = join(HERE, 'public');
 // back, never in the future. Stored as picked (YYYY-MM-DD with BS or AD); never converted, never turned into an age.
 const BSM = JSON.parse(readFileSync(join(PUBLIC, 'bs-months.json'), 'utf8'));
 // The same date reading the page uses (public/find.js), so Family home orders papers exactly as the timeline does (R1).
+// Read-aloud voice (R2.2): none until the owner decides (PRD open decision 5). Test mode shows the words instead.
+const VOICE = null;
 const FIND = (() => { const c = {}; vm.runInNewContext(readFileSync(join(PUBLIC, 'find.js'), 'utf8'), c); return c.abkFind; })();
 export function checkDob(dob, calendar, today) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob || ''); if (!m) return false;
@@ -106,7 +108,9 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
   const token = () => Array.from(randomBytes(14), b => ALPHABET[b % 31]).join('');
   const stateOf = s => (s.revokedAt ? 'revoked' : now() >= Date.parse(s.expires) ? 'expired' : 'live');
   const log = (s, t) => { s.log.push({ at: new Date(now()).toISOString(), t }); };
-  const publicShare = s => ({ id: s.id, docs: s.docs, stated: !!s.stated, details: !!s.details, allowClinicSave: s.allowClinicSave === true, who: s.who, created: s.created, expires: s.expires, minutes: s.minutes, revokedAt: s.revokedAt || null, state: stateOf(s), log: s.log });
+  // Who looked (R2.6): each open on a doctor's phone, with when it was last seen open, so the patient sees for how long.
+  const opensOut = s => (s.opens || []).map(o => ({ at: o.at, last: o.last, where: o.where }));
+  const publicShare = s => ({ id: s.id, docs: s.docs, stated: !!s.stated, details: !!s.details, allowClinicSave: s.allowClinicSave === true, who: s.who, created: s.created, expires: s.expires, minutes: s.minutes, revokedAt: s.revokedAt || null, stoppedBy: s.revokedAt ? 'you' : null, state: stateOf(s), log: s.log, opens: opensOut(s) });
 
   // refused guesses of unknown tokens: slow down anyone trying to find a live link
   const misses = new Map();
@@ -145,7 +149,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       if (req.method === 'POST' && !String(req.headers['content-type'] || '').startsWith('application/json') && path !== '/api/papers') return send(res, 415, { error: 'Send JSON.' });
       if (req.method === 'GET' && path === '/healthz') return send(res, 200, { ok: true });
       if (req.method === 'GET' && path === '/') return file(res, 'patient.html');
-      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/find.js' || path === '/bs-months.json' || path === '/icon.png')) return file(res, path.slice(1));
+      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/find.js' || path === '/speak.js' || path === '/r2.js' || path === '/bs-months.json' || path === '/icon.png')) return file(res, path.slice(1));
       if (req.method === 'GET' && /^\/s\/[a-z0-9]+$/.test(path)) return file(res, 'doctor.html'); // the shell shows nothing; data comes from /api/s/:id
 
       if (req.method === 'GET' && path === '/api/sample') return send(res, 200, guestRecord()); // public on purpose: invented SAMPLE data only, nothing saved
@@ -168,7 +172,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       const lastAdded = p => [...p.papers.map(x => x.added), ...p.docs.map(x => x.confirmedAt)].filter(Boolean).sort().at(-1) || null;
       // Family home (R1.6): the date printed on this person's newest paper, exactly as typed from it. SAMPLE pages do not count.
       const lastPaperDate = p => FIND.newestDate(p.docs.filter(d => (d.origin || 'sample') !== 'sample').map(d => ({ date: d.date_as_written })), new Date(now()).getFullYear(), BSM);
-      const summary = () => { const r = mine(); return { label: r.name, person: r.id, people: acct().people.map(p => ({ id: p.id, name: p.name, papers: p.docs.length + p.papers.length, lastAdded: lastAdded(p), lastPaperDate: lastPaperDate(p) })), docs: r.docs.map(docOut).reverse(), papers: r.papers.map(paperOut).reverse(), stated: { allergies: (r.stated && r.stated.allergies) || [] }, details: detailsOf(r), photos: photos || testMode, testMode, minutes: ALLOWED_MINUTES, help: { whatsapp: helpWhatsapp } }; };
+      const summary = () => { const r = mine(); return { label: r.name, person: r.id, people: acct().people.map(p => ({ id: p.id, name: p.name, papers: p.docs.length + p.papers.length, lastAdded: lastAdded(p), lastPaperDate: lastPaperDate(p) })), docs: r.docs.map(docOut).reverse(), papers: r.papers.map(paperOut).reverse(), stated: { allergies: (r.stated && r.stated.allergies) || [] }, details: detailsOf(r), emergency: r.emergency || null, voice: VOICE || (testMode ? 'test' : null), photos: photos || testMode, testMode, minutes: ALLOWED_MINUTES, help: { whatsapp: helpWhatsapp } }; };
       if (req.method === 'GET' && path === '/api/record') return send(res, 200, summary());
       if (req.method === 'POST' && path === '/api/record/sample') { // copy the invented SAMPLE papers into THIS account only; asking twice adds nothing
         const r = mine();
@@ -178,6 +182,24 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       if (req.method === 'POST' && path === '/api/record/label') {
         const b = await readJson(req);
         mine().name = String(b.label || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+        save(); return send(res, 200, summary());
+      }
+      // Emergency card (R2.5): the patient picks what it shows, from checked papers only (plus allergies she told and a
+      // contact she types). Only references are kept: the card always shows the line exactly as the checked paper has it.
+      // It opens no record: there is no link or QR on it. Lock-screen use waits for a decision (PRD open decision 4).
+      if (req.method === 'POST' && path === '/api/emergency') {
+        const b = await readJson(req), r = mine();
+        if (b.clear === true) { delete r.emergency; save(); return send(res, 200, summary()); }
+        const line = (x, kind) => { if (!x || typeof x !== 'object') return null; const d = r.docs.find(d => d.id === x.doc); const list = d && (kind === 'r' ? d.results : d.medicines); const i = Number(x.i); return list && Number.isInteger(i) && list[i] ? { doc: d.id, i } : undefined; };
+        const blood = line(b.blood, 'r');
+        if (blood === undefined) return send(res, 400, { error: 'Choose a line from a checked paper.' });
+        if (blood && !FIND.isBloodGroup(r.docs.find(d => d.id === blood.doc).results[blood.i].test)) return send(res, 400, { error: 'That line is not a blood group.' });
+        const meds = (Array.isArray(b.medicines) ? b.medicines : []).slice(0, 20).map(x => line(x, 'm'));
+        if (meds.includes(undefined) || meds.includes(null)) return send(res, 400, { error: 'Choose a line from a checked paper.' });
+        const clean = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+        const contact = { name: clean(b.contact && b.contact.name, 40), phone: clean(b.contact && b.contact.phone, 20) };
+        if (contact.phone && !/^\+?[0-9 ()-]{6,20}$/.test(contact.phone)) return send(res, 400, { error: 'Type the phone number with digits only.' });
+        r.emergency = { name: b.name === true, blood, allergies: b.allergies === true, medicines: meds, contact, updated: new Date(now()).toISOString() };
         save(); return send(res, 200, summary());
       }
       // --- family: one account, several people. Adding needs no PIN (a new record is empty); changing who is in view does. ---
@@ -489,6 +511,16 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         res.writeHead(200, { 'content-type': paper.mime, 'content-length': buf.length, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-disposition': 'inline', 'referrer-policy': 'no-referrer' });
         return res.end(buf);
       }
+      // Who looked (R2.6): the doctor's page says every 30 seconds that it is still open; nothing else is sent or kept.
+      m = path.match(/^\/api\/s\/([a-z0-9]+)\/seen$/);
+      if (req.method === 'POST' && m) {
+        const s = store.shares.find(x => x.id === m[1]);
+        if (!s || stateOf(s) !== 'live') return send(res, 410, { state: s ? stateOf(s) : 'gone' });
+        const b = await readJson(req, 200), o = (s.opens || []).find(x => x.id === b.open);
+        if (!o) return send(res, 404, { error: 'No such open.' });
+        o.last = new Date(Math.min(now(), Date.parse(s.expires))).toISOString(); save();
+        return send(res, 200, { ok: true, expires: s.expires });
+      }
       m = path.match(/^\/api\/s\/([a-z0-9]+)(\/exchange)?$/);
       if (req.method === 'GET' && m) {
         const s = store.shares.find(x => x.id === m[1]);
@@ -499,7 +531,9 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
           return send(res, 410, { state: st });
         }
         if (m[2] && url.searchParams.get('check') === '1') return send(res, 200, { expires_at: s.expires });
-        log(s, m[2] ? 'Opened in Aangan.' : 'Opened on a doctor\'s phone.'); save();
+        log(s, m[2] ? 'Opened in Aangan.' : 'Opened on a doctor\'s phone.');
+        const open = { id: token(), at: new Date(now()).toISOString(), last: new Date(now()).toISOString(), where: m[2] ? 'aangan' : 'doctor' };
+        s.opens = [...(s.opens || []), open].slice(-50); save();
         // The papers of the person it was made for. (Shares made before M1 have no person: any of the owner's people;
         // shares made before records were per patient point at the same ids in the shared SAMPLE file.)
         const ppl = (store.records[s.ownerId] || { people: [] }).people;
@@ -513,7 +547,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
           const photographs = (s.personId ? (person ? [person] : []) : ppl).flatMap(p => p.papers || []);
           return send(res, 200, exchangeView(s, docs, photographs, told, det ? detailsOf(person) : null));
         }
-        return send(res, 200, { state: 'live', expires: s.expires, docs, stated: told.length ? { label: 'Told by the patient · not from a paper', allergies: told } : null, details: det });
+        return send(res, 200, { state: 'live', expires: s.expires, open: open.id, docs, stated: told.length ? { label: 'Told by the patient · not from a paper', allergies: told } : null, details: det });
       }
       send(res, 404, { error: 'not found' });
     } catch (e) {

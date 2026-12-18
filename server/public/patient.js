@@ -29,8 +29,10 @@ function render(){
       row.append(stop,err)}
     card.append(row,el('div',{class:'mute',style:'margin-top:8px'},'Who looked, and when:'));
     const ul=el('ul',{class:'log'});s.log.forEach(e=>ul.append(el('li',{},fmt(e.at)+' · '+e.t)));card.append(ul);
+    if(window.R2)R2.card(s,card);
     box.append(card);
   }
+  if(window.R2)R2.whoLooked(box);
 }
 async function load(){try{SH=(await api('/api/shares')).shares;if(REC.docs){REC=await api('/api/record');paintForm()}render();if(REC.docs)paint()}catch(e){if(e.status===401)return showAuth();throw e}}
 window.addEventListener('langchange',()=>{if(SH&&document.getElementById('shares'))render()});
@@ -179,7 +181,7 @@ function tab(name){
   scrollTo(0,0);
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
-$('tileShow').onclick=()=>tab('share');
+$('tileShow').onclick=()=>window.R2?R2.tile():tab('share');
 const VIEWS={list:['vList','Menu'],pk:['vPk','Fingerprint or face'],pin:['vPin','Change PIN'],help:['vHelp','Help'],me:['vMe','My details'],dl:['vDl','Download my record'],del:['vDel','Delete my account']};
 function openMenu(v){$('ov').style.display='';for(const k in VIEWS)$(VIEWS[k][0]).style.display=k===v?'':'none';$('sheetTitle').textContent=VIEWS[v][1];$('acctBtn').setAttribute('aria-expanded',true);pkErr();$('pinMsg').textContent='';if(v==='pk'&&$('pkAdd').style.display!=='none')$('pkPin').focus()}
 function closeMenu(){$('ov').style.display='none';$('acctBtn').setAttribute('aria-expanded',false)}
@@ -334,13 +336,14 @@ $('labelSave').onclick=async()=>{try{REC=await post('/api/record/label',{label:$
 $('trySample').onclick=async()=>{try{REC=await post('/api/record/sample');paint();paintForm()}catch(e){alert(e.message)}};
 function resultRows(d){
   const box=el('div',{class:'res-list'});
-  (d.medicines||[]).forEach((m,i)=>{const row=el('div',{class:'res'});medRows(row,m.as_written,m.register,m.dose,m.duration);lineLinks(row,d,'m',i,m.crop,true);box.append(row)});
+  (d.medicines||[]).forEach((m,i)=>{const row=el('div',{class:'res'});medRows(row,m.as_written,m.register,m.dose,m.duration);lineLinks(row,d,'m',i,m.crop,true);if(window.R2)R2.sayMed(row,m);box.append(row)});
   d.results.forEach((r,i)=>{
     const row=el('div',{class:'res'});
     row.append(el('div',{class:'t'},r.test),el('div',{class:'v'},r.value+' ',el('span',{class:'u'},r.unit||''),r.flag?el('span',{class:'flag',title:'printed on the paper'},r.flag):''));
     row.append(el('div',{class:'mute'},'Printed range: '+(r.range||'—')+(r.flag?' · flag printed on the paper: '+r.flag:'')));
     lineLinks(row,d,'r',i,r.crop,true);
     sameLink(row,r.test);
+    if(window.R2)R2.sayResult(row,r);
     box.append(row);
   });
   return box;
@@ -634,6 +637,7 @@ function itemRow(it,same=true){
   row.append(el('div',{class:'mute'},d.origin==='sample'?el('span',{class:'chip'},'SAMPLE'):'',d.origin==='sample'?' ':'',whereFrom(d)));
   lineLinks(row,d,it.type==='result'?'r':'m',it.i,it.crop,true);
   if(same&&it.type==='result')sameLink(row,it.name);
+  if(window.R2)it.type==='result'?R2.sayResult(row,{test:it.name,value:it.value,unit:it.unit,range:it.range,flag:it.flag}):R2.sayMed(row,{as_written:it.name,dose:it.dose,duration:it.duration});
   return row;
 }
 // What changed (R1.5): every checked value of this test, from all papers, side by side. Shown only when the test is on
@@ -734,6 +738,7 @@ function paint(){
     hc.append(el('button',{class:'card',style:'width:100%;text-align:left;font-weight:400;color:var(--ink)',onclick:()=>tab('papers')},el('b',{},n+' paper'+(n>1?'s':'')),el('div',{class:'mute'},ready?ready+' ready to check':'Tap to see them')));
     hc.append(el('button',{class:'card',style:'width:100%;text-align:left;font-weight:400;color:var(--ink)',...(GUEST?{'data-acct':''}:{}),onclick:()=>tab('share')},el('b',{},live?live+' active share'+(live>1?'s':''):'Nothing is being shared'),el('div',{class:'mute'},live?'Tap to see who looked':'Only you can see your papers')));
   }
+  if(window.R2)R2.home(hc);
   paintTold();paintPin();
   const pl=$('papers');pl.replaceChildren();
   if(!n)pl.append(el('div',{class:'card mute'},'No papers yet. Photograph a paper from Home.'));
@@ -789,7 +794,7 @@ async function setup(){
     const stated=$('toldShare').checked&&STATED().length>0,details=$('meShare').checked&&hasDet();
     if(!docs.length&&!stated&&!details){$('makeErr').textContent='Choose what to share.';return}
     $('makeErr').textContent='';
-    try{await post('/api/shares',{docs,stated,details,allowClinicSave:$('clinicSave').checked,who:$('who').value.trim(),minutes:+$('dur').value,...await confirmAuth($('sharePin').value)});$('who').value='';$('sharePin').value='';$('clinicSave').checked=false;await load()}catch(e){$('makeErr').textContent=e.message;if(/Cancelled|PIN/.test(e.message)){PINMODE=true;shareMode()}}
+    try{await post('/api/shares',{docs,stated,details,allowClinicSave:$('clinicSave').checked,who:$('who').value.trim(),minutes:+$('dur').value,...await confirmAuth($('sharePin').value)});$('who').value='';$('sharePin').value='';$('clinicSave').checked=false;await load();if(window.R2)R2.afterCreate()}catch(e){$('makeErr').textContent=e.message;if(/Cancelled|PIN/.test(e.message)){PINMODE=true;shareMode()}}
   };
   paint();paintForm();
   await load();setInterval(()=>{if($('app').style.display!=='none')load()},10000); // pick up opens made on the doctor's phone

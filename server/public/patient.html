@@ -80,8 +80,8 @@
     <p class="mute" style="margin:4px 0 8px">Sign in and share with your fingerprint or face instead of typing a PIN. Your device does the check; Abhilekh never sees it.</p>
     <button class="go" id="pkNudgeBtn" type="button" style="margin-top:0">Turn on fingerprint or face</button></div>
   <div class="tiles">
-    <button class="tile" id="tilePhoto" type="button" data-acct><div class="big">&#128247;</div><b>Photograph a paper</b><span class="mute" id="tilePhotoSub">Kept exactly as taken</span></button>
-    <button class="tile" id="tileShow" type="button" data-acct><div class="big">&#128241;</div><b>Show a doctor</b><span class="mute" id="tileShowSub"></span></button>
+    <button class="tile" id="tilePhoto" type="button" data-acct data-say><div class="big">&#128247;</div><b>Photograph a paper</b><span class="mute" id="tilePhotoSub">Kept exactly as taken</span></button>
+    <button class="tile" id="tileShow" type="button" data-acct data-say><div class="big">&#128241;</div><b>Show a doctor</b><span class="mute" id="tileShowSub"></span></button>
   </div>
   <div class="card" id="addPaper" style="display:none">
     <b>Add a paper</b>
@@ -255,7 +255,7 @@
     </div>
   </div>
 </div>
-  <nav class="nav" id="nav"><button type="button" data-tab="home" class="on">Home</button><button type="button" data-tab="papers">My papers</button><button type="button" data-tab="share" data-acct>Sharing</button></nav>
+  <nav class="nav" id="nav"><button type="button" data-tab="home" class="on" data-say><i class="ni" aria-hidden="true">&#127968;</i>Home</button><button type="button" data-tab="papers" data-say><i class="ni" aria-hidden="true">&#128196;</i>My papers</button><button type="button" data-tab="share" data-acct data-say><i class="ni" aria-hidden="true">&#128273;</i>Sharing</button></nav>
 </div>
 </div>
-<script src="/qrcode.js"></script><script src="/help.js"></script><script src="/i18n.js"></script><script src="/medline.js"></script><script src="/find.js"></script><script src="/patient.js"></script></body></html>
+<script src="/qrcode.js"></script><script src="/help.js"></script><script src="/i18n.js"></script><script src="/medline.js"></script><script src="/find.js"></script><script src="/speak.js"></script><script src="/patient.js"></script><script src="/r2.js"></script></body></html>

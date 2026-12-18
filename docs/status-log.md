@@ -2,6 +2,18 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 18 Dec 2026 (afternoon) — R2 show and speak built (pull request, not merged or deployed)
+
+- Dr. Shrestha said "build R2". Built every R2 line of the PRD on branch r2-show-and-speak. Not deployed; no live setting changed.
+- R2.1 Show the doctor: right after a share is made, and from **Show a doctor** on Home, the share opens full screen: big QR, minutes and seconds left, a one-tap red **Stop sharing now** (no PIN), **Close (keeps sharing)**; the screen stays on. When it ends: **This share has ended.** The doctor's page now has an English/नेपाली switch (opens in English, keeps its own choice), puts **Allergies and medicines** first, says **This share has ended.** with the reason, and changes within about 30 seconds when the patient stops it.
+- R2.6 Who looked: each open is kept with when it was last seen open (the doctor's page says so every 30 seconds; nothing about the doctor or phone is sent). A **Who looked** card shows when, where (doctor's phone or a clinic's Aangan), about how long, and "You stopped it N minutes early".
+- R2.4 Print one page: for an active share, one page with every shared line newest paper first (date on the paper, test or medicine, as printed, printed range, printed flag), told allergies and details only if included, and the QR with the time it works until.
+- R2.5 Emergency card: the patient picks name, a blood group line from a checked paper (the server refuses any line that is not a blood group), told allergies (labelled as not from a paper), medicines from checked papers, and a contact. Shown full screen and printable. No link, no QR. Only references are stored, so the card always shows the line exactly as the paper has it. Lock-screen use waits on decision 4 (lawyer).
+- R2.2 Read aloud: public/speak.js turns a line into words exactly as printed (a flag "H" is said "H"). The voice waits on decision 5, so the buttons stay hidden on the live app; a test copy shows "Would say: …" instead.
+- R2.3: icons on the bottom buttons; pressing and holding a big button reads it once a voice is set. Labels kept as they are (already short).
+- Tests: 174 of 174 with the real jpeg-js (10 new in test/r2.test.mjs). The screens were also driven in a test browser (jsdom) against a test server: full screen, Stop, Who looked, print, emergency card, read-aloud words, doctor page in both languages. Not tried on a real phone.
+- New Nepali lines (about 80) are drafts for the native reviewer. Patient and doctor guides (English and Nepali) updated.
+
 ## 18 Dec 2026 (13:52 Nepal time) — R1 deployed to the live app (#86, #87)
 
 - Deployed by Claude via Kudu on Dr. Shrestha's yes ("ok deploy R1"), main 9eff26d (R1 only, nothing from R2). Full server suite passed on main first: 164 of 164 (Node 22, real jpeg-js 0.4.4).

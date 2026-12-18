@@ -2,7 +2,7 @@
 
 A patient who uses Abhilekh can show you chosen papers from their record for 15 minutes, by a QR code or a link. You need no account and no app. This page explains what you see.
 
-The doctor's page is in English. The Nepali guide is [doctor-guide.ne.md](doctor-guide.ne.md).
+The doctor's page opens in English. Tap **नेपाली** at the top to read it in Nepali, and **English** to go back; the phone remembers the choice for this page only. The Nepali guide is [doctor-guide.ne.md](doctor-guide.ne.md).
 
 ## 1. Open the share
 
@@ -21,11 +21,14 @@ The doctor's page is in English. The Nepali guide is [doctor-guide.ne.md](doctor
 ## 3. The 15-minute limit
 
 - A share lasts 15 minutes from the moment the patient made it. It cannot be made longer.
-- When time runs out, the page changes to **This share has run out of time.**
-- The patient can stop the share at any moment. The page then says **This share was stopped by the patient.** (on the next load).
+- When time runs out, the page changes to **This share has ended.** with **Time ran out.** under it.
+- The patient can stop the share at any moment. Within about 30 seconds the page changes to **This share has ended.** with **The patient stopped it.** under it.
+- While the page is open, it tells Abhilekh every 30 seconds that it is still open, so the patient sees about how long it was open. Nothing about you or your phone is sent.
 - Need more time? Ask the patient to make a new share. It takes them a few seconds.
 
 ## 4. What the patient may include
+
+**Allergies and medicines** comes first, when there is either: the allergies the patient told Abhilekh (if they included them), then every medicine as written on the shared papers, with dose, duration, the date on the paper and the clinic. Each medicine also has its full line further down, under its paper.
 
 **Patient details** (only if the patient included them), marked **Told by the patient · not from a paper**:
 
@@ -83,8 +86,8 @@ The photo is the record. The text is an index to it.
 
 | You see | Meaning | What to do |
 |---|---|---|
-| **This share has run out of time.** | The 15 minutes are over. | Ask the patient for a new link. |
-| **This share was stopped by the patient.** | The patient stopped it. | Ask the patient for a new link if they want you to see it. |
+| **This share has ended.** · **Time ran out.** | The 15 minutes are over. | Ask the patient for a new link. |
+| **This share has ended.** · **The patient stopped it.** | The patient stopped it. | Ask the patient for a new link if they want you to see it. |
 | **This link is not valid.** | The link is wrong or incomplete. | Ask the patient to show the QR again or resend the link. |
 | Loading… for a long time | No internet. | Check your connection and reload. |
 

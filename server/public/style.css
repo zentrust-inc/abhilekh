@@ -131,3 +131,19 @@ body.doctor img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:no
 .seenbtn{display:flex;justify-content:space-between;width:100%;background:#fff;color:var(--ink);border:1.5px solid var(--line);padding:10px 12px;margin-top:8px;text-align:left}
 .person{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;font-weight:400}
 .person b{display:block;font-size:19px}.person.on{border-color:var(--accent);border-width:2px}
+/* R2 (18 Dec 2026): show the doctor full screen, the emergency card, one page to print, read aloud */
+.fs{position:fixed;inset:0;background:#fff;z-index:40;overflow:auto;-webkit-overflow-scrolling:touch}
+.fsbody{max-width:430px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.fsform{text-align:left}.fsform h2{margin:10px 0 0}.fsform label{display:flex;flex-direction:column;gap:4px}.fsform label.chk{flex-direction:row;align-items:flex-start;gap:8px}
+.fshead{font-size:22px;font-weight:700}
+.fsqr svg{width:min(78vw,320px);height:min(78vw,320px)}
+.fstime{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.fsstop{font-size:20px;min-height:64px;width:100%}
+.ni{display:block;font-style:normal;font-size:20px;line-height:1}
+.ecard{text-align:left;border:2px solid var(--ink);border-radius:14px;padding:14px}
+.ehead{font-size:22px;font-weight:700;margin-bottom:6px}.ename{font-size:20px;font-weight:700}
+.erow{margin-top:10px}.ebig{font-size:19px;font-weight:600}.ephone{font-size:22px;font-weight:700}
+.say{background:none;border:1px solid var(--line);color:var(--ink);font-weight:400;padding:6px 10px;margin-top:6px;min-height:40px}
+.sayout{position:fixed;left:8px;right:8px;bottom:66px;max-width:414px;margin:0 auto;background:#fff;border:1.5px solid var(--accent);border-radius:12px;padding:10px 12px;z-index:30}
+.pshare{display:flex;gap:12px;align-items:center;margin-top:14px;border:1px solid #999;border-radius:8px;padding:8px}.pqr svg{width:130px;height:130px}
+@media print{body.onepage{font-size:11px}body.onepage #printDoc h1{font-size:18px;margin:0 0 4px}body.onepage #printDoc h2{font-size:13px;margin:8px 0 2px}body.onepage .ptable td,body.onepage .ptable th{padding:2px 4px}.pshare{break-inside:avoid}.ecard{break-inside:avoid}}

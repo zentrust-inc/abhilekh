@@ -528,10 +528,98 @@ const NE={
 "Paper by paper":"कागजअनुसार",
 "Each value on its own":"हरेक मान छुट्टाछुट्टै",
 "How to list":"कसरी देखाउने",
+// R2 show and speak (18 Dec 2026): new screens, the doctor's page and the emergency card. For native review.
+"Show this to the doctor":"यो डाक्टरलाई देखाउनुहोस्",
+"The doctor scans it with their phone camera. They can look; they cannot download.":"डाक्टरले आफ्नो फोनको क्यामेराले यसलाई स्क्यान गर्नुहुन्छ। उहाँले हेर्न सक्नुहुन्छ; डाउनलोड गर्न सक्नुहुन्न।",
+"Stop sharing now":"अहिले नै साझेदारी रोक्नुहोस्",
+"Close (keeps sharing)":"बन्द गर्नुहोस् (साझेदारी चलिरहन्छ)",
+"This share has ended.":"यो साझेदारी सकियो।",
+"You stopped it. The link and the QR no longer open anything.":"तपाईंले यसलाई रोक्नुभयो। अब लिङ्क र QR ले केही खोल्दैनन्।",
+"Time ran out. The link and the QR no longer open anything.":"म्याद सकियो। अब लिङ्क र QR ले केही खोल्दैनन्।",
+"Show full screen":"पूरा स्क्रिनमा देखाउनुहोस्",
+"Print one page":"एक पाना प्रिन्ट गर्नुहोस्",
+"Who looked":"कसले हेर्नुभयो",
+"Each time a doctor opened one of your shares.":"डाक्टरले तपाईंको कुनै साझेदारी खोल्नुभएको हरेक पटक।",
+"No one has opened your shares yet.":"अहिलेसम्म कसैले तपाईंको साझेदारी खोल्नुभएको छैन।",
+"On a doctor’s phone":"डाक्टरको फोनमा",
+"In a clinic’s Aangan":"क्लिनिकको आँगनमा",
+"Open for less than a minute":"एक मिनेटभन्दा कम खुला",
+"Papers shared with the doctor":"डाक्टरसँग साझा गरिएका कागजात",
+"This page shows what each paper says. It gives no advice. The photo of each paper is the record.":"यो पानाले हरेक कागजमा के लेखिएको छ, त्यही देखाउँछ। यसले कुनै सल्लाह दिँदैन। हरेक कागजको फोटो नै अभिलेख हो।",
+"Told by the patient · not from a paper":"बिरामीले बताएको · कागजबाट होइन",
+"Test or medicine":"जाँच वा औषधि",
+"From the checked papers":"जाँचिएका कागजातबाट",
+"To see the papers and the original photos, scan this with a phone.":"कागजात र मूल फोटो हेर्न फोनले यो स्क्यान गर्नुहोस्।",
+"The patient can stop it at any time.":"बिरामीले जुनसुकै बेला यसलाई रोक्न सक्नुहुन्छ।",
+"Emergency card":"आपतकालीन कार्ड",
+"Make an emergency card":"आपतकालीन कार्ड बनाउनुहोस्",
+"Tap to show it":"देखाउन थिच्नुहोस्",
+"Blood group, allergies, medicines and who to call":"रगत समूह, एलर्जी, औषधि र कसलाई फोन गर्ने",
+"Allergies · told by the patient, not from a paper":"एलर्जी · बिरामीले बताएको, कागजबाट होइन",
+"Medicines, as written on the papers":"औषधि, कागजमा लेखिएजस्तै",
+"Who to call":"कसलाई फोन गर्ने",
+"Made by the patient in Abhilekh. Copied exactly as the checked papers print it. No advice.":"बिरामीले अभिलेखमा बनाएको। जाँचिएका कागजमा छापिएजस्तै उतारिएको। कुनै सल्लाह छैन।",
+"Print":"प्रिन्ट गर्नुहोस्",
+"Change":"बदल्नुहोस्",
+"Pick what it shows. It has no link and no QR, so it opens nothing else. It shows inside Abhilekh after you sign in.":"यसमा के देखाउने छान्नुहोस्। यसमा लिङ्क वा QR छैन, त्यसैले यसले अरू केही खोल्दैन। यो साइन इन गरेपछि अभिलेखभित्र देखिन्छ।",
+"Blood group":"रगत समूह",
+"No blood group on your checked papers yet. When a checked paper shows it, you can add it here.":"तपाईंका जाँचिएका कागजमा अहिलेसम्म रगत समूह छैन। जाँचिएको कागजमा देखिएपछि यहाँ थप्न सक्नुहुन्छ।",
+"Don’t show a blood group":"रगत समूह नदेखाउनुहोस्",
+"None added. You can add allergies on the Home page.":"केही थपिएको छैन। गृह पानामा एलर्जी थप्न सक्नुहुन्छ।",
+"Shown as told by you, not from a paper.":"तपाईंले बताएजस्तै देखाइन्छ, कागजबाट होइन।",
+"Name":"नाम",
+"Phone number":"फोन नम्बर",
+"Name of the person to call":"फोन गर्ने व्यक्तिको नाम",
+"Their phone number":"उहाँको फोन नम्बर",
+"Choose up to 20 medicines.":"बढीमा 20 औषधि छान्नुहोस्।",
+"Save the card":"कार्ड सेभ गर्नुहोस्",
+"Remove the card":"कार्ड हटाउनुहोस्",
+"Read aloud":"पढेर सुनाउनुहोस्",
+"Read this line aloud":"यो पङ्क्ति पढेर सुनाउनुहोस्",
+"Choose a line from a checked paper.":"जाँचिएको कागजबाट एउटा पङ्क्ति छान्नुहोस्।",
+"That line is not a blood group.":"त्यो पङ्क्ति रगत समूह होइन।",
+"Type the phone number with digits only.":"फोन नम्बर अङ्कमा मात्र लेख्नुहोस्।",
+"No such open.":"यस्तो खोलाइ भेटिएन।",
+"The patient stopped it.":"बिरामीले यसलाई रोक्नुभयो।",
+"Time ran out.":"म्याद सकियो।",
+"Ask the patient for a new link.":"बिरामीसँग नयाँ लिङ्क माग्नुहोस्।",
+"Patient-provided records. Not institution-verified. May be incomplete.":"बिरामीले दिएका अभिलेख। संस्थाबाट प्रमाणित होइन। अपूर्ण हुन सक्छ।",
+"Patient details":"बिरामीको विवरण",
+"The patient did not include allergies in this share.":"बिरामीले यो साझेदारीमा एलर्जी समावेश गर्नुभएको छैन।",
+"Medicines, as written on the shared papers":"औषधि, साझा गरिएका कागजमा लेखिएजस्तै",
+"No medicines on the shared papers.":"साझा गरिएका कागजमा औषधि छैन।",
+"See the original":"मूल हेर्नुहोस्",
+"The whole original page":"पूरा मूल पाना",
+"Hide the whole original":"पूरा मूल लुकाउनुहोस्",
+"See the whole original page":"पूरा मूल पाना हेर्नुहोस्",
+"Original region not found; see the whole page.":"मूलमा यो भाग भेटिएन; पूरा पाना हेर्नुहोस्।",
+"Only what the paper says: value, unit, printed range and any printed flag. Abhilekh gives no advice.":"कागजमा लेखिएको मात्र: मान, एकाइ, छापिएको दायरा र छापिएको कुनै चिन्ह। अभिलेखले कुनै सल्लाह दिँदैन।",
+"Loading…":"लोड हुँदैछ…",
+"Abhilekh: record shared with you":"अभिलेख: तपाईंसँग साझा गरिएको अभिलेख",
+"DDA register: several products share this name":"DDA दर्ता सूची: यो नाममा धेरै उत्पादन छन्",
 };
 const ASK={"get a code by SMS":"SMS बाट कोड लिनुहोस्","get a code by email":"इमेलबाट कोड लिनुहोस्","sign in with Google again":"फेरि Google बाट साइन इन गर्नुहोस्"};
 const KIND=(k)=>k==='number'?'नम्बर':'ठेगाना';
 const PAT=[
+[/^(\d+) minutes? left$/,m=>m[1]+' मिनेट बाँकी'],
+[/^Open for about (\d+) minutes?$/,m=>'करिब '+m[1]+' मिनेट खुला'],
+[/^You stopped it (\d+) minutes? early$/,m=>'तपाईंले यसलाई '+m[1]+' मिनेट अगाडि रोक्नुभयो'],
+[/^Works until (.+)\. After that it shows: This share has ended\.$/,m=>m[1]+' सम्म चल्छ। त्यसपछि देखिन्छ: यो साझेदारी सकियो।'],
+[/^Blood group, as printed on a paper dated (.+)$/,m=>(m[1]==='(no date on the paper)'?'(कागजमा मिति छैन)':m[1])+' मितिको कागजमा छापिएजस्तै रगत समूह'],
+[/^Show the name: (.+)$/,m=>'नाम देखाउनुहोस्: '+m[1]],
+[/^Show the allergies you told Abhilekh: (.+)$/,m=>'तपाईंले अभिलेखलाई बताएका एलर्जी देखाउनुहोस्: '+m[1]],
+[/^Patient-confirmed record · visible for (\d+) more minutes? \(until (.+)\)$/,m=>'बिरामीले पुष्टि गरेको अभिलेख · अझै '+m[1]+' मिनेट देखिन्छ ('+m[2]+' सम्म)'],
+[/^Date of birth, as typed by the patient: (.+)$/,m=>'जन्म मिति, बिरामीले लेखेजस्तै: '+m[1]],
+[/^What happened, in the patient’s words: (.+)$/,m=>'के भयो, बिरामीकै शब्दमा: '+m[1]],
+[/^Entered by the patient on (.+)$/,m=>m[1]+' मा बिरामीले लेखेको'],
+[/^Doctor, as written: (.+)$/,m=>'डाक्टर, लेखिएजस्तै: '+m[1]],
+[/^See the original: the (date|clinic|doctor)$/,m=>'मूल हेर्नुहोस्: '+({date:'मिति',clinic:'क्लिनिक',doctor:'डाक्टर'})[m[1]]],
+[/^As written: (.+)$/,m=>'लेखिएजस्तै: '+m[1]],
+[/^Generic \(DDA register\): (.+)$/,m=>'जेनेरिक नाम (DDA दर्ता सूची): '+m[1]],
+[/^How often: (.+)$/,m=>'कति पटक: '+m[1]],
+[/^How long: (.+)$/,m=>'कति दिनसम्म: '+m[1]],
+[/^Form: (.+)$/,m=>'किसिम: '+m[1]],
+[/^DDA register: (.+?)( · registration lapsed)?$/,m=>'DDA दर्ता सूची: '+m[1]+(m[2]?' · दर्ता अवधि सकिएको':'')],
 [/^(\d{4}) (BS|AD)$/,m=>(m[2]==='BS'?'बि.सं. ':'ई.सं. ')+m[1]],
 [/^(\d+) found$/,m=>m[1]+' भेटियो'],
 [/^Last paper added (.+)$/,m=>'अन्तिम कागज थपिएको: '+m[1]],
@@ -578,7 +666,11 @@ const PAT=[
 let lang='en';
 // Nepali first (decided 6 Dec 2026): Nepali unless this phone chose English on the first screen.
 let chosen=false;
-try{const s=localStorage.getItem('abhLang');chosen=s==='ne'||s==='en';lang=chosen?s:'ne'}catch(e){lang='ne'}
+// The doctor's page (R2.1) opens in English unless the doctor picks Nepali, and keeps its own choice apart from the
+// patient's: <html data-i18n-default="en" data-i18n-key="abhDocLang">.
+const ROOT=document.documentElement,ATTR=n=>ROOT&&ROOT.getAttribute?ROOT.getAttribute(n):null;
+const KEY=ATTR('data-i18n-key')||'abhLang',DEF=ATTR('data-i18n-default')==='en'?'en':'ne';
+try{const s=localStorage.getItem(KEY);chosen=s==='ne'||s==='en';lang=chosen?s:DEF}catch(e){lang=DEF}
 function tr(s){
   if(lang!=='ne')return s;
   const k=String(s).replace(/\s+/g,' ').trim();if(!k)return s;
@@ -621,7 +713,7 @@ function paintSwitch(){
   document.querySelectorAll('[data-lang]').forEach(b=>{const on=b.getAttribute('data-lang')===lang;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
 }
 function setLang(l){
-  lang=l;chosen=true;try{localStorage.setItem('abhLang',l)}catch(e){}
+  lang=l;chosen=true;try{localStorage.setItem(KEY,l)}catch(e){}
   paintSwitch();walk(document.body);setTitle();
   window.dispatchEvent(new Event('langchange'));
 }
