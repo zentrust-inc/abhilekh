@@ -2,6 +2,14 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 18 Dec 2026 (13:52 Nepal time) — R1 deployed to the live app (#86, #87)
+
+- Deployed by Claude via Kudu on Dr. Shrestha's yes ("ok deploy R1"), main 9eff26d (R1 only, nothing from R2). Full server suite passed on main first: 164 of 164 (Node 22, real jpeg-js 0.4.4).
+- The 5 live files that change matched the 16 Dec 14:05 deploy (b695f0c) exactly and were backed up to /home/data/deploy-backups/20261218-0818-before-pr86-87/ (each read back and checked). Then 6 files (server.mjs, public/i18n.js, public/patient.html, public/patient.js, public/style.css and the new public/find.js) were fetched from GitHub at 9eff26d, each checked by SHA-256 before and after upload. No app setting changed. App restarted from the portal at 08:20 UTC.
+- Start-up log clean: SMS akash, Google sign-in on, passkeys on, reading on (US$0.10 a page, US$20 a month), ready notice off, photos on, backup uploaded, register 13,534 names.
+- Checked on the live app with Try it first (SAMPLE papers): find.js and the new patient.js are served; timeline by the paper's date (2026 AD, newest first); search finds Amlodipine on the prescription; Lab results › "Each value on its own" lists each value as printed; no script errors.
+- Not checked: the family card (it is hidden in Try it first and needs a signed-in account; covered by the tests); real phones; native Nepali review.
+
 ## 18 Dec 2026 (later) — R1 finished: the parts of R1 that #86 left partly done (pull request, not merged or deployed)
 
 - #86 was merged by Dr. Shrestha; the full suite then ran with the real jpeg-js 0.4.4: 163 of 163 (the entry below says a stand-in was used; that was before the merge). He then said "finish all R1 first", so nothing is deployed.
