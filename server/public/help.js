@@ -91,6 +91,9 @@ window.HELP = {
     { id: 'delete', q: 'How do I delete a paper or my account?', a: [
       'To delete a paper, open My papers and tap Delete this paper. To delete everything, open the Menu and tap Delete my account. You confirm with your PIN.',
       'It is gone from the app at once, and from every copy within 30 days. This cannot be undone.'] },
+    { id: "shl", q: "Can a hospital abroad, or another health app, read my papers?", a: [
+      "Yes, if it reads SMART Health Links. Under Share, tap Make a SMART Health Link, pick the papers, how long the link lasts and a passcode.",
+      "It gets only what you picked, as printed, in the international formats FHIR and Patient Summary. Tell the passcode separately. Every open is listed for you, and Stop this link ends it at once."] },
   ],
   tips: [
     'One page at a time.',

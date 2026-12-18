@@ -33,6 +33,7 @@ function render(){
     box.append(card);
   }
   if(window.R2)R2.whoLooked(box);
+  if(window.R4)R4.shareTab(box);
 }
 async function load(){try{SH=(await api('/api/shares')).shares;if(REC.docs){REC=await api('/api/record');paintForm()}render();if(REC.docs)paint()}catch(e){if(e.status===401)return showAuth();throw e}}
 window.addEventListener('langchange',()=>{if(SH&&document.getElementById('shares'))render()});

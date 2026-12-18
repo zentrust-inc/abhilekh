@@ -29,6 +29,8 @@ import { exchangeView } from './exchange.mjs';
 import { readingSettings, createReadyNotice } from './notice.mjs';
 import { createHandover, HANDOVER_MAX } from './handover.mjs';
 import { createCheckin } from './checkin.mjs';
+import { createShl, SHL_CHOICES } from './shl.mjs';
+import * as fhir from './fhir.mjs';
 // The reader lives in reader/ (one home, reused from Chautari). In the repository it is ../reader; on the server it is
 // deployed next to this file as ./reader.
 const READER = existsSync(join(dirname(fileURLToPath(import.meta.url)), 'reader')) ? './reader/' : '../reader/';
@@ -112,6 +114,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
   const handover = createHandover({ store, save: () => save(), dir: join(storePath ? dirname(storePath) : join(tmpdir(), 'abhilekh-' + randomBytes(4).toString('hex')), 'handover'), now });
   // R4.3 QR check-in: the desk's ask waits 10 minutes; the answer is an ordinary 15-minute share (checkin.mjs).
   const checkin = createCheckin({ store, save: () => save(), now });
+  const shl = createShl({ store, save: () => save(), now });
   const keep = originals || localOriginals(join(storePath ? dirname(storePath) : join(HERE, 'data'), 'originals'));
   const save = () => {
     if (!storePath) return;
@@ -195,7 +198,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       if (req.method === 'GET' && path === '/healthz') return send(res, 200, { ok: true });
       if (req.method === 'GET' && path === '/') return file(res, 'patient.html');
       if (req.method === 'GET' && path === '/admin') return file(res, 'admin.html'); // the shell shows nothing; data only for ADMIN_ACCOUNTS
-      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/admin.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/find.js' || path === '/speak.js' || path === '/r2.js' || path === '/r3.js' || path === '/r4.js' || path === '/sw.js' || path === '/manifest.webmanifest' || path === '/bs-months.json' || path === '/icon.png')) return file(res, path.slice(1));
+      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/admin.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/find.js' || path === '/speak.js' || path === '/r2.js' || path === '/r3.js' || path === '/r4.js' || path === '/shl.js' || path === '/sw.js' || path === '/manifest.webmanifest' || path === '/bs-months.json' || path === '/icon.png')) return file(res, path.slice(1));
       if (req.method === 'GET' && /^\/s\/[a-z0-9]+$/.test(path)) return file(res, 'doctor.html'); // the shell shows nothing; data comes from /api/s/:id
 
       if (req.method === 'GET' && path === '/api/sample') return send(res, 200, guestRecord()); // public on purpose: invented SAMPLE data only, nothing saved
@@ -219,6 +222,22 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         const shareState = id => { const s = store.shares.find(x => x.id === id); return s ? { state: stateOf(s), expires: s.expires } : { state: 'gone' }; };
         const [code, out] = checkin.desk(dm[1], req.headers['x-abhilekh-checkin-secret'], shareState);
         return send(res, code, out);
+      }
+      // R4.4 SMART Health Links: a health app or system that holds the link asks for the locked files with the passcode.
+      // Any app may ask (CORS), and it gets only locked files: the key is in the link, not here.
+      if (path === '/shl' && req.method === 'GET') return file(res, 'shl.html');
+      const lm = path.match(/^\/shl\/([A-Za-z0-9_-]{43})$/), lf = path.match(/^\/shl\/f\/([A-Za-z0-9_-]{43})$/);
+      if (lm || lf) {
+        const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, GET, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' };
+        if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
+        const reply = (code, body, type = 'application/json; charset=utf-8') => { res.writeHead(code, { ...cors, 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
+        if (lm && req.method === 'POST') {
+          if (!store.shl.some(x => x.id === lm[1]) && tooManyMisses(ip)) return reply(429, { error: 'Too many tries.' });
+          const [code, out] = shl.manifest(lm[1], await readJson(req, 2000));
+          return reply(code, out);
+        }
+        if (lf && req.method === 'GET') { const j = shl.file(lf[1]); return j ? reply(200, j, 'application/jose') : reply(404, { error: 'This file address has ended.' }); }
+        return reply(405, { error: 'Bad request.' });
       }
       if (await auth.route(req, res, path, { ip, send, readJson })) return;
 
@@ -501,6 +520,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         if (!ids.size) return;
         for (const s of store.shares.filter(mineOnly)) s.docs = s.docs.filter(d => !ids.has(d));
         store.shares = store.shares.filter(s => !(mineOnly(s) && !s.docs.length)); // a share with nothing left in it goes too
+        shl.dropDocs(cur.account.id, ids); // a SMART Health Link that held a deleted paper goes too
       };
       const removePhoto = async ref => {
         if (!ref || refUsed(ref)) return 'kept';
@@ -562,6 +582,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         delete store.records[cur.account.id];
         if (store.notices) delete store.notices[cur.account.id];
         store.shares = store.shares.filter(s => s.ownerId !== cur.account.id);
+        shl.dropOwner(cur.account.id);
         store.abroad = store.abroad.filter(f => f.ownerId !== cur.account.id && f.viewerId !== cur.account.id);
         delete store.setups[cur.account.id];
         const photos = { deleted: 0, trashed: 0, failed: 0, kept: 0 };
@@ -685,6 +706,50 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         const [code, out] = makeShare(await readJson(req));
         return send(res, code, code === 201 ? publicShare(out) : out);
       }
+      // R4.4: the person's checked papers as FHIR R4 and an International Patient Summary (fhir.mjs). Built only from
+      // what is checked, with every result, medicine and allergy as printed or as told.
+      const fhirOf = (r, b, seed, made) => {
+        const docs = b.docs === 'all' ? r.docs.slice() : (Array.isArray(b.docs) ? [...new Set(b.docs)] : []).map(id => r.docs.find(d => d.id === id)).filter(Boolean);
+        const input = { seed, made, person: { name: r.name || '', details: b.details && hasDetails(r) ? detailsOf(r) : null }, docs, photos: r.papers || [],
+          allergies: b.stated && r.stated ? r.stated.allergies : [] };
+        const ips = fhir.summary(input), all = fhir.record(input);
+        const bad = [...fhir.problems(ips), ...fhir.problems(all)];
+        if (bad.length) { console.error('FHIR not made: ' + bad.join('; ')); return null; }
+        return { ips, all, docs };
+      };
+      // Her own copy, for another app she uses. Nothing leaves except to her own phone.
+      if (req.method === 'GET' && path === '/api/fhir') {
+        const r = mine(), made = new Date(now()).toISOString();
+        const f = fhirOf(r, { docs: 'all', stated: true, details: true }, r.id + '|' + made, made);
+        if (!f) return send(res, 500, { error: 'This copy could not be made just now.' });
+        res.writeHead(200, { 'content-type': 'application/fhir+json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff',
+          'content-disposition': 'attachment; filename="abhilekh-fhir-' + made.slice(0, 10) + '.json"' });
+        return res.end(JSON.stringify({ resourceType: 'Bundle', type: 'collection', timestamp: made, entry: [{ resource: f.ips }, { resource: f.all }] }, null, 1));
+      }
+      if (req.method === 'GET' && path === '/api/shl') { shl.sweep(); return send(res, 200, { links: shl.list(cur.account.id, mine().id) }); }
+      if (req.method === 'POST' && path === '/api/shl') {
+        const b = await readJson(req);
+        const pin = auth.confirm(cur.account, b);
+        if (!pin.ok) return send(res, pin.status, pin);
+        const hold = auth.holdUntil(cur.account);
+        if (hold) return send(res, 403, { error: 'New shares are paused until ' + new Date(hold).toISOString() + ', 24 hours after your PIN was reset with a new code. You can still stop shares.', sharesPausedUntil: new Date(hold).toISOString() });
+        const r = mine();
+        const docs = Array.isArray(b.docs) ? [...new Set(b.docs)].filter(id => r.docs.some(d => d.id === id)) : [];
+        const stated = !!b.stated && !!(r.stated && r.stated.allergies.length), details = !!b.details && hasDetails(r);
+        if (!docs.length && !stated) return send(res, 400, { error: 'Choose at least one report to share.' });
+        if (!Object.hasOwn(SHL_CHOICES, b.choice)) return send(res, 400, { error: 'Choose how long the link lasts.' });
+        const passcode = String(b.passcode ?? '');
+        if (!/^\S{6,32}$/.test(passcode)) return send(res, 400, { error: 'Choose a passcode of 6 to 32 letters or digits, with no spaces.' });
+        if (passcode === String(b.pin ?? '')) return send(res, 400, { error: 'Choose a passcode that is not your PIN.' });
+        const made = new Date(now()).toISOString();
+        const f = fhirOf(r, { docs, stated, details }, randomBytes(16).toString('hex'), made);
+        if (!f) return send(res, 500, { error: 'This link could not be made just now.' });
+        const out = shl.make({ ownerId: cur.account.id, personId: r.id, docs, stated, details, passcode, choice: b.choice,
+          files: [{ contentType: 'application/fhir+json', json: f.ips }, { contentType: 'application/fhir+json', json: f.all }] });
+        return send(res, 201, out);
+      }
+      const lsm = path.match(/^\/api\/shl\/([A-Za-z0-9_-]{43})\/stop$/);
+      if (req.method === 'POST' && lsm) { const [code, out] = shl.stop(lsm[1], cur.account.id); return send(res, code, out); } // no PIN: stopping only removes access
       // R4.3 check-in, the patient's side (signed in): which clinic asks; share with it; or "Not now".
       const cm = path.match(/^\/api\/checkin\/([a-z2-9]{20})(\/share|\/decline)?$/);
       if (req.method === 'GET' && cm && !cm[2]) { const [code, out] = checkin.look(cm[1], cur.account.id); return send(res, code, out); }
