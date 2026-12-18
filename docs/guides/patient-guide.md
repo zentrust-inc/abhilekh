@@ -215,7 +215,10 @@ Abhilekh does not decide which medicines you take now. It lists what each paper 
 
 - At the top: **Allergies and medicines**: allergies you told Abhilekh, and every medicine written on your checked papers, paper by paper. **See the photo** opens the paper it came from.
 - Below: buttons to see only **Lab results**, **Medicines**, **X-ray and scans** or **Other**. **All** shows everything.
-- Each checked paper: **See what it says**, **See the photo**, **Delete this paper**.
+- **Find a test or medicine**: type a name as it is printed (SAMPLE: HbA1c, Metformin, चिनी). Abhilekh lists every line on your checked papers with that name, or a listed spelling of it, newest paper first. It never guesses: part of a word finds nothing. **Clear** goes back to all papers.
+- **Tests on more than one paper**: tap a test to see its values side by side, each with its date, printed range and printed flag, exactly as printed. Abhilekh does not compare them or say what they mean. **Photo** opens that paper.
+- Papers are listed by the date on the paper, newest first, under their year (BS or AD, as printed). Papers not checked yet come first, under **Date not checked**. Then come papers whose date is written another way, and papers with **No date on the paper**.
+- Each checked paper: **See what it says**, **See the photo**, **Delete this paper**. Under **See what it says**, **See this line on the photo** shows where that line stands on the original.
 - Dates keep the calendar printed on the paper. Nothing is converted.
 
 Abhilekh does not read allergies from papers yet. Look at the photos too.
@@ -257,9 +260,10 @@ To add a person:
 
 To switch:
 
-1. Tap **Switch person**.
-2. Tap the person's name.
-3. Type your PIN, or tap **Open with fingerprint or face**.
+1. On Home, under **Whose papers?**, tap the person's card (or tap **Switch person**, then the name).
+2. Type your PIN, or tap **Open with fingerprint or face**.
+
+Each card shows the person's name, how many papers they have and when the last one was added.
 
 Each person has their own papers, allergies, details and shares. Photos, checks, shares and **Download my record** are always for the person open now. The name at the top of Home tells you whose papers are open.
 

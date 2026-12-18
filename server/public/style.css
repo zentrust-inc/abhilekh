@@ -119,3 +119,15 @@ body.doctor img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:no
 .choice span{color:var(--mute)}
 .langtoggle{margin:0 0 18px}
 .authback{float:left;font-size:14px;padding:4px 0}
+
+/* R1, find and follow (18 Dec 2026). No colours for values: a printed flag keeps the same plain box as everywhere else. */
+.findrow{display:flex;gap:8px;margin-top:6px}.findrow input{flex:1;width:auto;padding:9px;border:1.5px solid var(--line);border-radius:8px}
+.findrow .sec{flex:none}
+.yearhead{font-weight:700;font-size:15px;margin:16px 2px 8px;padding-bottom:4px;border-bottom:1.5px solid var(--line)}
+.sbs{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.sbs th{text-align:left;font-weight:600;color:var(--mute);font-size:12px;padding:4px 4px 4px 0;border-bottom:1px solid var(--line)}
+.sbs td{padding:6px 4px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.sbs td.val{font-weight:600}
+.seenbtn{display:flex;justify-content:space-between;width:100%;background:#fff;color:var(--ink);border:1.5px solid var(--line);padding:10px 12px;margin-top:8px;text-align:left}
+.person{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;font-weight:400}
+.person b{display:block;font-size:19px}.person.on{border-color:var(--accent);border-width:2px}
