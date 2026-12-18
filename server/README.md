@@ -200,3 +200,10 @@ From the review of svastheya.in (build plan, "Added 6 Dec 2026").
 - **Unknown links** return 404 and are not logged (no share to log against); more than 30 misses a minute from one address are slowed down. The limiter is per process and per address, not a defence against a determined attacker.
 - Links are 14 characters from 31 letters and digits (about 69 bits), not guessable in practice.
 - English and Nepali (the Nepali wording still needs a native speaker's review); the QR code is drawn but not yet scanned by a phone; not tested with real people.
+
+## Country packs (R4.7)
+
+A country pack changes only what the app shows: the languages offered, which calendar comes first for a date of birth,
+the country's name, and an optional link out to a national health record. It never changes what is stored or any
+Never-break rule; a pack with any other field is refused (see `pack.mjs`). Packs live in `server/packs/`. The server
+uses the pack named by `ABHILEKH_PACK`, or Nepal (`np`) when it is unset. `sample.json` is invented, to show the shape.

@@ -1,0 +1,12 @@
+{
+  "format": "abhilekh.pack.v1",
+  "id": "sample",
+  "name": "Sample country (SAMPLE)",
+  "name_local": "",
+  "publisher": "Abhilekh (SAMPLE)",
+  "version": "0.1.0",
+  "sample": true,
+  "languages": ["en"],
+  "calendars": ["AD"],
+  "national_record": { "label": "National health record (SAMPLE)", "url": "https://example.org/" }
+}

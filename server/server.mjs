@@ -31,6 +31,7 @@ import { createHandover, HANDOVER_MAX } from './handover.mjs';
 import { createCheckin } from './checkin.mjs';
 import { createShl, SHL_CHOICES } from './shl.mjs';
 import * as fhir from './fhir.mjs';
+import { readPacks, choosePack, publicPack } from './pack.mjs';
 // The reader lives in reader/ (one home, reused from Chautari). In the repository it is ../reader; on the server it is
 // deployed next to this file as ./reader.
 const READER = existsSync(join(dirname(fileURLToPath(import.meta.url)), 'reader')) ? './reader/' : '../reader/';
@@ -83,7 +84,9 @@ const KIND_TITLE = { lab_report: 'Lab report', prescription: 'Prescription', oth
 const MAX_PHOTO = 15 * 1024 * 1024; // 15 MB: a phone photo, with room to spare
 const TYPES = { '.json': 'application/json; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json; charset=utf-8' };
 
-export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-record.json'), testMode = false, seedSample = false, photos = false, originals = null, readers = null, readingLimits = {}, registerIndex = null, now = () => Date.now(), sms = memorySender(), mail = memoryMail(), google = null, rp = null, secureCookies = true, authLimits, onSave = null, helpWhatsapp = null, readyNotice = { sms: false, email: false }, admins = [] } = {}) {
+export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-record.json'), testMode = false, seedSample = false, photos = false, originals = null, readers = null, readingLimits = {}, registerIndex = null, now = () => Date.now(), sms = memorySender(), mail = memoryMail(), google = null, rp = null, secureCookies = true, authLimits, onSave = null, helpWhatsapp = null, readyNotice = { sms: false, email: false }, admins = [], pack = null } = {}) {
+  // R4.7: the country pack changes only what is shown. Nepal unless another pack is given.
+  const PACK = publicPack(pack || choosePack(readPacks(join(HERE, 'packs')).packs).pack);
   const record = JSON.parse(readFileSync(recordPath, 'utf8'));
   // 'Try it first' (6 Dec 2026): a read-only SAMPLE record anyone can look at before signing up. Invented data only.
   const guestPath = join(HERE, 'data', 'sample-guest.json');
@@ -201,6 +204,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/admin.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/find.js' || path === '/speak.js' || path === '/r2.js' || path === '/r3.js' || path === '/r4.js' || path === '/shl.js' || path === '/sw.js' || path === '/manifest.webmanifest' || path === '/bs-months.json' || path === '/icon.png')) return file(res, path.slice(1));
       if (req.method === 'GET' && /^\/s\/[a-z0-9]+$/.test(path)) return file(res, 'doctor.html'); // the shell shows nothing; data comes from /api/s/:id
 
+      if (req.method === 'GET' && path === '/api/pack') return send(res, 200, PACK); // public: display settings only, no data
       if (req.method === 'GET' && path === '/api/sample') return send(res, 200, guestRecord()); // public on purpose: invented SAMPLE data only, nothing saved
       // R4.2: the clinic PC (Aangan) leaves a locked paper for a patient. No sign-in: it holds only locked bytes, which
       // nobody can open without the key in the clinic's QR. It must carry X-Abhilekh-Handover (a cross-site form cannot).
@@ -867,7 +871,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log('Ready-to-check notice: SMS ' + (rs.notice.sms ? 'on' : 'off') + ', email ' + (rs.notice.email ? 'on' : 'off'));
   console.log('Photos: ' + (photos || testMode ? 'on' : 'off (PHOTOS_ENABLED)') + '; originals kept in ' + (originals ? 'Google Drive' : join(dataDir, 'originals')));
   let backup = null; // set below; every save tells it the store changed
-  const app = createApp({ storePath: join(dataDir, 'store.json'), testMode, photos, originals, readers, readingLimits: rs.limits, readyNotice: rs.notice, sms, mail, google, rp, secureCookies: process.env.INSECURE_COOKIES !== '1', onSave: () => backup?.changed(),
+  const pk = readPacks(join(HERE, 'packs'));
+  for (const [f, why] of Object.entries(pk.refused)) console.log(`Country pack ${f} was not used: ${why.join(' ')}`);
+  const chosen = choosePack(pk.packs, process.env.ABHILEKH_PACK || '');
+  if (chosen.note) console.log(chosen.note);
+  const app = createApp({ storePath: join(dataDir, 'store.json'), testMode, pack: chosen.pack, photos, originals, readers, readingLimits: rs.limits, readyNotice: rs.notice, sms, mail, google, rp, secureCookies: process.env.INSECURE_COOKIES !== '1', onSave: () => backup?.changed(),
     helpWhatsapp: (process.env.HELP_WHATSAPP || '').replace(/\D/g, '') || null, // Help › Contact us; hidden until set
     admins: (process.env.ADMIN_ACCOUNTS || '').split(',').map(x => x.trim()).filter(Boolean) }); // the volunteer count page; nobody until set
   // Daily backup of store.json: local copies in DATA_DIR/backups, plus Google Drive when both Google settings are set.

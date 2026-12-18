@@ -93,7 +93,10 @@ window.HELP = {
       'It is gone from the app at once, and from every copy within 30 days. This cannot be undone.'] },
     { id: "shl", q: "Can a hospital abroad, or another health app, read my papers?", a: [
       "Yes, if it reads SMART Health Links. Under Share, tap Make a SMART Health Link, pick the papers, how long the link lasts and a passcode.",
-      "It gets only what you picked, as printed, in the international formats FHIR and Patient Summary. Tell the passcode separately. Every open is listed for you, and Stop this link ends it at once."] },
+      "It gets only what you picked, as printed, in the international formats FHIR and Patient Summary. Tell the passcode separately. Every open is listed for you, and Stop this link ends it at once." ] },
+    { id: "door", q: "I am a doctor or work at a clinic. Do I need an account?", a: [
+      "No. A doctor scans the QR on the patient's phone with any phone camera and sees the papers the patient chose, for 15 minutes.",
+      "A clinic that uses Aangan can also check patients in with a QR at the desk. On the first screen, Clinic or doctor shows the way. It opens no one's record."] },
   ],
   tips: [
     'One page at a time.',

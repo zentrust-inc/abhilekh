@@ -9,9 +9,18 @@
 <div class="lang langtoggle" role="group" aria-label="Language"><button type="button" data-lang="ne">नेपाली</button><button type="button" data-lang="en">English</button></div>
 <header class="brandhead"><img src="/icon.png" width="76" height="76" alt=""><h1 class="brandname">Abhilekh <span lang="ne">अभिलेख</span></h1></header>
 <nav class="choices" aria-label="Open Abhilekh">
-  <button type="button" class="choice" id="startSignIn"><strong>Sign in</strong><span>Open your medical papers, or make an account.</span></button>
+  <button type="button" class="choice" id="startSignIn"><strong>My records</strong><span>Sign in to open your medical papers, or make an account.</span></button>
+  <button type="button" class="choice" id="startClinic" aria-expanded="false" aria-controls="doorClinic"><strong>Clinic or doctor</strong><span>See a patient's papers, or check patients in. No account needed.</span></button>
   <button type="button" class="choice" id="startTry"><strong>Demo</strong><span>Try Abhilekh with invented SAMPLE papers. Nothing is saved.</span></button>
 </nav>
+<section class="card doorpanel" id="doorClinic" style="display:none" aria-label="For a clinic or doctor">
+  <h2>For a clinic or doctor</h2>
+  <p>A doctor needs no account and no app. The patient shows a QR on their phone. Scan it with your phone camera to see the papers they chose, for 15 minutes.</p>
+  <p>A clinic that uses Aangan can check patients in with a QR at the desk, take a patient's papers into its register, and send papers back to the patient.</p>
+  <p><a class="go doorlink" href="https://clinic.abhilekh.org/" rel="noopener">Open Aangan</a></p>
+  <p class="mute">This page only points the way. It opens no one's record.</p>
+</section>
+<p class="mute packline" id="packLine"></p>
 <div class="mute" id="startErr" style="color:#a01212;margin-top:10px"></div>
 </div>
 <div id="auth" style="display:none">
