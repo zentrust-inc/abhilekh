@@ -28,6 +28,7 @@ import { createRecordModel } from './record.mjs';
 import { exchangeView } from './exchange.mjs';
 import { readingSettings, createReadyNotice } from './notice.mjs';
 import { createHandover, HANDOVER_MAX } from './handover.mjs';
+import { createCheckin } from './checkin.mjs';
 // The reader lives in reader/ (one home, reused from Chautari). In the repository it is ../reader; on the server it is
 // deployed next to this file as ./reader.
 const READER = existsSync(join(dirname(fileURLToPath(import.meta.url)), 'reader')) ? './reader/' : '../reader/';
@@ -109,6 +110,8 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
   for (const [k, r] of Object.entries(store.records)) if (!Array.isArray(r.people)) store.records[k] = { people: [{ id: pid(), name: r.label || '', docs: r.docs || [], papers: [] }] };
   // R4.2 records back from the clinic: locked papers wait here for 24 hours at most (handover.mjs). The key is never here.
   const handover = createHandover({ store, save: () => save(), dir: join(storePath ? dirname(storePath) : join(tmpdir(), 'abhilekh-' + randomBytes(4).toString('hex')), 'handover'), now });
+  // R4.3 QR check-in: the desk's ask waits 10 minutes; the answer is an ordinary 15-minute share (checkin.mjs).
+  const checkin = createCheckin({ store, save: () => save(), now });
   const keep = originals || localOriginals(join(storePath ? dirname(storePath) : join(HERE, 'data'), 'originals'));
   const save = () => {
     if (!storePath) return;
@@ -202,6 +205,20 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         if (req.headers['x-abhilekh-handover'] !== '1') return send(res, 400, { error: 'Bad request.' });
         const [code, out] = handover.put(await readRaw(req, HANDOVER_MAX), ip);
         return send(res, code, code === 201 ? { ...out, link: 'https://app.abhilekh.org/?r=' + out.id } : out);
+      }
+      // R4.3: the clinic desk (Aangan) asks for a check-in and later asks whether the patient shared. No sign-in: the ask
+      // holds only the clinic's name, and the answer needs the desk's own secret. Both carry X-Abhilekh-Checkin.
+      if (req.method === 'POST' && path === '/api/checkin') {
+        if (req.headers['x-abhilekh-checkin'] !== '1') return send(res, 400, { error: 'Bad request.' });
+        const [code, out] = checkin.start(await readJson(req, 2000), ip);
+        return send(res, code, code === 201 ? { ...out, link: 'https://app.abhilekh.org/?c=' + out.id } : out);
+      }
+      const dm = path.match(/^\/api\/checkin\/([a-z2-9]{20})\/desk$/);
+      if (req.method === 'GET' && dm) {
+        if (req.headers['x-abhilekh-checkin'] !== '1') return send(res, 400, { error: 'Bad request.' });
+        const shareState = id => { const s = store.shares.find(x => x.id === id); return s ? { state: stateOf(s), expires: s.expires } : { state: 'gone' }; };
+        const [code, out] = checkin.desk(dm[1], req.headers['x-abhilekh-checkin-secret'], shareState);
+        return send(res, code, out);
       }
       if (await auth.route(req, res, path, { ip, send, readJson })) return;
 
@@ -642,26 +659,44 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         return send(res, 200, summary());
       }
       if (req.method === 'GET' && path === '/api/shares') return send(res, 200, { shares: store.shares.filter(forPerson).map(publicShare).reverse() });
-      if (req.method === 'POST' && path === '/api/shares') {
-        const b = await readJson(req);
+      // A new share: confirmed with fingerprint, face or PIN, from the patient's own checked papers. Used by the share
+      // sheet and by a check-in at a clinic (R4.3), which names the clinic and lasts 15 minutes.
+      const makeShare = (b, fixed = {}) => {
         const pin = auth.confirm(cur.account, b);
-        if (!pin.ok) return send(res, pin.status, pin);
+        if (!pin.ok) return [pin.status, pin];
         const hold = auth.holdUntil(cur.account);
-        if (hold) return send(res, 403, { error: 'New shares are paused until ' + new Date(hold).toISOString() + ', 24 hours after your PIN was reset with a new code. You can still stop shares.', sharesPausedUntil: new Date(hold).toISOString() });
+        if (hold) return [403, { error: 'New shares are paused until ' + new Date(hold).toISOString() + ', 24 hours after your PIN was reset with a new code. You can still stop shares.', sharesPausedUntil: new Date(hold).toISOString() }];
         const docs = Array.isArray(b.docs) ? [...new Set(b.docs)].filter(id => mine().docs.some(d => d.id === id)) : [];
         const stated = !!b.stated && !!(mine().stated && mine().stated.allergies.length); // allergies told by the patient, if she chose them
         const details = !!b.details && hasDetails(mine()); // date of birth / age and sex as typed, if she chose them
-        if (!docs.length && !stated && !details) return send(res, 400, { error: 'Choose at least one report to share.' });
-        const minutes = Number(b.minutes);
-        if (!(ALLOWED_MINUTES.includes(minutes) || (testMode && minutes === 1))) return send(res, 400, { error: 'A share lasts 15 minutes.' });
-        const who = String(b.who || '').slice(0, 80);
+        if (!docs.length && !stated && !details) return [400, { error: 'Choose at least one report to share.' }];
+        const minutes = fixed.minutes || Number(b.minutes);
+        if (!(ALLOWED_MINUTES.includes(minutes) || (testMode && minutes === 1))) return [400, { error: 'A share lasts 15 minutes.' }];
+        const who = String(fixed.who || b.who || '').slice(0, 80);
         const t = now();
         const s = { id: token(), ownerId: cur.account.id, personId: mine().id, docs, stated, details, who,
           allowClinicSave: b.allowClinicSave === true, created: new Date(t).toISOString(),
           expires: new Date(t + minutes * 60000).toISOString(), minutes, revokedAt: null, log: [] };
-        log(s, 'You created this share' + (who ? ' for ' + who : '') + '.');
+        log(s, fixed.note || ('You created this share' + (who ? ' for ' + who : '') + '.'));
         store.shares.push(s); save();
-        return send(res, 201, publicShare(s));
+        return [201, s];
+      };
+      if (req.method === 'POST' && path === '/api/shares') {
+        const [code, out] = makeShare(await readJson(req));
+        return send(res, code, code === 201 ? publicShare(out) : out);
+      }
+      // R4.3 check-in, the patient's side (signed in): which clinic asks; share with it; or "Not now".
+      const cm = path.match(/^\/api\/checkin\/([a-z2-9]{20})(\/share|\/decline)?$/);
+      if (req.method === 'GET' && cm && !cm[2]) { const [code, out] = checkin.look(cm[1], cur.account.id); return send(res, code, out); }
+      if (req.method === 'POST' && cm && cm[2] === '/decline') { const [code, out] = checkin.decline(cm[1], cur.account.id); return send(res, code, out); }
+      if (req.method === 'POST' && cm && cm[2] === '/share') {
+        const c = checkin.mayAnswer(cm[1], cur.account.id);
+        if (!c) return send(res, 410, { error: 'This check-in has ended. Ask the clinic to show the QR again.' });
+        const b = await readJson(req);
+        const [code, out] = makeShare(b, { minutes: 15, who: c.clinic, note: 'You checked in at ' + c.clinic + ' and created this share for them.' });
+        if (code !== 201) return send(res, code, out);
+        checkin.shared(c.id, out.id, b.name);
+        return send(res, 201, publicShare(out));
       }
       let m = path.match(/^\/api\/shares\/([a-z0-9]+)\/stop$/);
       if (req.method === 'POST' && m) {

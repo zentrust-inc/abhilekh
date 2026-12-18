@@ -1,4 +1,4 @@
-// R4, connected (18 Dec 2026). Part 1: records back from the clinic ("Waiting for you"). Loaded after r3.js, and uses
+// R4, connected (18 Dec 2026). Records back from the clinic ("Waiting for you"), and QR check-in at the clinic. Loaded after r3.js, and uses
 // patient.js helpers (el, $, REC, api, load, paint, fmt, GUEST).
 //
 // A clinic using Aangan shows a QR for a paper it keeps (a lab report, a discharge summary). The QR opens
@@ -89,10 +89,66 @@ function card(w){
   });
   return box;
 }
+
+// ---- R4.3 QR check-in at the clinic ----
+// The desk's QR opens app.abhilekh.org/?c=<id>. The phone asks which clinic it is, the patient picks the papers, and
+// confirms with fingerprint, face or PIN. That makes an ordinary 15-minute share named to the clinic, shown under Share,
+// where it can be stopped at any time. Nothing is picked for the patient: every box starts empty.
+const CKEY='abhCheckin',TEN=10*6e4;
+const cGet=()=>{try{const x=JSON.parse(localStorage.getItem(CKEY)||'null');return x&&/^[a-z2-9]{20}$/.test(x.id)&&Date.now()-x.at<TEN?x:null}catch(e){return null}};
+const cDrop=()=>{try{localStorage.removeItem(CKEY)}catch(e){}};
+(()=>{try{const id=new URLSearchParams(location.search).get('c');
+  if(id&&/^[a-z2-9]{20}$/.test(id))localStorage.setItem(CKEY,JSON.stringify({id,at:Date.now()}));
+  if(id!==null)history.replaceState(null,'',location.pathname+location.hash);
+}catch(e){}})();
+let CLOOK=null; // {id, clinic, expires} or {id, err}
+let CDONE=null; // {clinic, expires}: the share just made, shown on the home page until it ends
+async function cLook(c){
+  if(CLOOK&&CLOOK.id===c.id)return CLOOK;
+  try{const r=await api('/api/checkin/'+c.id);CLOOK={id:c.id,clinic:clean(r.clinic,120),expires:r.expires_at}}
+  catch(e){CLOOK={id:c.id,err:e.message||'This check-in has ended. Ask the clinic to show the QR again.'}}
+  return CLOOK;
+}
+function checkinCard(c){
+  const box=el('div',{class:'card waiting checkin'},el('b',{},'Check in at the clinic'),el('p',{class:'mute',style:'margin:4px 0 8px'},'Opening…'));
+  cLook(c).then(o=>{
+    box.replaceChildren(el('b',{},'Check in at '+(o.clinic||'the clinic')));
+    if(o.err){box.append(el('p',{class:'mute',style:'margin:4px 0 8px'},o.err),el('button',{class:'orig',type:'button',onclick:()=>{cDrop();CLOOK=null;paint()}},'Hide this'));return}
+    box.append(el('p',{class:'mute',style:'margin:4px 0 8px'},'This clinic asked to see your papers. If you share, they see only what you pick here, for 15 minutes, and the name you type. You can stop it any time under Share.'));
+    const picks=el('div',{}),boxes=[];
+    const opt=(id,label,sub)=>{const cb=el('input',{type:'checkbox',id});boxes.push(cb);picks.append(el('label',{class:'opt',for:id},cb,el('span',{},label,el('br'),el('span',{class:'mute'},...sub))));return cb};
+    const docs=(REC.docs||[]).map(d=>[d.id,opt('ck-'+d.id,d.title,[(d.facility||'')+' · ',d.date||el('span',{},'No date on the paper')])]);
+    const told=STATED().length?opt('ck-told','Allergies you told Abhilekh',['Shown as told by you, not from a paper']):null;
+    const me=hasDet()?opt('ck-me','My details',['Date of birth and sex, shown as told by you']):null;
+    if(!boxes.length)picks.append(el('p',{class:'mute'},'You have no checked papers to share yet.'));
+    const keep=el('input',{type:'checkbox',id:'ck-keep'});
+    const name=el('input',{type:'text',id:'ck-name',maxlength:80,autocomplete:'name',value:REC.label||''});
+    const pin=el('input',{type:'password',id:'ck-pin',inputmode:'numeric',autocomplete:'off',maxlength:6,placeholder:'PIN (or leave empty for fingerprint or face)'});
+    const msg=el('div',{class:'mute',role:'status'});
+    const go=el('button',{class:'go',type:'button',disabled:!boxes.length},'Share with this clinic');
+    go.onclick=async()=>{
+      const pick=docs.filter(([,cb])=>cb.checked).map(([id])=>id),stated=!!(told&&told.checked),details=!!(me&&me.checked);
+      if(!pick.length&&!stated&&!details){msg.textContent='Choose what to share.';return}
+      go.disabled=true;msg.textContent='';
+      try{
+        const s=await post('/api/checkin/'+c.id+'/share',{docs:pick,stated,details,name:name.value.trim(),allowClinicSave:keep.checked,...await confirmAuth(pin.value)});
+        cDrop();CLOOK=null;CDONE={clinic:o.clinic,expires:s.expires};await load();
+      }catch(e){msg.textContent=e.message;go.disabled=false}
+    };
+    box.append(picks,
+      el('label',{class:'opt',for:'ck-keep'},keep,el('span',{},'Allow the clinic to keep a copy in Aangan',el('br'),el('span',{class:'mute'},'Shared text and results only. A saved copy stays in the clinic record after sharing stops.'))),
+      el('label',{for:'ck-name',class:'mute'},'Your name, as the clinic will see it'),name,
+      el('label',{for:'ck-pin',class:'mute'},'Confirm with fingerprint, face or PIN'),pin,
+      go,el('button',{class:'orig',type:'button',onclick:async e=>{e.target.disabled=true;try{await post('/api/checkin/'+c.id+'/decline',{})}catch(x){}cDrop();CLOOK=null;paint()}},'Not now'),msg);
+  });
+  return box;
+}
 function home(hc){
   if(GUEST||!REC.docs)return;
   const ws=wGet();
   for(const w of ws.slice().reverse())hc.prepend(card(w));
+  if(CDONE&&Date.now()<Date.parse(CDONE.expires))hc.prepend(el('div',{class:'card waiting checkin'},el('b',{},'Shared with '+(CDONE.clinic||'the clinic')),el('p',{class:'mute',style:'margin:4px 0 8px'},'Until '+fmt(CDONE.expires)+'. You can stop it any time under Share.')));
+  const c=cGet();if(c)hc.prepend(checkinCard(c));
 }
-window.R4={home,open,wGet};
+window.R4={home,open,wGet,cGet};
 })();
