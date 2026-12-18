@@ -150,5 +150,87 @@ function home(hc){
   if(CDONE&&Date.now()<Date.parse(CDONE.expires))hc.prepend(el('div',{class:'card waiting checkin'},el('b',{},'Shared with '+(CDONE.clinic||'the clinic')),el('p',{class:'mute',style:'margin:4px 0 8px'},'Until '+fmt(CDONE.expires)+'. You can stop it any time under Share.')));
   const c=cGet();if(c)hc.prepend(checkinCard(c));
 }
-window.R4={home,open,wGet,cGet};
+
+// ---- R4.4 SMART Health Links, for another health app or system ----
+// The patient picks papers, a passcode and how long the link lasts. The server makes an International Patient Summary
+// and a FHIR R4 copy of only those papers, locks them, and gives the link to this phone once. The key is in the link,
+// so the link is kept on this phone only (to show it again while it lasts). Nothing is picked for her.
+const LKEY='abhShl';
+const lGet=()=>{try{return JSON.parse(localStorage.getItem(LKEY)||'{}')||{}}catch(e){return {}}};
+const lSet=o=>{try{localStorage.setItem(LKEY,JSON.stringify(o))}catch(e){}};
+const LENGTHS=[['15m','15 minutes'],['1d','1 day'],['7d','7 days'],['30d','30 days']];
+let LINKS=null,MAKING=false,JUST=null;
+async function lLoad(){try{LINKS=(await api('/api/shl')).links;const keep=lGet(),live=new Set(LINKS.filter(l=>l.state==='live').map(l=>l.id));for(const k of Object.keys(keep))if(!live.has(k))delete keep[k];lSet(keep)}catch(e){LINKS=LINKS||[]}}
+function showLink(link,l){
+  const qb=el('div',{class:'qr'});qb.innerHTML=qrSvg(link);
+  const msg=el('div',{class:'mute',role:'status'});
+  const copy=el('button',{class:'sec',type:'button',onclick:async()=>{try{await navigator.clipboard.writeText(link);msg.textContent='Copied.'}catch(e){msg.textContent='Copy did not work on this phone. Show the QR instead.'}}},'Copy the link');
+  return el('div',{},qb,el('p',{class:'mute'},'Show this QR to the other app, or send the link. Tell the passcode separately: by voice, not in the same message.'),
+    el('p',{class:'mute'},'Works until '+fmt(l.expires)+'.'),copy,msg);
+}
+function linkCard(l){
+  const live=l.state==='live';
+  const pill=el('span',{class:'pill '+(live?'live':'dead')},live?'Active':l.state==='revoked'?'Stopped by you':l.state==='locked'?'Stopped after 10 wrong passcodes':'Time ran out');
+  const card=el('div',{class:'card'},el('div',{},pill,' ',el('span',{class:'mute'},(live?'until ':'ended ')+fmt(l.state==='revoked'?l.revokedAt:l.expires))));
+  card.append(el('div',{class:'t',style:'margin-top:6px'},'SMART Health Link'),el('div',{class:'mute'},[...l.docs.map(id=>(REC.docs.find(d=>d.id===id)||{title:id}).title),...(l.stated?['Allergies you told Abhilekh']:[]),...(l.details?['My details']:[])].join(', ')));
+  const link=lGet()[l.id];
+  if(live&&link&&JUST!==l.id){const b=el('button',{class:'sec',type:'button',onclick:()=>{b.replaceWith(showLink(link,l))}},'Show the QR again');card.append(b)}
+  if(live&&JUST===l.id&&link)card.append(showLink(link,l));
+  if(live){
+    const err=el('div',{class:'mute',style:'color:#a01212'});let armed=false,t=null;
+    const stop=el('button',{class:'danger',type:'button',onclick:async()=>{
+      if(!armed){armed=true;stop.textContent='Yes, stop now';clearTimeout(t);t=setTimeout(()=>{armed=false;stop.textContent='Stop this link'},5000);return}
+      try{await post('/api/shl/'+l.id+'/stop',{});const k=lGet();delete k[l.id];lSet(k);await lLoad();load()}catch(e){err.textContent=e.message;armed=false;stop.textContent='Stop this link'}}},'Stop this link');
+    card.append(el('div',{class:'row'},stop,err));
+  }
+  card.append(el('div',{class:'mute',style:'margin-top:8px'},'Who opened it, and when:'));
+  const ul=el('ul',{class:'log'});l.log.forEach(e=>ul.append(el('li',{},fmt(e.at)+' · '+e.t)));card.append(ul);
+  return card;
+}
+function makeForm(box){
+  const f=el('div',{class:'card shl-make'},el('b',{},'Make a link for another health app'));
+  const picks=el('div',{}),boxes=[];
+  const opt=(id,label,sub)=>{const cb=el('input',{type:'checkbox',id});boxes.push(cb);picks.append(el('label',{class:'opt',for:id},cb,el('span',{},label,el('br'),el('span',{class:'mute'},...sub))));return cb};
+  const docs=(REC.docs||[]).map(d=>[d.id,opt('sl-'+d.id,d.title,[(d.facility||'')+' · ',d.date||el('span',{},'No date on the paper')])]);
+  const told=STATED().length?opt('sl-told','Allergies you told Abhilekh',['Shown as told by you, not from a paper']):null;
+  const me=hasDet()?opt('sl-me','My details',['Date of birth and sex, shown as told by you']):null;
+  const len=el('select',{id:'sl-len'},...LENGTHS.map(([v,t])=>el('option',{value:v},t)));
+  const pass=el('input',{type:'text',id:'sl-pass',maxlength:32,autocomplete:'off',autocapitalize:'off',spellcheck:'false',placeholder:'At least 6 letters or digits'});
+  const pin=el('input',{type:'password',id:'sl-pin',inputmode:'numeric',autocomplete:'off',maxlength:6,placeholder:'PIN (or leave empty for fingerprint or face)'});
+  const msg=el('div',{class:'mute',role:'status'});
+  const go=el('button',{class:'go',type:'button'},'Make the link');
+  go.onclick=async()=>{
+    const pick=docs.filter(([,cb])=>cb.checked).map(([id])=>id),stated=!!(told&&told.checked),details=!!(me&&me.checked);
+    if(!pick.length&&!stated){msg.textContent='Choose what to share.';return}
+    if(!/^\S{6,32}$/.test(pass.value)){msg.textContent='Choose a passcode of 6 to 32 letters or digits, with no spaces.';return}
+    go.disabled=true;msg.textContent='';
+    try{
+      const r=await post('/api/shl',{docs:pick,stated,details,choice:len.value,passcode:pass.value,...await confirmAuth(pin.value)});
+      const k=lGet();k[r.shl.id]=r.link;lSet(k);JUST=r.shl.id;MAKING=false;await lLoad();load();
+    }catch(e){msg.textContent=e.message;go.disabled=false}
+  };
+  f.append(el('p',{class:'mute',style:'margin:4px 0 8px'},'For a hospital or app, in Nepal or abroad, that reads SMART Health Links. It gets only what you pick, as printed on your papers, in the international formats FHIR and Patient Summary. It needs the passcode you choose, and you can stop it any time.'),
+    picks,el('label',{for:'sl-len',class:'mute'},'How long the link lasts'),len,
+    el('label',{for:'sl-pass',class:'mute'},'A passcode for the other side to type'),pass,
+    el('label',{for:'sl-pin',class:'mute'},'Confirm with fingerprint, face or PIN'),pin,
+    go,el('button',{class:'orig',type:'button',onclick:()=>{MAKING=false;shareTab(box)}},'Not now'),msg);
+  if(!boxes.length){go.disabled=true;picks.append(el('p',{class:'mute'},'You have no checked papers to share yet.'))}
+  return f;
+}
+// Under Share, after the doctor's shares.
+function shareTab(box){
+  if(GUEST||!REC.docs)return;
+  let sec=document.getElementById('shl');
+  if(!sec){sec=el('section',{id:'shl'});box.append(sec)}
+  const paint=()=>{
+    sec.replaceChildren(el('h3',{},'For another health app'));
+    if(MAKING)sec.append(makeForm(box));
+    else sec.append(el('button',{class:'sec',type:'button',onclick:()=>{MAKING=true;JUST=null;paint()}},'Make a SMART Health Link'));
+    for(const l of LINKS||[])sec.append(linkCard(l));
+    sec.append(el('p',{class:'mute'},el('a',{href:'/api/fhir',download:''},'Save my checked papers as FHIR'),' (a file for your own health apps).'));
+  };
+  if(LINKS)paint();
+  lLoad().then(paint); // always fresh: a link may have ended or been opened since
+}
+window.R4={home,open,wGet,cGet,shareTab,lGet};
 })();
