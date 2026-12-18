@@ -14,6 +14,7 @@ import vm from 'node:vm';
 import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync } from 'node:fs';
 import { randomBytes, createHash } from 'node:crypto';
 import { dirname, join, extname } from 'node:path';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createAuth, identify } from './auth.mjs';
 import { akashSender, memorySender, noSender } from './sms.mjs';
@@ -26,6 +27,7 @@ import { createRegister } from './register.mjs';
 import { createRecordModel } from './record.mjs';
 import { exchangeView } from './exchange.mjs';
 import { readingSettings, createReadyNotice } from './notice.mjs';
+import { createHandover, HANDOVER_MAX } from './handover.mjs';
 // The reader lives in reader/ (one home, reused from Chautari). In the repository it is ../reader; on the server it is
 // deployed next to this file as ./reader.
 const READER = existsSync(join(dirname(fileURLToPath(import.meta.url)), 'reader')) ? './reader/' : '../reader/';
@@ -105,6 +107,8 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
   const pid = () => 'p' + randomBytes(6).toString('hex');
   // Records made before M1 were { label, docs }: they become the account's first person, papers and name kept.
   for (const [k, r] of Object.entries(store.records)) if (!Array.isArray(r.people)) store.records[k] = { people: [{ id: pid(), name: r.label || '', docs: r.docs || [], papers: [] }] };
+  // R4.2 records back from the clinic: locked papers wait here for 24 hours at most (handover.mjs). The key is never here.
+  const handover = createHandover({ store, save: () => save(), dir: join(storePath ? dirname(storePath) : join(tmpdir(), 'abhilekh-' + randomBytes(4).toString('hex')), 'handover'), now });
   const keep = originals || localOriginals(join(storePath ? dirname(storePath) : join(HERE, 'data'), 'originals'));
   const save = () => {
     if (!storePath) return;
@@ -184,14 +188,21 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().replace(/:\d+$/, '');
       // Every POST must be JSON: a plain cross-site form cannot send it (with SameSite=Strict cookies, against CSRF).
       // The photo upload is the one exception: raw image bytes, and it must carry the X-Abhilekh-Upload header (a cross-site form cannot).
-      if (req.method === 'POST' && !String(req.headers['content-type'] || '').startsWith('application/json') && path !== '/api/papers') return send(res, 415, { error: 'Send JSON.' });
+      if (req.method === 'POST' && !String(req.headers['content-type'] || '').startsWith('application/json') && path !== '/api/papers' && path !== '/api/handover') return send(res, 415, { error: 'Send JSON.' });
       if (req.method === 'GET' && path === '/healthz') return send(res, 200, { ok: true });
       if (req.method === 'GET' && path === '/') return file(res, 'patient.html');
       if (req.method === 'GET' && path === '/admin') return file(res, 'admin.html'); // the shell shows nothing; data only for ADMIN_ACCOUNTS
-      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/admin.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/find.js' || path === '/speak.js' || path === '/r2.js' || path === '/r3.js' || path === '/sw.js' || path === '/manifest.webmanifest' || path === '/bs-months.json' || path === '/icon.png')) return file(res, path.slice(1));
+      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/admin.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/find.js' || path === '/speak.js' || path === '/r2.js' || path === '/r3.js' || path === '/r4.js' || path === '/sw.js' || path === '/manifest.webmanifest' || path === '/bs-months.json' || path === '/icon.png')) return file(res, path.slice(1));
       if (req.method === 'GET' && /^\/s\/[a-z0-9]+$/.test(path)) return file(res, 'doctor.html'); // the shell shows nothing; data comes from /api/s/:id
 
       if (req.method === 'GET' && path === '/api/sample') return send(res, 200, guestRecord()); // public on purpose: invented SAMPLE data only, nothing saved
+      // R4.2: the clinic PC (Aangan) leaves a locked paper for a patient. No sign-in: it holds only locked bytes, which
+      // nobody can open without the key in the clinic's QR. It must carry X-Abhilekh-Handover (a cross-site form cannot).
+      if (req.method === 'POST' && path === '/api/handover') {
+        if (req.headers['x-abhilekh-handover'] !== '1') return send(res, 400, { error: 'Bad request.' });
+        const [code, out] = handover.put(await readRaw(req, HANDOVER_MAX), ip);
+        return send(res, code, code === 201 ? { ...out, link: 'https://app.abhilekh.org/?r=' + out.id } : out);
+      }
       if (await auth.route(req, res, path, { ip, send, readJson })) return;
 
       // --- patient side: signed in only. Each account sees only its own people and papers. ---
@@ -202,7 +213,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       const acct = () => (store.records[cur.account.id] = store.records[cur.account.id] || { people: [{ id: pid(), name: '', docs: seedSample ? sampleDocs() : [], papers: [] }] }); // seedSample: tests only
       const mine = () => { const r = acct(); return r.people.find(p => p.id === cur.session.personId) || r.people[0]; }; // the person in view on this session
       const forPerson = s => mineOnly(s) && (s.personId ? s.personId === mine().id : mine() === acct().people[0]); // shares made before M1 belong to the first person
-      const paperOut = p => ({ id: p.id, sha256: p.sha256, mime: p.mime, bytes: p.bytes, added: p.added, status: p.status, retriesLeft: p.status === 'failed' ? Math.max(0, RETRIES - (p.retries || 0)) : undefined, reading: p.reading ? { ...p.reading, usd: undefined } : null });
+      const paperOut = p => ({ id: p.id, sha256: p.sha256, mime: p.mime, bytes: p.bytes, added: p.added, status: p.status, retriesLeft: p.status === 'failed' ? Math.max(0, RETRIES - (p.retries || 0)) : undefined, reading: p.reading ? { ...p.reading, usd: undefined } : null, from: p.from || null });
       // My details (decided 26 Nov 2026): identity only, as the patient typed it. Date of birth only, never an age (the
       // owner's decision: no age is typed and none is computed). Never reconciled with an age a paper prints.
       const detailsOf = r => { const d = r.details || {}; return { dob: d.dob || null, calendar: d.calendar || null, sex: d.sex || null, updated: d.updated || null }; };
@@ -270,7 +281,11 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         if (!(photos || testMode)) return [403, { error: 'Adding photos is not switched on yet.' }];
         if (req.headers['x-abhilekh-upload'] !== '1') return [400, { error: 'Bad request.' }]; // a cross-site form cannot set this header
         const mime = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
-        if (!EXT[mime]) return [415, { error: 'Send a photo (JPEG, PNG, WebP or HEIC).' }];
+        // R4.2: a page the patient accepted from a clinic ("Waiting for you") says which clinic, and may be a PDF.
+        const hid = String(req.headers['x-abhilekh-from'] || '');
+        const fromClinic = hid ? handover.mayAdd(hid, cur.account.id) : false;
+        if (hid && !fromClinic) return [410, { error: 'This has ended. Ask the clinic to show the QR again.' }];
+        if (!EXT[mime] && !(fromClinic && mime === 'application/pdf')) return [415, { error: 'Send a photo (JPEG, PNG, WebP or HEIC).' }];
         const buf = await readRaw(req, MAX_PHOTO);
         if (!buf) return [413, { error: 'This photo is larger than 15 MB.' }];
         if (buf.length < 100) return [400, { error: 'This photo is empty.' }];
@@ -280,10 +295,22 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         if (r.papers.some(x => x.sha256 === sha256)) return [200, { already: true }]; // the same photo twice: kept once
         let ref;
         try { ref = await keep.put(sha256, mime, buf); } catch (e) { console.error('Original not kept: ' + e.message); return [503, { error: 'The photo could not be kept just now. Nothing was added. Try again in a minute.' }]; }
-        const paper = { id: pid(), sha256, mime, bytes: buf.length, ref, added: new Date(now()).toISOString(), status: 'waiting' };
+        const paper = { id: pid(), sha256, mime, bytes: buf.length, ref, added: new Date(now()).toISOString(), status: mime === 'application/pdf' ? 'kept' : 'waiting' };
+        if (fromClinic) { let clinic = ''; try { clinic = decodeURIComponent(String(req.headers['x-abhilekh-from-clinic'] || '')); } catch (e) {}
+          paper.from = { clinic: clinic.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120) || null, via: 'Aangan', accepted: paper.added }; }
         r.papers.push(paper);
-        save(); if (reading) reading.enqueue(paper.id); return [201, { sha256 }];
+        save(); if (reading && paper.status === 'waiting') reading.enqueue(paper.id); return [201, { sha256 }]; // a PDF is kept as sent; the readers read photos only
       };
+      // R4.2: the patient's phone fetches the locked paper (it opens it with the key from the QR) and, once the patient has
+      // chosen "Add to my papers" or "Not mine", says it is done, which removes the locked copy at once.
+      const hm = path.match(/^\/api\/handover\/([a-z2-9]{20})(\/done)?$/);
+      if (req.method === 'GET' && hm && !hm[2]) {
+        const [code, out] = handover.get(hm[1], cur.account.id);
+        if (code !== 200) return send(res, code, out);
+        res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': out.length, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
+        return res.end(out);
+      }
+      if (req.method === 'POST' && hm && hm[2]) { const [code, out] = handover.done(hm[1], cur.account.id); return send(res, code, out); }
       if (req.method === 'POST' && path === '/api/papers') {
         // R3.1: a photo queued on the phone names the person it was taken for. Adding needs no PIN, so it goes to that person.
         const who = req.headers['x-abhilekh-person'];

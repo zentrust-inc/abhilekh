@@ -288,7 +288,7 @@ function printView(x){
     d.append(s);
   }
   if(rest.length){d.append(el('h2',{},'Papers not checked yet'),el('p',{class:'mute'},'Only the photo. Nothing has been read from these papers.'));
-    for(const p of rest)d.append(el('section',{class:'ppaper'},el('div',{class:'mute'},'Added on '+fmt(p.added)),el('img',{class:'pphoto',alt:'The original photo, as taken',src:'/api/papers/'+p.photo.paper+'/original'})))}
+    for(const p of rest)d.append(el('section',{class:'ppaper'},el('div',{class:'mute'},'Added on '+fmt(p.added)),p.photo.mime==='application/pdf'?el('p',{},'A PDF from a clinic, kept exactly as sent. Open it in Abhilekh to print it.'):el('img',{class:'pphoto',alt:'The original photo, as taken',src:'/api/papers/'+p.photo.paper+'/original'})))}
   document.body.classList.add('printing');d.style.display='';scrollTo(0,0);
 }
 document.querySelectorAll('[data-help]').forEach(b=>b.onclick=()=>openHelp(b.dataset.help));
@@ -556,12 +556,19 @@ function openCheck(p){
     catch(e){err.textContent=e.message;go.disabled=false}
   };
 }
-const STATUS={confirmed:'Checked and added to your record',waiting:'Original kept · waiting to be read',reading:'Being read…',paused:'Waiting: the reading limit for this month is reached',failed:'Could not be read. The original is kept.',ready:'Read · ready to check'};
+const STATUS={confirmed:'Checked and added to your record',waiting:'Original kept · waiting to be read',reading:'Being read…',paused:'Waiting: the reading limit for this month is reached',failed:'Could not be read. The original is kept.',ready:'Read · ready to check',kept:'Kept exactly as the clinic sent it'};
 function paperCard(p){
   const card=el('div',{class:'card'});
+  // R4.2: a PDF the patient accepted from a clinic. Kept exactly as sent; the phone's own PDF viewer opens it.
+  if(p.mime==='application/pdf'){
+    card.append(el('div',{},el('span',{class:'chip'},'PDF')),
+      ...(p.from?[el('div',{class:'t',style:'margin-top:6px'},'From '+(p.from.clinic||'a clinic')+' · added by you on '+fmt(p.from.accepted))]:[]),
+      el('a',{class:'go',href:'/api/papers/'+p.id+'/original',target:'_blank',rel:'noopener'},'Open the PDF'),
+      el('div',{class:'mute',style:'margin-top:6px'},STATUS[p.status]||p.status));
+    return card}
   const img=el('img',{class:'crop',alt:'The original photo, as taken',loading:'lazy',src:'/api/papers/'+p.id+'/original'});
   img.onclick=()=>viewPhoto(p.id);img.style.cursor='zoom-in';
-  card.append(el('div',{},el('span',{class:'chip'},'Photo')),img,
+  card.append(el('div',{},el('span',{class:'chip'},'Photo')),...(p.from?[el('div',{class:'t',style:'margin-top:6px'},'From '+(p.from.clinic||'a clinic')+' · added by you on '+fmt(p.from.accepted))]:[]),img,
     el('div',{class:'t',style:'margin-top:6px'},STATUS[p.status]||p.status));
   if(p.status==='failed'&&p.retriesLeft>0){const m=el('div',{class:'mute'});
     card.append(el('button',{class:'go',type:'button',onclick:async e=>{e.target.disabled=true;try{REC=await post('/api/papers/'+p.id+'/retry',{});paint()}catch(x){m.textContent=x.message;e.target.disabled=false}}},'Read it again'),m)}
@@ -741,6 +748,7 @@ function paint(){
   }
   if(window.R2)R2.home(hc);
   if(window.R3)R3.home(hc);
+  if(window.R4)R4.home(hc);
   paintTold();paintPin();
   const pl=$('papers');pl.replaceChildren();
   if(!n)pl.append(el('div',{class:'card mute'},'No papers yet. Photograph a paper from Home.'));

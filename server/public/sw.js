@@ -2,8 +2,8 @@
 // (the page, its scripts, its style and its icon). It never keeps a paper, a photo, a share or anything from /api/:
 // those always come from the server, and a doctor's share page (/s/...) is never kept.
 // Photos taken with no signal wait in the phone's own storage (r3.js), not here, and are sent when there is signal.
-const SHELL = 'abhilekh-shell-r3-1';
-const FILES = ['/', '/style.css', '/i18n.js', '/help.js', '/qrcode.js', '/medline.js', '/find.js', '/speak.js', '/patient.js', '/r2.js', '/r3.js', '/bs-months.json', '/icon.png', '/manifest.webmanifest'];
+const SHELL = 'abhilekh-shell-r4-1';
+const FILES = ['/', '/style.css', '/i18n.js', '/help.js', '/qrcode.js', '/medline.js', '/find.js', '/speak.js', '/patient.js', '/r2.js', '/r3.js', '/r4.js', '/bs-months.json', '/icon.png', '/manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== SHELL).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

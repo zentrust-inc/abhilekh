@@ -160,3 +160,11 @@ body.doctor img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:no
 .sheet{display:none}
 @media print{body.admin>main{display:none}.sheet{display:block;text-align:center;font-size:20px;color:#000;padding:10mm}.sheet h1{font-size:44px;margin:0}.sheet .sub{font-size:22px;margin:4px 0 12px}
 .sheet .sqr svg{width:70mm;height:70mm}.sheet .surl{font-size:14px;margin:4px 0 14px}.sheet ol{text-align:left;max-width:150mm;margin:0 auto;line-height:1.6}.sheet .snote{font-size:16px;max-width:150mm;margin:14px auto}.sheet .scode{font-size:24px}.sheet .scode b{font-size:40px;letter-spacing:2px}}
+
+/* R4.2 Waiting for you: a paper a clinic sent, shown until the patient adds it or says Not mine */
+.waiting{border-left:4px solid var(--accent)}
+a.go{display:block;text-align:center;text-decoration:none;padding:12px;border-radius:10px}
+.wfacts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 8px}
+.wfacts dt{color:var(--mute,#666)}
+.wfacts dd{margin:0}
+.wpages{display:flex;flex-direction:column;gap:8px;margin:8px 0}

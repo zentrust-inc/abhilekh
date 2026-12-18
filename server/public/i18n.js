@@ -672,11 +672,38 @@ const NE={
 "Your emergency card as a picture":"तस्बिरका रूपमा तपाईंको आपतकालीन कार्ड",
 "Anyone who picks up your phone can see this picture, even when it is locked. It shows only what you picked for your card. After you change the card, make a new picture.":"तपाईंको फोन उठाउने जो कोहीले फोन लक भएको बेला पनि यो तस्बिर देख्न सक्छ। यसमा तपाईंले कार्डका लागि छानेको कुरा मात्र देखिन्छ। कार्ड बदलेपछि नयाँ तस्बिर बनाउनुहोस्।",
 "This phone has no Nepali voice. It reads as best it can. A Nepali voice can be added in the phone’s settings.":"यो फोनमा नेपाली आवाज छैन। यसले सकेसम्म पढ्छ। फोनको सेटिङमा नेपाली आवाज थप्न सकिन्छ।",
+// R4.2 Records back from the clinic (Waiting for you)
+"Waiting for you":"तपाईंको लागि पर्खिरहेको",
+"Opening…":"खोल्दै…",
+"From":"कहाँबाट",
+"Kind of paper":"कागजको प्रकार",
+"Name at the clinic":"क्लिनिकमा दर्ता भएको नाम",
+"A clinic sent you a paper. It joins your record only if you add it.":"एउटा क्लिनिकले तपाईंलाई कागज पठाएको छ। तपाईंले थपेमा मात्र यो तपाईंको अभिलेखमा जोडिन्छ।",
+"Open the PDF":"PDF खोल्नुहोस्",
+"Add to my papers":"मेरा कागजातमा थप्नुहोस्",
+"Not mine":"मेरो होइन",
+"Adding…":"थप्दै…",
+"The page the clinic sent":"क्लिनिकले पठाएको पाना",
+"Kept exactly as the clinic sent it":"क्लिनिकले पठाए जस्तै राखिएको",
+"A PDF from a clinic, kept exactly as sent. Open it in Abhilekh to print it.":"क्लिनिकबाट आएको PDF, पठाए जस्तै राखिएको। छाप्न अभिलेखमा खोल्नुहोस्।",
+"This QR does not open this paper. Ask the clinic to show the QR again.":"यो QR ले यो कागज खोल्दैन। क्लिनिकलाई QR फेरि देखाउन भन्नुहोस्।",
+"This paper could not be read. Ask the clinic to show the QR again.":"यो कागज पढ्न सकिएन। क्लिनिकलाई QR फेरि देखाउन भन्नुहोस्।",
+"This paper changed on the way. Ask the clinic to show the QR again.":"यो कागज बाटोमा परिवर्तन भयो। क्लिनिकलाई QR फेरि देखाउन भन्नुहोस्।",
+"This has ended. Ask the clinic to show the QR again.":"यो सकियो। क्लिनिकलाई QR फेरि देखाउन भन्नुहोस्।",
+"This was already opened on another account. Ask the clinic to show the QR again.":"यो अर्को खातामा पहिले नै खोलिएको छ। क्लिनिकलाई QR फेरि देखाउन भन्नुहोस्।",
+"Nothing is waiting with this name.":"यो नाममा केही पर्खिरहेको छैन।",
+"Too many papers sent from here in the last hour. Try again later.":"पछिल्लो एक घण्टामा यहाँबाट धेरै कागज पठाइयो। पछि पुनः प्रयास गर्नुहोस्।",
+"This paper is larger than 20 MB.":"यो कागज 20 MB भन्दा ठूलो छ।",
+"Nothing arrived.":"केही आइपुगेन।",
+"Abhilekh is holding too many papers just now. Try again in an hour.":"अभिलेखले अहिले धेरै कागज राखिरहेको छ। एक घण्टापछि पुनः प्रयास गर्नुहोस्।",
 };
 const WHO=x=>x==='this person'?'यो व्यक्ति':x;
 const ASK={"get a code by SMS":"SMS बाट कोड लिनुहोस्","get a code by email":"इमेलबाट कोड लिनुहोस्","sign in with Google again":"फेरि Google बाट साइन इन गर्नुहोस्"};
 const KIND=(k)=>k==='number'?'नम्बर':'ठेगाना';
 const PAT=[
+[/^It will be added to the papers of (.+)\. To add it for someone else, switch person first\.$/,m=>WHO(m[1])+' का कागजातमा थपिन्छ। अरू कसैको लागि थप्न पहिले व्यक्ति बदल्नुहोस्।'],
+[/^From (.+) · added by you on (.+)$/,m=>m[1]+' बाट · तपाईंले '+m[2]+' मा थप्नुभएको'],
+[/^Open the PDF \((\d+)\)$/,m=>'PDF खोल्नुहोस् ('+m[1]+')'],
 [/^Can look until (.*\d:\d\d.*)$/,m=>m[1]+' सम्म हेर्न सक्नुहुन्छ'],
 [/^Ended on (.*\d:\d\d.*)$/,m=>m[1]+' मा सकियो'],
 [/^Can see (\d+) papers?$/,m=>m[1]+' कागज हेर्न सकिन्छ'],

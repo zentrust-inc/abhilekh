@@ -8,13 +8,15 @@ import { mkdirSync, existsSync, writeFileSync, readFileSync, unlinkSync } from '
 import { join } from 'node:path';
 
 export const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif' };
+// R4.2: a clinic's PDF, accepted by the patient from "Waiting for you", is kept the same way (never through Add a paper).
+const ext = mime => EXT[mime] || (mime === 'application/pdf' ? 'pdf' : 'bin');
 
 export function localOriginals(dir) {
   mkdirSync(dir, { recursive: true });
   return {
     name: 'local',
     async put(sha256, mime, buf) {
-      const f = sha256 + '.' + EXT[mime];
+      const f = sha256 + '.' + ext(mime);
       if (!existsSync(join(dir, f))) writeFileSync(join(dir, f), buf, { flag: 'wx' }); // never overwrite
       return 'local:' + f;
     },
@@ -29,7 +31,7 @@ export function driveOriginals(drive, parentId) {
     name: 'google',
     async put(sha256, mime, buf) {
       folderId = folderId || await drive.folder('originals', parentId);
-      return 'drive:' + await drive.upload({ name: sha256 + '.' + EXT[mime], mime, body: buf, parent: folderId });
+      return 'drive:' + await drive.upload({ name: sha256 + '.' + ext(mime), mime, body: buf, parent: folderId });
     },
     async get(ref) { return drive.download(ref.slice('drive:'.length)); },
     async remove(ref) { return drive.remove(ref.slice('drive:'.length)); }, // only when the patient deletes: deleted, or trash (emptied after 30 days)
