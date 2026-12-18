@@ -208,7 +208,7 @@ function speak(words){
   const lang=ne()?'ne':'en',u=new SpeechSynthesisUtterance(words),v=voiceFor(lang);
   u.lang=lang==='ne'?'ne-NP':'en-IN';if(v)u.voice=v;u.rate=0.9;
   if(lang==='ne'&&!v&&voices().length&&!toldNoNe){toldNoNe=true;sayNote('This phone has no Nepali voice. It reads as best it can. A Nepali voice can be added in the phone’s settings.')}
-  try{s.cancel();s.speak(u)}catch(e){}
+  try{s.cancel();s.speak(u);document.dispatchEvent(new Event('abhSpoke'))}catch(e){}
 }
 function sayBtn(row,fn){if(!REC.voice||!S||!SYN())return;row.append(el('button',{class:'say',type:'button','aria-label':'Read this line aloud',onclick:()=>speak(fn(ne()?'ne':'en'))},'\u{1F50A}',el('span',{},' Read aloud')))}
 const sayResult=(row,r)=>sayBtn(row,l=>S.resultWords(r,l));

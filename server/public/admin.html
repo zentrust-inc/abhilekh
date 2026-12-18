@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Abhilekh: volunteers</title><link rel="icon" href="/icon.png" type="image/png"><link rel="stylesheet" href="/style.css"></head>
+<body class="admin">
+<!-- R3.2 (18 Dec 2026): for the Abhilekh team only (ADMIN_ACCOUNTS). The page itself shows nothing: the data comes from
+     /api/admin, which refuses every other account. It shows volunteer numbers and counts only, never a resident's name,
+     number or papers. Each volunteer's sheet prints with a QR that installs Abhilekh on the resident's own phone. -->
+<main id="adminApp" class="wrap">
+  <h1>Volunteers</h1>
+  <p class="mute" id="adminMsg">Loading…</p>
+  <section id="adminBody" style="display:none">
+    <p class="mute">An account counts for a volunteer only when its phone number was confirmed by SMS, the resident set their own PIN, and a first paper was added. It is counted in the Kathmandu month of that first paper.</p>
+    <div class="card"><b>Add a volunteer</b>
+      <div class="row"><input type="text" id="vName" maxlength="60" placeholder="Volunteer's name" aria-label="Volunteer's name"><button class="go" id="vAdd" type="button" style="margin-top:0">Add</button></div>
+      <div class="mute" id="vErr" style="color:#a01212"></div></div>
+    <div id="vTable"></div>
+  </section>
+</main>
+<!-- The printed sheet, filled in when Print is pressed. Only this shows on paper. -->
+<section id="sheet" class="sheet" lang="ne" aria-hidden="true"></section>
+<script src="/qrcode.js"></script><script src="/admin.js"></script>
+</body></html>

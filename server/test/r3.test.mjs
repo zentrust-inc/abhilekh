@@ -1,5 +1,5 @@
 // R3, anywhere (18 Dec 2026): a photo checked by its SHA-256 when it arrives late, no reminders, no helper codes,
-// family abroad who can only look, the lock-screen card picture, and the same names on earlier papers. SAMPLE only.
+// family abroad who can only look, the lock-screen card picture, volunteer setup with a printed number, and the same names on earlier papers. SAMPLE only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -19,13 +19,13 @@ const V = { words: [], lines: ['Udaharan Clinic (SAMPLE)', '2083-08-09', 'Tab Me
 const photoOf = shade => Buffer.from(jpeg.encode({ data: Buffer.alloc(300 * 200 * 4, shade), width: 300, height: 200 }, 90).data);
 const sha = b => createHash('sha256').update(b).digest('hex');
 
-async function start() {
+async function start(opts = {}) {
   let t = Date.parse('2026-12-18T02:00:00Z');
   const clock = { now: () => t, advance: min => { t += min * 60000; } };
   const sms = memorySender();
   const dir = mkdtempSync(join(tmpdir(), 'abk-r3-'));
   const app = createApp({ now: clock.now, sms, secureCookies: false, storePath: join(dir, 'store.json'), photos: true,
-    readers: { claude: async () => ({ data: A, usd: 0.03 }), vision: async () => ({ data: V, usd: 0.0015 }) }, readingLimits: { logger: { log() {}, error() {} } } });
+    readers: { claude: async () => ({ data: A, usd: 0.03 }), vision: async () => ({ data: V, usd: 0.0015 }) }, readingLimits: { logger: { log() {}, error() {} } }, ...opts });
   const srv = http.createServer(app.handler);
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port;
@@ -179,6 +179,69 @@ test('R3.5 limits: the code lasts 24 hours, access ends on the day picked, 5 per
   assert.equal((await fam('/api/account/delete', 'POST', { confirm: 'DELETE', pin: PIN2 })).status, 200);
   assert.equal(s.app.store().abroad.some(f => f.viewerId && f.ownerId), false);
   await s.idle(); s.close();
+});
+
+test('R3.2 volunteer setup: the account keeps only the number; only the team sees counts; a count needs SMS, PIN and a first paper', async () => {
+  const s = await start({ admins: ['9841999999', 'not a number'] });
+  const team = await s.signUp('9841999999', PIN);
+  const someone = await s.signUp('9841000020', PIN);
+  // the volunteer page and its data are for the team only
+  assert.equal((await someone('/api/admin')).status, 403);
+  assert.equal((await someone('/api/admin/volunteers', 'POST', { name: 'Sita (SAMPLE)' })).status, 403);
+  assert.equal((await team('/api/admin/volunteers', 'POST', { name: '  ' })).status, 400);
+  let r = await team('/api/admin/volunteers', 'POST', { name: 'Sita (SAMPLE)' });
+  assert.equal(r.status, 201);
+  r = await team('/api/admin/volunteers', 'POST', { name: 'Gita (SAMPLE)' });
+  assert.deepEqual(r.json.volunteers.map(v => v.code), ['V-001', 'V-002']);
+  // three residents set up their own phones with Sita's sheet
+  const a = await s.signUp('9841000021', PIN), b = await s.signUp('9841000022', PIN), c = await s.signUp('9841000023', PIN);
+  assert.equal((await a('/api/setup-by', 'POST', { v: 'V-404' })).status, 400);
+  assert.equal((await a('/api/setup-by', 'POST', { v: 'v-1' })).json.setUpWith, 'V-001');
+  assert.equal((await a('/api/setup-by', 'POST', { v: 'V-002' })).json.setUpWith, 'V-001', 'set once; a second number changes nothing');
+  assert.equal((await b('/api/setup-by', 'POST', { v: 'V-001' })).status, 201);
+  assert.equal((await c('/api/setup-by', 'POST', { v: 'V001' })).status, 201);
+  // the volunteer gets nothing: the number gives no access to any record, and the record does not name the volunteer
+  assert.ok(!JSON.stringify((await a('/api/record')).json).includes('V-001'));
+  // nobody has added a paper yet: set up, but none counted
+  r = await team('/api/admin');
+  let sita = r.json.volunteers.find(v => v.code === 'V-001');
+  assert.equal(sita.setUp, 3); assert.equal(sita.counted, 0);
+  assert.ok(!JSON.stringify(r.json).includes('98410000'), 'no resident phone numbers on the team page');
+  // a and b add a first paper; b's account is then marked as not SMS-confirmed (email) to show it does not count
+  assert.equal((await s.up(a, photoOf(90))).status, 201);
+  assert.equal((await s.up(b, photoOf(91))).status, 201);
+  await s.idle();
+  const store = s.app.store();
+  const bAcct = store.accounts.find(x => x.phone && x.phone.endsWith('0022'));
+  bAcct.kind = 'email';
+  r = await team('/api/admin');
+  sita = r.json.volunteers.find(v => v.code === 'V-001');
+  assert.equal(sita.counted, 1);
+  assert.deepEqual(sita.months, { '2026-12': 1 }, 'counted in the Kathmandu month of the first paper');
+  assert.equal(r.json.thisMonth, '2026-12');
+  bAcct.kind = 'phone'; delete bAcct.pinHash;
+  assert.equal((await team('/api/admin')).json.volunteers.find(v => v.code === 'V-001').counted, 1, 'no PIN: not counted');
+  // a number can join only on the day the account is made
+  const late = await s.signUp('9841000024', PIN);
+  s.clock.advance(25 * 60);
+  assert.equal((await late('/api/setup-by', 'POST', { v: 'V-002' })).status, 400);
+  // deleting the account removes the setup too
+  assert.equal((await a('/api/account/delete', 'POST', { confirm: 'DELETE', pin: PIN })).status, 200);
+  assert.equal(Object.keys(store.setups).length, 2);
+  s.close();
+});
+
+test('R3.2 the volunteer page and sheet: team data only, no record, no advice; the app sends the number once and keeps a guide with no reminders', () => {
+  const pub = n => readFileSync(new URL('../public/' + n, import.meta.url), 'utf8');
+  const adminJs = pub('admin.js'), adminHtml = pub('admin.html'), r3 = pub('r3.js'), sw = pub('sw.js');
+  assert.match(adminHtml, /noindex/);
+  assert.ok(!/\/api\/(record|docs|papers|looking|s\/)/.test(adminJs), 'the team page reads nothing from any record');
+  assert.match(adminJs, /\/api\/admin/);
+  assert.match(adminJs, /स्वयंसेविकाले तपाईंका कागज हेर्न सक्नुहुन्न/);
+  assert.ok(!/remind|सम्झना/i.test((adminJs + r3).replace(/^\s*\/\/.*$/gm, '')), 'no reminders');
+  assert.ok(!sw.includes('admin'), 'the offline shell does not keep the team page');
+  assert.match(r3, /\/api\/setup-by/);
+  assert.match(r3, /history\.replaceState/, 'the number is taken out of the address once kept');
 });
 
 test('R3 lock-screen picture: only the card lines, no link and no QR; read aloud and family views keep to the rules', () => {

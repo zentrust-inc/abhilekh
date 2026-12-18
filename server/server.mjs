@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync } from '
 import { randomBytes, createHash } from 'node:crypto';
 import { dirname, join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createAuth } from './auth.mjs';
+import { createAuth, identify } from './auth.mjs';
 import { akashSender, memorySender, noSender } from './sms.mjs';
 import { acsMailSender, memoryMail, noMail } from './mail.mjs';
 import { createBackup, googleDriveUploader, moveToDrive, moveArchivedPhotos } from './backup.mjs';
@@ -51,6 +51,7 @@ const BSM = JSON.parse(readFileSync(join(PUBLIC, 'bs-months.json'), 'utf8'));
 const VOICE = 'phone';
 // Family abroad (R3.5): a family member who can only look. The joining code lasts 24 hours and works once; the access
 // lasts as long as the patient picked, and the patient can remove it at any moment with no PIN.
+const SETUP_MS = 24 * 3600 * 1000; // a volunteer number joins an account only on the day it is made
 const INVITE_MS = 24 * 3600 * 1000;
 const ABROAD_DAYS = [30, 90, 365];
 const ABROAD_MAX = 5; // family members who can look at one person's papers
@@ -77,7 +78,7 @@ const KIND_TITLE = { lab_report: 'Lab report', prescription: 'Prescription', oth
 const MAX_PHOTO = 15 * 1024 * 1024; // 15 MB: a phone photo, with room to spare
 const TYPES = { '.json': 'application/json; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json; charset=utf-8' };
 
-export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-record.json'), testMode = false, seedSample = false, photos = false, originals = null, readers = null, readingLimits = {}, registerIndex = null, now = () => Date.now(), sms = memorySender(), mail = memoryMail(), google = null, rp = null, secureCookies = true, authLimits, onSave = null, helpWhatsapp = null, readyNotice = { sms: false, email: false } } = {}) {
+export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-record.json'), testMode = false, seedSample = false, photos = false, originals = null, readers = null, readingLimits = {}, registerIndex = null, now = () => Date.now(), sms = memorySender(), mail = memoryMail(), google = null, rp = null, secureCookies = true, authLimits, onSave = null, helpWhatsapp = null, readyNotice = { sms: false, email: false }, admins = [] } = {}) {
   const record = JSON.parse(readFileSync(recordPath, 'utf8'));
   // 'Try it first' (6 Dec 2026): a read-only SAMPLE record anyone can look at before signing up. Invented data only.
   const guestPath = join(HERE, 'data', 'sample-guest.json');
@@ -94,6 +95,12 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
   // R3.5: { id, ownerId, personId, name, docs, created, until, viewerId, codeHash, codeUntil, opens } one family member, one person
   store.abroad = store.abroad || [];
   delete store.helpers; delete store.helperInvites; // helper mode was taken out before release
+  // Volunteer setup (R3.2): a health volunteer hands a resident a printed sheet with a QR and a short number (V-012). The
+  // resident installs Abhilekh on their OWN phone; the account keeps only "set up with V-012". The volunteer never gets
+  // any access to the record. Only the Abhilekh team (ADMIN_ACCOUNTS) sees a monthly count per volunteer, no names of residents.
+  store.volunteers = store.volunteers || []; // [{ code: 'V-001', name, created }]
+  store.setups = store.setups || {}; // { [accountId]: { v: 'V-001', at } }
+  const adminKeys = new Set((admins || []).map(x => identify({ id: x })).filter(x => !x.error).map(x => x.key));
   store.records = store.records || {}; // one record per account: { people: [{ id, name, docs, papers }] }. Nobody else's papers are ever visible.
   const pid = () => 'p' + randomBytes(6).toString('hex');
   // Records made before M1 were { label, docs }: they become the account's first person, papers and name kept.
@@ -123,6 +130,28 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
 
   // refused guesses of unknown tokens: slow down anyone trying to find a live link
   const misses = new Map();
+  // Kathmandu month (UTC+5:45) of a time, as YYYY-MM
+  const ktmMonth = t => new Date(t + (5 * 60 + 45) * 60000).toISOString().slice(0, 7);
+  const firstPaperAt = id => { const r = store.records[id]; if (!r) return null;
+    const ts = r.people.flatMap(p => [...(p.papers || []).map(x => x.added), ...(p.docs || []).filter(d => (d.origin || 'sample') !== 'sample').map(d => d.confirmedAt)]).filter(Boolean).map(Date.parse).filter(Number.isFinite);
+    return ts.length ? Math.min(...ts) : null; };
+  // An account counts for its volunteer only when: the phone number was confirmed by SMS, the resident set a PIN, and a first paper was added.
+  const volunteerReport = () => {
+    const rows = store.volunteers.map(v => ({ code: v.code, name: v.name, created: v.created, setUp: 0, counted: 0, months: {} }));
+    const byCode = new Map(rows.map(r => [r.code, r]));
+    for (const [id, su] of Object.entries(store.setups)) {
+      const row = byCode.get(su.v); const a = (store.accounts || []).find(x => x.id === id);
+      if (!row || !a) continue;
+      row.setUp++;
+      const first = firstPaperAt(id);
+      if (a.kind !== 'phone' || !a.pinHash || first === null) continue;
+      row.counted++;
+      const m = ktmMonth(Math.max(first, Date.parse(su.at)));
+      row.months[m] = (row.months[m] || 0) + 1;
+    }
+    const months = [...new Set(rows.flatMap(r => Object.keys(r.months)))].sort().reverse();
+    return { volunteers: rows, months, thisMonth: ktmMonth(now()) };
+  };
   const tooManyMisses = ip => { const t = now(), a = (misses.get(ip) || []).filter(x => t - x < 60000); a.push(t); misses.set(ip, a); return a.length > 30; };
 
   const send = (res, code, body, type = 'application/json; charset=utf-8') => {
@@ -158,7 +187,8 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       if (req.method === 'POST' && !String(req.headers['content-type'] || '').startsWith('application/json') && path !== '/api/papers') return send(res, 415, { error: 'Send JSON.' });
       if (req.method === 'GET' && path === '/healthz') return send(res, 200, { ok: true });
       if (req.method === 'GET' && path === '/') return file(res, 'patient.html');
-      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/find.js' || path === '/speak.js' || path === '/r2.js' || path === '/r3.js' || path === '/sw.js' || path === '/manifest.webmanifest' || path === '/bs-months.json' || path === '/icon.png')) return file(res, path.slice(1));
+      if (req.method === 'GET' && path === '/admin') return file(res, 'admin.html'); // the shell shows nothing; data only for ADMIN_ACCOUNTS
+      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/admin.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/find.js' || path === '/speak.js' || path === '/r2.js' || path === '/r3.js' || path === '/sw.js' || path === '/manifest.webmanifest' || path === '/bs-months.json' || path === '/icon.png')) return file(res, path.slice(1));
       if (req.method === 'GET' && /^\/s\/[a-z0-9]+$/.test(path)) return file(res, 'doctor.html'); // the shell shows nothing; data comes from /api/s/:id
 
       if (req.method === 'GET' && path === '/api/sample') return send(res, 200, guestRecord()); // public on purpose: invented SAMPLE data only, nothing saved
@@ -197,7 +227,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       }
       // Emergency card (R2.5): the patient picks what it shows, from checked papers only (plus allergies she told and a
       // contact she types). Only references are kept: the card always shows the line exactly as the checked paper has it.
-      // It opens no record: there is no link or QR on it. Lock-screen use waits for a decision (PRD open decision 4).
+      // It opens no record: there is no link or QR on it. The patient can save it as a picture for the lock screen (R3).
       if (req.method === 'POST' && path === '/api/emergency') {
         const b = await readJson(req), r = mine();
         if (b.clear === true) { delete r.emergency; save(); return send(res, 200, summary()); }
@@ -454,6 +484,30 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         save();
         return send(res, 200, { ...summary(), deleted: true, photo });
       }
+      // Volunteer setup (R3.2): the number from the printed sheet, sent once by the new account itself, on the day it is made.
+      if (req.method === 'POST' && path === '/api/setup-by') {
+        const b = await readJson(req);
+        const code = String(b.v || '').toUpperCase().replace(/[^V0-9]/g, '').replace(/^V?0*(\d{1,4})$/, (_, n) => 'V-' + n.padStart(3, '0'));
+        const v = store.volunteers.find(x => x.code === code);
+        if (!v) return send(res, 400, { error: 'This volunteer number is not known.' });
+        if (store.setups[cur.account.id]) return send(res, 200, { setUpWith: store.setups[cur.account.id].v });
+        if (now() - cur.account.created > SETUP_MS) return send(res, 400, { error: 'A volunteer number can be added only on the day the account is made.' });
+        store.setups[cur.account.id] = { v: v.code, at: new Date(now()).toISOString() }; save();
+        return send(res, 201, { setUpWith: v.code });
+      }
+      if (path === '/api/admin' || path.startsWith('/api/admin/')) {
+        if (!adminKeys.has(cur.account.key)) return send(res, 403, { error: 'This page is only for the Abhilekh team.' });
+        if (req.method === 'GET' && path === '/api/admin') return send(res, 200, volunteerReport());
+        if (req.method === 'POST' && path === '/api/admin/volunteers') {
+          const b = await readJson(req);
+          const name = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+          if (!name) return send(res, 400, { error: 'Type the volunteer’s name.' });
+          const code = 'V-' + String(store.volunteers.length + 1).padStart(3, '0');
+          store.volunteers.push({ code, name, created: new Date(now()).toISOString() }); save();
+          return send(res, 201, volunteerReport());
+        }
+        return send(res, 404, { error: 'not found' });
+      }
       if (req.method === 'POST' && path === '/api/account/delete') {
         const b = await readJson(req);
         if (b.confirm !== 'DELETE') return send(res, 400, { error: 'Type DELETE to confirm.' });
@@ -465,6 +519,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         if (store.notices) delete store.notices[cur.account.id];
         store.shares = store.shares.filter(s => s.ownerId !== cur.account.id);
         store.abroad = store.abroad.filter(f => f.ownerId !== cur.account.id && f.viewerId !== cur.account.id);
+        delete store.setups[cur.account.id];
         const photos = { deleted: 0, trashed: 0, failed: 0, kept: 0 };
         for (const ref of refs) photos[await removePhoto(ref)]++;
         auth.removeAccount(res, cur.account); // saves; clears the sign-in cookies
@@ -686,7 +741,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log('Photos: ' + (photos || testMode ? 'on' : 'off (PHOTOS_ENABLED)') + '; originals kept in ' + (originals ? 'Google Drive' : join(dataDir, 'originals')));
   let backup = null; // set below; every save tells it the store changed
   const app = createApp({ storePath: join(dataDir, 'store.json'), testMode, photos, originals, readers, readingLimits: rs.limits, readyNotice: rs.notice, sms, mail, google, rp, secureCookies: process.env.INSECURE_COOKIES !== '1', onSave: () => backup?.changed(),
-    helpWhatsapp: (process.env.HELP_WHATSAPP || '').replace(/\D/g, '') || null }); // Help › Contact us; hidden until set
+    helpWhatsapp: (process.env.HELP_WHATSAPP || '').replace(/\D/g, '') || null, // Help › Contact us; hidden until set
+    admins: (process.env.ADMIN_ACCOUNTS || '').split(',').map(x => x.trim()).filter(Boolean) }); // the volunteer count page; nobody until set
   // Daily backup of store.json: local copies in DATA_DIR/backups, plus Google Drive when both Google settings are set.
   let uploader = null;
   if (process.env.GOOGLE_BACKUP_SA_JSON && process.env.GOOGLE_BACKUP_FOLDER_ID) {

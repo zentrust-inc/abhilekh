@@ -33,6 +33,11 @@ Every example in this guide is invented (SAMPLE).
 21. [When something goes wrong](#21-when-something-goes-wrong)
 22. [Emergency card](#22-emergency-card)
 23. [Read aloud](#23-read-aloud)
+24. [Put Abhilekh on your home screen](#24-put-abhilekh-on-your-home-screen)
+25. [Photograph a paper with no signal](#25-photograph-a-paper-with-no-signal)
+26. [Set up with a health volunteer, and Getting started](#26-set-up-with-a-health-volunteer-and-getting-started)
+27. [Family abroad](#27-family-abroad)
+28. [Same names on earlier papers](#28-same-names-on-earlier-papers)
 
 ## 1. Open Abhilekh
 
@@ -410,11 +415,13 @@ A card with what someone helping you in an emergency may need: your name, blood 
 
 After that, Home shows **Emergency card**. Tap it to show it full screen. **Print** makes a paper copy for your wallet. **Change** lets you pick again; **Remove the card** deletes it.
 
-The card has no link and no QR code, so it opens nothing else. For now it shows inside Abhilekh after you sign in; it does not show on the phone's lock screen.
+The card has no link and no QR code, so it opens nothing else.
+
+On the full-screen card, **Picture for the lock screen** makes a picture of the card with only the lines you picked. Tap **Save the picture** (or **Share or save to Photos**), open it in your phone's Photos or Gallery, and choose it as the lock-screen wallpaper. Anyone who picks up your phone can see this picture without your PIN, so it shows only what you chose. When you change the card, make the picture again.
 
 ## 23. Read aloud
 
-When it is switched on, each line has a **Read aloud** button that says the line as printed: the name, value, unit, printed range and any printed flag (a flag "H" is said as "H"). Pressing and holding a big button also reads it. The voice is not chosen yet, so for now the button does not show.
+Each line has a **Read aloud** button that says the line as printed: the name, value, unit, printed range and any printed flag (a flag "H" is said as "H"). Pressing and holding a big button also reads it. It uses your phone's own voice, so nothing is sent anywhere to be read. If the phone has no Nepali voice, it reads as best it can; a Nepali voice can be added in the phone's settings.
 
 ## 24. Put Abhilekh on your home screen
 
@@ -428,23 +435,29 @@ When it arrives, the server checks that the photo is the same one the phone took
 
 If Abhilekh opens with no signal at all, the "no signal" screen still lets you photograph a paper for the person you last had open.
 
-## 26. A health volunteer adds papers for you
+## 26. Set up with a health volunteer, and Getting started
 
-A health volunteer (SAMPLE: Sita) can photograph papers for you on her own phone.
+A health volunteer can help you start, on **your own phone**. She gives you a printed sheet with a QR code and her volunteer number (SAMPLE: V-012).
 
-1. On Home, tap **Helpers**, then **Give a code to a new helper**.
-2. Tell her the 8-letter code. It works once, for 24 hours.
-3. On her phone she taps **I am a helper**, types the code and her name, and taps **Start helping**.
+1. Scan the QR with your own phone's camera. Abhilekh opens.
+2. Sign up with your own mobile number and the SMS code.
+3. Make your own PIN. Do not tell it to anyone, not even the volunteer.
 
-Each paper she adds shows **Added by Sita, helper**. She sees only whether each photo is waiting or checked by you; she never sees what the papers say. Nothing joins your record until you check the paper and type your own PIN (or use fingerprint or face).
+Your account keeps only that it was set up with that volunteer number. The volunteer gets no access to your papers, now or later, and nothing is saved on her phone.
 
-To stop her at any time: **Helpers**, then **Remove**. No PIN is needed. Up to 5 helpers can add papers for one person.
+For the first days, Home shows **Getting started**: add your first paper, look at the doctor screen, hear a paper read aloud, and add the family you look after. Each step is ticked when you have done it. Do them in any order, or not at all. **Hide this** puts it away.
 
-## 27. Reminders copied from the prescription
+## 27. Family abroad
 
-On a checked prescription, each medicine line has **Remind me**. The reminder shows the line exactly as written on the paper. You pick the times (from one to six); Abhilekh does not choose them for you and gives no advice. **Stop this reminder** ends it at once.
+A son or daughter far away can look at the papers you choose, on their own phone, with their own Abhilekh account.
 
-For now reminders are shown on Home and nothing is sent to your phone. How they reach you (for example SMS or a voice call) is not chosen yet.
+1. On Home, tap **Family abroad**.
+2. Type their name, tick the papers they may see, pick **Look for 30, 90 or 365 days**, type your PIN and tap **Make a code**.
+3. Tell them the code. It works once, for 24 hours. They sign in to Abhilekh on their own phone and type it under **Records I can look at**.
+
+They see only the papers you ticked, exactly as printed, and **See the original photo**. Every page carries their name and the time, and there is no download. They cannot add, change or share anything.
+
+**Who looked** lists each time they opened the papers. **Change papers** (with your PIN) changes what they see. **Remove** ends it at once, with no PIN. It also ends by itself on the last day you picked. Up to 5 family members can look at one person's papers.
 
 ## 28. Same names on earlier papers
 

@@ -2,6 +2,18 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 18 Dec 2026 (night) — R3 changed to Dr. Shrestha's direction (same pull request #90, not merged or deployed)
+
+- His rules for building the apps, in his words: "no more lawyer or any mandatory legal advice is needed to build our apps"; "Our apps do not give reminders or follow-ups". The R3 pull request was changed to match. Not deployed; no live setting changed.
+- Reminders taken out everywhere: no route, no fields in the record, no buttons, no guide section. The decision on a reminder channel is gone.
+- Helper codes taken out: he pointed out that photos a volunteer takes stay on the volunteer's phone, so removing her does not remove them. In their place, volunteer setup (R3.2): the team adds a volunteer on a new team-only page (/admin, open only to the accounts in the ADMIN_ACCOUNTS setting, which is not set yet) and prints her one-page Nepali sheet with a QR and her number (V-001). The resident scans it with their own phone and signs up there; the number is kept on that phone and sent once after sign-up, only on the account's first day. The account keeps only "set up with V-001"; the volunteer gets no access to any record. The team page shows, per volunteer and per Kathmandu month, the accounts that count: phone confirmed by SMS, own PIN set, first paper added. No resident's name, number or paper is on it. A sample sheet is in docs/guides/volunteer-sheet.ne.md.
+- Getting started: for an account's first 30 days, Home shows the first steps (sign up, own PIN, first paper, the doctor screen, read aloud, family), each ticked from what was done, with **Hide this**. No reminders: it is only shown on Home.
+- Read aloud uses the phone's own voice (speechSynthesis), Nepali voice if the phone has one; nothing is sent anywhere to be read. The buttons now show on the app.
+- R3.5 Family abroad built: with the PIN, the patient picks a name, the papers and 30, 90 or 365 days, and gets a one-time code (24 hours). The family member types it under **Records I can look at** in their own account and can only look: the chosen papers as printed and the original photo, with their name and the time over every page, no download. Every open is logged under **Who looked**. **Remove** with no PIN; it also ends on the last day. Up to 5 per person.
+- Lock-screen picture: the emergency card can be saved as a picture (only the lines the patient picked, no link or QR) to set as the lock-screen wallpaper.
+- Tests: 184 of 184 with the real jpeg-js (new: no reminders, family abroad, its limits, lock-screen picture, volunteer setup and counts, the team page). The new screens were driven in a test browser (jsdom) against a test server: team page and printed sheet, a resident arriving from the QR, Getting started in both languages, family abroad from code to the look-only view, the lock-screen picture.
+- Guides updated in English and Nepali (patient guide sections 22, 23, 26, 27; family helper guide section 7; support guide).
+
 ## 18 Dec 2026 (evening) — R3 anywhere built (pull request, not merged or deployed)
 
 - R2 (#89) was merged by Dr. Shrestha and is not deployed. He then said "Build R3". Built R3.1 to R3.4 of the PRD on branch r3-anywhere. Not deployed; no live setting changed.

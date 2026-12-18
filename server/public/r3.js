@@ -1,4 +1,4 @@
-// R3, anywhere (18 Dec 2026): the installable app, photos taken with no signal,
+// R3, anywhere (18 Dec 2026): the installable app, photos taken with no signal, volunteer setup and a first-time guide,
 // family abroad (read-only), the lock-screen card picture, and the same names on earlier papers. Loaded after patient.js and r2.js, and
 // uses patient.js helpers (el, $, REC, api, post, load, paint, paintForm, fmt, GUEST, tab, F, NOWY, bsOrder, ME).
 //
@@ -234,11 +234,57 @@ function earlier(card,p){
   card.append(el('button',{class:'orig',type:'button',onclick:e=>{const o=body.style.display==='none';body.style.display=o?'':'none';e.target.textContent=o?'Hide earlier papers':'Same names on earlier papers ('+hits.length+')'}},'Same names on earlier papers ('+hits.length+')'),body);
 }
 
+// ---------------------------------------------------------------- R3.2 volunteer setup and first-time guide
+// A health volunteer's printed sheet carries a QR to /?v=V-012. The number waits on this phone and is sent once, by the
+// new account itself. The account keeps only "set up with V-012"; the volunteer never gets any access to the record.
+const VKEY='abhVolunteer';
+(()=>{try{const v=new URLSearchParams(location.search).get('v');if(v&&/^v-?\d{1,4}$/i.test(v.trim())){localStorage.setItem(VKEY,v.trim().toUpperCase());history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}})();
+let vSending=false;
+async function sendVolunteer(){
+  let v=null;try{v=localStorage.getItem(VKEY)}catch(e){}
+  if(!v||vSending||GUEST||!ME)return;vSending=true;
+  try{await post('/api/setup-by',{v});try{localStorage.removeItem(VKEY)}catch(e){}}
+  catch(e){if(e&&e.status)try{localStorage.removeItem(VKEY)}catch(x){}} // kept, to send again, only when there was no signal
+  vSending=false;
+}
+// The guide: a few first steps, each ticked from what the person has done. Shown for a new account until it is closed.
+const GKEY=()=>'abhGuide|'+acctKey();
+const gGet=()=>{try{return JSON.parse(localStorage.getItem(GKEY())||'{}')}catch(e){return {}}};
+const gSet=k=>{if(!ME)return;try{const g=gGet();if(g[k])return;g[k]=1;localStorage.setItem(GKEY(),JSON.stringify(g))}catch(e){}};
+document.addEventListener('abhSpoke',()=>gSet('heard'));
+document.addEventListener('abhDoctor',()=>gSet('doctor'));
+function guide(){
+  const g=gGet();
+  if(!ME||g.closed||!ME.created||Date.now()-Date.parse(ME.created)>30*864e5)return null;
+  const own=REC.docs.some(d=>d.origin!=='sample')||(REC.papers||[]).length>0;
+  const voice=!!(REC.voice&&window.speechSynthesis);
+  const steps=[
+    {done:true,t:'Sign up with your own phone number'},
+    {done:true,t:'Set your own PIN. Keep it to yourself.'},
+    {done:own,t:'Add your first paper',go:()=>{tab('home');const b=$('tilePhoto');if(b&&!b.disabled&&$('addPaper').style.display==='none')b.click();$('addPaper').scrollIntoView({block:'nearest'})}},
+    {done:!!g.doctor,t:'Look at the doctor screen',go:()=>{gSet('doctor');tab('share');paint()}},
+    voice?{done:!!g.heard,t:'Hear a paper read aloud',go:()=>{tab('papers')},note:'Open a checked paper and tap Read aloud. It uses the phone’s own voice.'}:null,
+    {done:(REC.people||[]).length>1,t:'Add the family you look after',go:()=>{tab('home');$('personBtn').click()}}
+  ].filter(Boolean);
+  const left=steps.filter(x=>!x.done).length;
+  const box=el('div',{class:'card guide'},el('b',{},left?'Getting started':'All set'),el('p',{class:'mute',style:'margin:4px 0 8px'},left?'A few first steps. Do them in any order, or not at all.':'You have done the first steps.'));
+  const ol=el('ol',{class:'gsteps'});
+  for(const x of steps){
+    const li=el('li',{class:x.done?'done':''},el('span',{class:'gmark','aria-hidden':'true'},x.done?'\u2713':''));
+    li.append(x.go&&!x.done?el('button',{class:'orig',type:'button',onclick:x.go},x.t):el('span',{},x.t));
+    if(x.note&&!x.done)li.append(el('div',{class:'mute'},x.note));
+    ol.append(li);
+  }
+  box.append(ol,el('button',{class:'orig',type:'button',onclick:()=>{try{const g2=gGet();g2.closed=1;localStorage.setItem(GKEY(),JSON.stringify(g2))}catch(e){}paint()}},left?'Hide this':'Done'));
+  return box;
+}
+
 // ---------------------------------------------------------------- Home
 function home(hc){
   if(GUEST||!REC.docs)return;
-  remember();
+  remember();sendVolunteer();
   hc.prepend(queueBox());count();
+  const gd=guide();if(gd)hc.prepend(gd);
   const fs=(REC.abroad||[]).filter(f=>f.state!=='ended');
   hc.append(el('button',{class:'card',type:'button',style:'width:100%;text-align:left;font-weight:400;color:var(--ink)',onclick:abroad},
     el('b',{},fs.length?'Family abroad: '+fs.map(f=>f.name).join(', '):'Family abroad'),el('div',{class:'mute'},'Let a family member far away look at papers you choose')));
@@ -248,5 +294,5 @@ function home(hc){
   flush();
 }
 
-window.R3={upload,flush,count,down,home,abroad,looking,look,lockLines,lockPicture,earlier,namesOf,closeFs};
+window.R3={upload,flush,count,down,home,guide,sendVolunteer,abroad,looking,look,lockLines,lockPicture,earlier,namesOf,closeFs};
 })();

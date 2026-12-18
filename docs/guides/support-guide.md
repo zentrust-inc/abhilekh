@@ -110,6 +110,7 @@ Say exactly what the app's Help says:
 - **"Can the doctor keep my papers?"** There is no download or print button and every page has a watermark. A web page cannot stop a screenshot.
 - **"Do I still need the paper?"** Keep it if you can. A hospital or office may ask for it.
 - **"Can I keep my mother's papers?"** Yes, up to 6 people in one account. See the [family helper guide](family-helper-guide.md).
+- **"I am a health volunteer. How do I help someone start?"** Give them your printed sheet. They scan the QR with their own phone, sign up with their own number and make their own PIN; you never type it and never see their papers. Their account keeps only your volunteer number. See the sample [volunteer sheet](volunteer-sheet.ne.md).
 - **"What does it cost?"** It is free.
 
 ## 9. When to contact support

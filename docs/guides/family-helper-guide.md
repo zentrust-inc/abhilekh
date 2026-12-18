@@ -64,6 +64,8 @@ Each share belongs to the person it was made for. In **Sharing** you see only th
 - The person cannot sign in to your account separately. If they want their own account later, they sign up themselves. Abhilekh cannot yet move papers from one account to another.
 - Deleting your account deletes every person in it, with all their papers and shares.
 
-## 7. Health volunteers (helper mode)
+## 7. Health volunteers, and family abroad
 
-A health volunteer who is not family can add photos for someone without holding their PIN. The patient gives a one-time code from **Helpers** on Home; the volunteer types it under **I am a helper** on her own phone. She sees only whether each photo is waiting or checked, never what it says, and nothing joins the record until the patient checks it and types their own PIN. The patient can remove her at any time with no PIN. See the [patient guide](patient-guide.md), section 26.
+**Health volunteers** help a resident start on the resident's own phone. The volunteer hands over a printed sheet with a QR code and her volunteer number (SAMPLE: V-012). The resident scans it, signs up with their own mobile number and makes their own PIN. The account keeps only "set up with V-012". The volunteer gets no access to the papers and nothing is saved on her phone. See the [patient guide](patient-guide.md), section 26, and the sample [volunteer sheet](volunteer-sheet.ne.md).
+
+**Family abroad**: a son or daughter far away can look at papers the patient chooses, on their own phone, for 30, 90 or 365 days. They can only look; the patient sees each time they opened the papers and can remove them at any time with no PIN. See the [patient guide](patient-guide.md), section 27.
