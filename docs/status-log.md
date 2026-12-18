@@ -2,6 +2,17 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 18 Dec 2026 (11:49 UTC, 17:34 Nepal time) — R4 deployed to the live app
+
+- Dr. Shrestha said "Deploy R4 to live". Deployed main at 84ca5c7 (R4: #92 to #97) to the Azure app abhilekh-share-sample. Full server suite passed on main first: 200 of 200 (Node 22, real jpeg-js).
+- Before: the 8 live files to be replaced matched the R3 deploy (5f9e9bc) exactly, and none of the new files were there yet. The 8 were copied to /home/data/deploy-backups/20261218-1150-before-r4/ and each copy was read back and matched.
+- Uploaded 18 files from GitHub at 84ca5c7: server.mjs, originals.mjs and the new checkin.mjs, fhir.mjs, handover.mjs, pack.mjs, shl.mjs, packs/np.json, packs/sample.json; in public/, help.js, i18n.js, patient.html, patient.js, style.css, sw.js and the new r4.js, shl.html, shl.js. Each was read back from the server and its SHA-256 matched the repository. No new package.
+- No app setting changed (ABHILEKH_PACK is not set, so the Nepal pack is used). App restarted from the portal at 11:47 UTC.
+- Start-up log at 11:49 UTC is clean and the same as at the R3 deploy: SMS akash, Google sign-in on, passkeys on, reading on (US$0.10 a page, US$20 a month), ready notice off, photos on, backup uploaded, register 13,534 names.
+- Checked live, signed out, no patient data: /healthz 200; /api/me 401; the served r4.js, shl.js, patient.js, i18n.js, help.js, style.css, sw.js and the /shl page match 84ca5c7 by SHA-256; the start page shows My records, Clinic or doctor and Demo with "Country pack Nepal"; /api/pack answers; the Demo record carries the voice setting and Read aloud shows on its medicine lines; POST /api/checkin without the check-in header is refused (400); an unknown check-in or handover asks for sign-in (401); an unknown share link is 404.
+- Not checked live: a real check-in or paper sent from an Aangan PC, a SMART Health Link opened in a reader app, Waiting for you on a signed-in account, and a real phone.
+- Rollback if needed: copy the 8 files back from the backup folder, delete the 10 new files and the packs folder, restart.
+
 ## 18 Dec 2026 (17:10 Nepal time) — R4 connected built and merged (not deployed); PRD v1.1 saved
 
 - Dr. Shrestha's R4 brief: build all of R4 from the PRD as pull requests, no deploy until he says yes. Built in parts; he reviewed and merged each one: Abhilekh #92 (read aloud in Demo), #93 (R4.2 papers back from the clinic wait under Waiting for you), #94 (R4.3 QR check-in, Abhilekh side), #95 (R4.4 SMART Health Links with FHIR R4 and the International Patient Summary), #96 (R4.6 one front door, R4.7 country packs); Aangan #111 (send a paper to the patient's Abhilekh), #112 (check in at the desk) and #113 (test fix). Nothing deployed to app.abhilekh.org; no live setting changed. Aangan #111 and #112 change the Aangan phone site; merging them ran its Cloudflare build (aangan-clinic, passed), so clinic.abhilekh.org probably shows them now (not checked from here). Aangan's desk check-in and send-back work only once Abhilekh #93 and #94 are deployed.
