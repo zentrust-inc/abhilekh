@@ -1,6 +1,5 @@
-// R2.2 Read aloud (18 Dec 2026): turns one checked line into the words a voice would say. Pure functions, no page
-// access, so the tests can load this file on its own. Which voice speaks waits on a decision (PRD open decision 5),
-// so nothing here plays sound; public/r2.js passes these words to the voice once one is chosen.
+// R2.2 Read aloud (18 Dec 2026): turns one checked line into the words the phone's own voice says. Pure functions, no
+// page access, so the tests can load this file on its own. public/r2.js passes these words to the phone's voice.
 //
 // Rules this file keeps (Never-break):
 // - No advice. Only what the paper prints is said: the name, the value, the unit, the printed range and any printed

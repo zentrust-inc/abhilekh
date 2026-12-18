@@ -1,12 +1,12 @@
-// R3, anywhere (18 Dec 2026): the installable app, photos taken with no signal, helper mode for health volunteers,
-// reminders copied from the prescription, and the same names on earlier papers. Loaded after patient.js and r2.js, and
+// R3, anywhere (18 Dec 2026): the installable app, photos taken with no signal,
+// family abroad (read-only), the lock-screen card picture, and the same names on earlier papers. Loaded after patient.js and r2.js, and
 // uses patient.js helpers (el, $, REC, api, post, load, paint, paintForm, fmt, GUEST, tab, F, NOWY, bsOrder, ME).
 //
 // Rules this file keeps (Never-break):
 // - The image is the record: a photo waits on the phone exactly as taken, and is refused if its SHA-256 changes on the way.
-// - The patient confirms: a paper a helper added needs the patient's own PIN before it joins the record.
-// - The patient controls access: removing a helper and stopping a reminder are one tap, with no PIN.
-// - No advice: a reminder says only what the paper prints. The times are the patient's own; none is suggested.
+// - The patient confirms: family abroad and the lock-screen picture show only what the patient picked.
+// - The patient controls access: removing a family member is one tap, with no PIN.
+// - No advice and no reminders: Abhilekh never tells anyone what to do or when. It is theirs to use or not.
 (function(){
 // ---------------------------------------------------------------- R3.1 installable app
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
@@ -28,11 +28,11 @@ const drop=id=>tx('readwrite',s=>s.delete(id));
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const sha=async f=>{try{return hex(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()))}catch(e){return null}};
 let QN=0;
-// One photo: to the person in view, or (helper) to the person the volunteer helps. Kept on the phone when there is no signal.
+// One photo, for the person in view (or the person it was taken for). Kept on the phone when there is no signal.
 async function upload(f,to){
   to=to||{};const h=await sha(f);
-  const send=()=>api(to.helper?'/api/helping/'+to.helper+'/papers':'/api/papers',{method:'POST',headers:{'content-type':f.type||'image/jpeg','x-abhilekh-upload':'1',...(h?{'x-abhilekh-sha256':h}:{}),...(!to.helper&&to.person?{'x-abhilekh-person':to.person}:{})},body:f});
-  const later=async()=>{await put({acct:acctKey(),person:to.person||(REC&&REC.person)||null,helper:to.helper||null,blob:f,type:f.type||'image/jpeg',sha:h,added:new Date().toISOString(),tries:0,err:''});await count();return {queued:true}};
+  const send=()=>api('/api/papers',{method:'POST',headers:{'content-type':f.type||'image/jpeg','x-abhilekh-upload':'1',...(h?{'x-abhilekh-sha256':h}:{}),...(to.person?{'x-abhilekh-person':to.person}:{})},body:f});
+  const later=async()=>{await put({acct:acctKey(),person:to.person||(REC&&REC.person)||null,blob:f,type:f.type||'image/jpeg',sha:h,added:new Date().toISOString(),tries:0,err:''});await count();return {queued:true}};
   if(to.noQueue)return send(); // sending from the queue: a failure leaves it where it is
   if(navigator.onLine===false)return later();
   try{return await send()}catch(e){if(!e.status)return later();throw e}
@@ -45,8 +45,8 @@ async function flush(){
     for(const x of await all()){
       const f=new File([x.blob],'photo',{type:x.type});
       try{const h=await sha(f);if(x.sha&&h&&h!==x.sha)throw Object.assign(new Error('This photo changed on the phone. It was not sent.'),{status:422});
-        const r=await upload(f,{person:x.person,helper:x.helper,noQueue:true});
-        await drop(x.id);sent++;if(!x.helper&&r.docs)REC=r}
+        const r=await upload(f,{person:x.person,noQueue:true});
+        await drop(x.id);sent++;if(r.docs)REC=r}
       catch(e){if(!e.status)break;x.tries=(x.tries||0)+1;x.err=e.message;await put(x)}
     }
   }finally{flushing=false}
@@ -66,7 +66,7 @@ function paintQueue(box){
   all().then(xs=>xs.forEach(x=>{
     const u=URL.createObjectURL(x.blob);
     list.append(el('div',{class:'qrow'},el('img',{src:u,alt:'A photo waiting to be sent',class:'qthumb'}),
-      el('div',{},el('div',{},'Taken '+fmt(x.added)+(x.helper?' · as a helper':'')),x.err?el('div',{class:'mute',style:'color:#a01212'},x.err):el('div',{class:'mute'},'Will send when there is signal'),
+      el('div',{},el('div',{},'Taken '+fmt(x.added)),x.err?el('div',{class:'mute',style:'color:#a01212'},x.err):el('div',{class:'mute'},'Will send when there is signal'),
         el('button',{class:'orig',type:'button',onclick:async()=>{await drop(x.id);URL.revokeObjectURL(u);count()}},'Remove from this phone'))));
   }));
 }
@@ -82,86 +82,135 @@ function down(){
   const msg=el('div',{class:'mute','aria-live':'polite'});
   inp.onchange=async()=>{const fs=[...inp.files];inp.value='';
     for(const f of fs){if(f.size>15*1024*1024){msg.textContent='This photo is larger than 15 MB.';continue}
-      const h=await sha(f);await put({acct:last.acct,person:last.person,helper:null,blob:f,type:f.type||'image/jpeg',sha:h,added:new Date().toISOString(),tries:0,err:''})}
+      const h=await sha(f);await put({acct:last.acct,person:last.person,blob:f,type:f.type||'image/jpeg',sha:h,added:new Date().toISOString(),tries:0,err:''})}
     const n=(await tx('readonly',s=>s.getAll())).filter(x=>x.acct===last.acct).length;
     msg.textContent=n===1?'1 photo will send when there is signal':n+' photos will send when there is signal'};
   d.append(el('div',{class:'r3down card'},el('b',{},'No signal'),el('p',{class:'mute'},'You can still photograph a paper for the person you last had open. It waits on this phone and sends when there is signal.'),
     el('button',{class:'go',type:'button',onclick:()=>inp.click()},'Take a photo of a paper'),inp,msg));
 }
 
-// ---------------------------------------------------------------- R3.2 helper mode
+// ---------------------------------------------------------------- full-screen panels
 let FS=null;
 const closeFs=()=>{if(FS){FS.remove();FS=null}};
 const fsBox=(label,...kids)=>{closeFs();if(window.R2)R2.closeFs();FS=el('div',{class:'fs',role:'dialog','aria-modal':'true','aria-label':label},el('div',{class:'fsbody'},...kids,el('button',{class:'go',type:'button',onclick:closeFs},'Close')));document.body.append(FS);return FS};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeFs()});
 const who=()=>REC.label?REC.label.replace(/^papers of\s+/i,''):'this person';
-// The patient's side: who may add papers for the person in view, a one-time code for a new helper, and Remove.
-function helpers(){
-  const list=el('div',{}),codeBox=el('div',{}),err=el('div',{class:'mute',style:'color:#a01212'});
-  const paintList=()=>{list.replaceChildren();const hs=REC.helpers||[];
-    if(!hs.length)list.append(el('p',{class:'mute'},'No helper can add papers for '+who()+'.'));
-    for(const h of hs)list.append(el('div',{class:'res'},el('div',{},el('b',{},h.name+', helper'),el('div',{class:'mute'},'Since '+fmt(h.created)+' · '+h.added+' photo'+(h.added===1?'':'s')+' added')),
-      el('button',{class:'sec danger',type:'button',onclick:async e=>{e.target.disabled=true;try{REC=await post('/api/helpers/'+h.id+'/remove',{});paint();paintList()}catch(x){err.textContent=x.message;e.target.disabled=false}}},'Remove')))};
-  paintList();
-  fsBox('Helpers',el('h1',{},'Helpers for '+who()),
-    el('p',{class:'sub'},'A health volunteer can photograph papers for '+who()+'. Each one is marked with the helper’s name. Nothing joins the record until '+who()+' checks it and types their own PIN. The helper never sees what the papers say.'),
-    list,err,
-    el('button',{class:'go',type:'button',onclick:async e=>{e.target.disabled=true;err.textContent='';try{const c=await post('/api/helpers/invite',{});
-      codeBox.replaceChildren(el('div',{class:'card'},el('div',{class:'mute'},'Code for the helper'),el('div',{class:'hcode'},c.code.replace(/(....)(....)/,'$1 $2')),
-        el('div',{class:'mute'},'Works once, until '+fmt(c.expires)+'. The helper types it in Abhilekh on their own phone, under I am a helper.')))}catch(x){err.textContent=x.message}e.target.disabled=false}},'Give a code to a new helper'),codeBox);
-}
-// The volunteer's side: join with a code, then add photos for each person. Only waiting or checked is ever shown.
-async function helping(){
-  const body=el('div',{}),err=el('div',{class:'mute',style:'color:#a01212'});
-  const paintH=hs=>{body.replaceChildren();
-    for(const h of hs){
-      const inp=el('input',{type:'file',accept:'image/*',capture:'environment',multiple:'',style:'display:none'}),msg=el('div',{class:'mute','aria-live':'polite'});
-      inp.onchange=async()=>{const fs=[...inp.files];inp.value='';let n=0,q=0;
-        for(const f of fs){if(f.size>15*1024*1024){msg.textContent='This photo is larger than 15 MB.';continue}
-          try{const r=await upload(f,{helper:h.id});if(r.queued)q++;else{n++;if(r.helping)hs=r.helping}}catch(x){msg.textContent=x.message}}
-        paintH(hs);const m=body.querySelector('[data-h="'+h.id+'"] .mute[aria-live]');if(m)m.textContent=[n?n+' kept':'',q?q+' will send when there is signal':''].filter(Boolean).join(' · ')};
-      body.append(el('div',{class:'card','data-h':h.id},el('b',{},'Papers for '+(h.name||'this person')),
-        el('div',{class:'mute'},'Added by you. They join the record only after the patient checks them.'),
-        el('button',{class:'go',type:'button',onclick:()=>inp.click()},'Take a photo of a paper'),inp,msg,
-        el('ul',{class:'log'},...h.papers.map(p=>el('li',{},fmt(p.added)+' · '+(p.checked?'Checked by the patient':'Waiting for the patient to check'))))));
-    }
-  };
-  const code=el('input',{type:'text',autocomplete:'off',inputmode:'text',maxlength:'12','aria-label':'Code from the patient',placeholder:'Code from the patient'});
-  const name=el('input',{type:'text',autocomplete:'name',maxlength:'40','aria-label':'Your name',placeholder:'Your name, as the patient knows you'});
-  fsBox('I am a helper',el('h1',{},'I am a helper'),
-    el('p',{class:'sub'},'For health volunteers who add papers for a patient. You see only whether each photo is waiting or checked.'),
-    body,el('div',{class:'card'},el('b',{},'Help a new person'),code,name,err,
-      el('button',{class:'sec',type:'button',onclick:async e=>{e.target.disabled=true;err.textContent='';try{const r=await post('/api/helping/join',{code:code.value,name:name.value});code.value='';paintH(r.helping)}catch(x){err.textContent=x.message}e.target.disabled=false}},'Start helping')));
-  try{paintH((await api('/api/helping')).helping)}catch(e){err.textContent=e.message}
-}
-// On a paper a helper added: its mark, and the patient's PIN before it joins the record.
-function paperTag(card,p){if(p.addedBy)card.insertBefore(el('div',{class:'chip helper'},'Added by '+p.addedBy.name+', helper'),card.children[1]||null)}
-function pinField(view,go){
-  const pin=el('input',{type:'password',inputmode:'numeric',autocomplete:'off',maxlength:'6','aria-label':'Your own PIN'});
-  view.insertBefore(el('div',{class:'card'},el('b',{},'A helper added this paper'),el('div',{class:'mute'},'Type your own PIN to add it to your record. Use fingerprint or face if it is on for this phone.'),pin),go);
-  return pin;
+const red=()=>el('div',{class:'mute',style:'color:#a01212'});
+const paperName=d=>[(d.title||'Paper'),'Paper dated '+(d.date||'(no date on the paper)'),d.facility].filter(Boolean).join(' · ');
+const pinBox=()=>el('input',{type:'password',inputmode:'numeric',autocomplete:'off',maxlength:'6','aria-label':'Your PIN',placeholder:'Your PIN'});
+function paperPicks(box,chosen){
+  const ds=REC.docs||[];
+  if(!ds.length){box.append(el('div',{class:'mute'},'No checked papers yet.'));return ()=>[]}
+  const xs=ds.map(d=>{const x=el('input',{type:'checkbox'});x.checked=(chosen||[]).includes(d.id);box.append(el('label',{class:'chk'},x,' '+paperName(d)));return x});
+  return ()=>ds.filter((_,i)=>xs[i].checked).map(d=>d.id);
 }
 
-// ---------------------------------------------------------------- R3.3 reminders copied from the prescription
-const medOf=x=>{const d=REC.docs.find(d=>d.id===x.doc);const m=d&&(d.medicines||[])[x.i];return m?{d,m}:null};
-const said=m=>[m.as_written,m.dose,m.duration].filter(Boolean).join(' · ');
-function remind(d,i){
-  const m=d.medicines[i],was=(REC.reminders||[]).find(x=>x.doc===d.id&&x.i===i);
-  const times=el('div',{class:'rtimes'}),err=el('div',{class:'mute',style:'color:#a01212'});
-  const addT=v=>{if(times.children.length>=6)return;const t=el('input',{type:'time',value:v||'','aria-label':'Time'});times.append(el('div',{class:'row'},t,el('button',{class:'orig',type:'button',onclick:e=>e.target.parentNode.remove()},'Remove')))};
-  (was?was.times:[]).forEach(addT);if(!was)addT('');
-  const ch=REC.remind&&REC.remind.channel;
-  fsBox('Reminder',el('h1',{},'Reminder'),
-    el('div',{class:'card'},el('div',{class:'mute'},'Exactly as written on the paper dated '+(d.date||'(no date on the paper)')),el('div',{class:'ebig'},said(m))),
-    el('p',{class:'sub'},'Pick the times. Abhilekh does not choose them for you.'),times,
-    el('button',{class:'orig',type:'button',onclick:()=>addT('')},'Add a time'),err,
-    el('button',{class:'go',type:'button',onclick:async e=>{e.target.disabled=true;err.textContent='';
-      const ts=[...times.querySelectorAll('input')].map(t=>t.value).filter(Boolean);
-      try{REC=await post('/api/reminders',{doc:d.id,i,times:ts});closeFs();paint()}catch(x){err.textContent=x.message;e.target.disabled=false}}},'Save the times'),
-    was?el('button',{class:'go danger',type:'button',onclick:async e=>{e.target.disabled=true;try{REC=await post('/api/reminders/'+was.id+'/stop',{});closeFs();paint()}catch(x){err.textContent=x.message;e.target.disabled=false}}},'Stop this reminder'):'',
-    el('p',{class:'mute'},ch?'Reminders reach you by '+ch+'.':'How reminders reach you is not chosen yet. For now they are shown in the app, and nothing is sent.'));
+// ---------------------------------------------------------------- R3.5 family abroad, read-only
+// The patient's side: who may look, which checked papers, until when, every time they looked, and Remove (no PIN).
+const stateText=f=>f.state==='live'?'Can look until '+fmt(f.until):f.state==='waiting'?'Waiting for them to type the code':f.state==='unused'?'The code was not used. Remove this and make a new one.':'Ended on '+fmt(f.until);
+function abroad(){
+  const list=el('div',{}),codeBox=el('div',{}),err=red();
+  const paintList=()=>{list.replaceChildren();const fs=REC.abroad||[];
+    if(!fs.length)list.append(el('p',{class:'mute'},'No family member can look at the papers of '+who()+'.'));
+    for(const f of fs){
+      const card=el('div',{class:'card'},el('b',{},f.name),el('div',{class:'mute'},stateText(f)),el('div',{class:'mute'},'Can see '+f.docs.length+' paper'+(f.docs.length===1?'':'s')));
+      const log=el('ul',{class:'log'},...(f.opens.length?f.opens.map(o=>el('li',{},(o.what==='original'?'Opened an original photo':'Opened the papers')+' · '+fmt(o.at))):[el('li',{},'Not opened yet')]));
+      card.append(el('div',{class:'mute',style:'margin-top:6px'},'Who looked'),log,
+        el('div',{class:'row'},
+          el('button',{class:'sec',type:'button',onclick:()=>change(f)},'Change papers'),
+          el('button',{class:'sec danger',type:'button',onclick:async e=>{e.target.disabled=true;try{REC=await post('/api/abroad/'+f.id+'/remove',{});paint();paintList()}catch(x){err.textContent=x.message;e.target.disabled=false}}},'Remove')));
+      list.append(card);
+    }};
+  const change=f=>{const box=el('div',{class:'fsform'}),pin=pinBox(),e2=red();const get=paperPicks(box,f.docs);
+    fsBox('Change papers',el('h1',{},'Papers '+f.name+' can see'),box,pin,e2,
+      el('button',{class:'go',type:'button',onclick:async e=>{e.target.disabled=true;e2.textContent='';try{REC=await post('/api/abroad/'+f.id+'/papers',{docs:get(),...await confirmAuth(pin.value)});paint();abroad()}catch(x){e2.textContent=x.message;e.target.disabled=false}}},'Save'))};
+  const name=el('input',{type:'text',maxlength:'40',autocomplete:'off','aria-label':'Their name',placeholder:'Their name'});
+  const picks=el('div',{class:'fsform'}),get=paperPicks(picks,[]);
+  const days=el('div',{class:'fsform'},...[30,90,365].map((n,i)=>{const x=el('input',{type:'radio',name:'abDays',value:String(n)});if(!i)x.checked=true;return el('label',{class:'chk'},x,' Look for '+n+' days')}));
+  const pin=pinBox();
+  paintList();
+  fsBox('Family abroad',el('h1',{},'Family abroad'),
+    el('p',{class:'sub'},'A son or daughter far away can look at the papers you choose for '+who()+', on their own phone. They can only look: no download, their name across the page, and you see each time they open it. Remove them at any time, with no PIN.'),
+    list,err,
+    el('div',{class:'card fsform'},el('b',{},'Let a family member look'),name,el('div',{class:'mute'},'Which checked papers'),picks,el('div',{class:'mute'},'For how long'),days,pin,
+      el('button',{class:'go',type:'button',onclick:async e=>{e.target.disabled=true;err.textContent='';
+        try{const d=document.querySelector('input[name=abDays]:checked');const c=await post('/api/abroad/invite',{name:name.value,docs:get(),days:d?+d.value:0,...await confirmAuth(pin.value)});
+          REC=c.record;paint();paintList();pin.value='';name.value='';
+          codeBox.replaceChildren(el('div',{class:'card'},el('div',{class:'mute'},'Code for the family member'),el('div',{class:'hcode'},c.code.replace(/(....)(....)/,'$1 $2')),
+            el('div',{class:'mute'},'Works once, until '+fmt(c.expires)+'. They sign in to Abhilekh on their own phone and type it under Records I can look at.')))}
+        catch(x){err.textContent=x.message}e.target.disabled=false}},'Make a code')),codeBox);
 }
-function remindBtn(row,d,i){if(GUEST||!REC.docs||!d||d.origin==='sample'&&!REC.testMode)return;const on=(REC.reminders||[]).some(x=>x.doc===d.id&&x.i===i);row.append(el('button',{class:'orig',type:'button',onclick:()=>remind(d,i)},on?'Reminder times':'Remind me'))}
+// The family member's side: join with a code, then look. Nothing is kept on their phone.
+async function looking(){
+  const body=el('div',{}),err=red();
+  const paintL=ls=>{body.replaceChildren();
+    if(!ls.length)body.append(el('p',{class:'mute'},'No records to look at yet.'));
+    for(const l of ls)body.append(el('button',{class:'card',type:'button',style:'width:100%;text-align:left;font-weight:400;color:var(--ink)',onclick:()=>look(l.id)},
+      el('b',{},'Papers of '+(l.person||'this person')),el('div',{class:'mute'},'Can look until '+fmt(l.until)),el('div',{class:'mute'},'Can see '+l.papers+' paper'+(l.papers===1?'':'s'))))};
+  const code=el('input',{type:'text',autocomplete:'off',maxlength:'12','aria-label':'Code from your family member',placeholder:'Code from your family member'});
+  fsBox('Records I can look at',el('h1',{},'Records I can look at'),
+    el('p',{class:'sub'},'Papers a family member chose for you to see. You can only look.'),body,
+    el('div',{class:'card'},el('b',{},'Type a new code'),code,err,
+      el('button',{class:'sec',type:'button',onclick:async e=>{e.target.disabled=true;err.textContent='';try{const r=await post('/api/looking/join',{code:code.value});code.value='';paintL(r.looking);load().catch(()=>{})}catch(x){err.textContent=x.message}e.target.disabled=false}},'Start looking')));
+  try{paintL((await api('/api/looking')).looking)}catch(e){err.textContent=e.message}
+}
+async function look(id){
+  let r;try{r=await api('/api/looking/'+id)}catch(e){fsBox('Records I can look at',el('h1',{},'This access has ended.'),el('p',{class:'mute'},e.message));return}
+  const docs=r.docs.map(d=>{
+    const card=el('div',{class:'card'},el('b',{},d.title||'Paper'),el('div',{class:'mute'},['Paper dated '+(d.date||'(no date on the paper)'),d.facility].filter(Boolean).join(' · ')));
+    for(const x of d.results||[])card.append(el('div',{class:'res'},el('div',{},el('div',{},[x.test,[x.value,x.unit].filter(Boolean).join(' ')].filter(Boolean).join(': ')),el('div',{class:'mute'},[x.range?'Printed range '+x.range:'',x.flag?'Printed flag '+x.flag:''].filter(Boolean).join(' · ')))));
+    for(const m of d.medicines||[])card.append(el('div',{class:'res'},el('div',{},el('b',{},m.as_written||'(as written)'),el('div',{class:'mute'},[m.dose,m.duration].filter(Boolean).join(' · ')))));
+    if(d.photo){const im=el('img',{class:'crop',alt:'The whole original page',draggable:'false',style:'display:none'});
+      card.append(el('button',{class:'orig',type:'button',onclick:e=>{im.src='/api/looking/'+id+'/original/'+d.id;im.style.display='';e.target.remove()}},'See the original photo'),im)}
+    return card});
+  const o=fsBox('Papers of '+(r.person||'this person'),el('h1',{},'Papers of '+(r.person||'this person')),
+    el('p',{class:'sub'},'Chosen for you to see, until '+fmt(r.until)+'. Exactly as the papers print it. No advice.'),...docs,
+    el('button',{class:'sec danger',type:'button',onclick:async()=>{try{await post('/api/looking/'+id+'/leave',{})}catch(x){}closeFs();load().catch(()=>{})}},'Stop looking'));
+  // Look, don't keep: the viewer's name across everything, no long-press menu, no dragging an image out.
+  const t=('Seen by '+r.viewer+' · opened '+fmt(new Date().toISOString())).replace(/[<&>]/g,'');
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="470" height="200"><text x="20" y="115" transform="rotate(-24 235 100)" font-family="sans-serif" font-size="15" fill="rgba(160,18,18,0.16)">'+t+'</text></svg>';
+  o.classList.add('lookonly');o.append(el('div',{class:'wm','aria-hidden':'true',style:'background-image:url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'")'}));
+  o.addEventListener('contextmenu',e=>e.preventDefault());o.addEventListener('dragstart',e=>e.preventDefault());
+}
+
+// ---------------------------------------------------------------- lock-screen emergency card
+// A web page cannot put anything on the lock screen itself. So the patient saves a picture of their own card and sets it
+// as the lock-screen picture. It holds only the lines they picked for the card, with the date it was made. No link, no QR.
+const T=s=>window.i18n?i18n.tr(s):s;
+function lockLines(){
+  const c=window.R2&&R2.cardLines?R2.cardLines():null;if(!c)return null;
+  const L=[{t:T('Emergency card'),s:76,b:1}];
+  if(c.name)L.push({t:c.name,s:64,b:1});
+  if(c.blood)L.push({t:T('Blood group, as printed on a paper dated '+(c.blood.d.date||'(no date on the paper)')),s:34,m:1},{t:c.blood.l.test+': '+c.blood.l.value,s:64,b:1});
+  if(c.allergies.length)L.push({t:T('Allergies · told by the patient, not from a paper'),s:34,m:1},...c.allergies.map(a=>({t:a.substance+(a.reaction?' · '+a.reaction:''),s:50,b:1})));
+  if(c.meds.length){L.push({t:T('Medicines, as written on the papers'),s:34,m:1});c.meds.slice(0,8).forEach(({l})=>L.push({t:[l.as_written,l.dose].filter(Boolean).join(' · '),s:42}));if(c.meds.length>8)L.push({t:T('and '+(c.meds.length-8)+' more in the app'),s:34,m:1})}
+  if(c.contact.name||c.contact.phone)L.push({t:T('Who to call'),s:34,m:1},{t:[c.contact.name,c.contact.phone].filter(Boolean).join(' · '),s:56,b:1});
+  const e=REC.emergency||{};
+  L.push({t:T('Made by the patient in Abhilekh. Copied exactly as the checked papers print it. No advice.'),s:30,m:1},{t:T('Updated '+fmt(e.updated||new Date().toISOString())),s:30,m:1});
+  return L;
+}
+function lockPicture(){
+  const L=lockLines();if(!L)return;
+  const W=1080,H=2340,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const g=cv.getContext&&cv.getContext('2d');
+  if(!g){fsBox('Picture for the lock screen',el('h1',{},'Picture for the lock screen'),el('p',{class:'mute'},'This phone cannot make the picture. You can print the card instead.'));return}
+  const wrap=(t,size,b)=>{g.font=(b?'700 ':'400 ')+size+'px sans-serif';const out=[];let line='';for(const w of String(t).split(' ')){const x=line?line+' '+w:w;if(g.measureText(x).width>W-160&&line){out.push(line);line=w}else line=x}out.push(line);return out};
+  let k=1,rows;
+  for(;;){rows=L.flatMap(l=>wrap(l.t,Math.round(l.s*k),l.b).map(t=>({t,s:Math.round(l.s*k),b:l.b,m:l.m})));const h=rows.reduce((a,r)=>a+r.s*1.35,0)+60;if(h<H-900||k<0.5)break;k-=0.05}
+  g.fillStyle='#14213d';g.fillRect(0,0,W,H);
+  const h=rows.reduce((a,r)=>a+r.s*1.35,0);let y=H-200-h;
+  g.fillStyle='#ffffff';g.globalAlpha=0.08;g.fillRect(40,y-60,W-80,h+100);g.globalAlpha=1;
+  for(const r of rows){y+=r.s*1.35;g.font=(r.b?'700 ':'400 ')+r.s+'px sans-serif';g.fillStyle=r.m?'#c9d2e3':'#ffffff';g.fillText(r.t,80,y-r.s*0.3)}
+  const url=cv.toDataURL('image/png');
+  const steps=el('ol',{class:'fsform'},el('li',{},'Save the picture.'),el('li',{},'Open it in your phone’s Photos or Gallery.'),el('li',{},'Choose Use as wallpaper, then Lock screen.'));
+  const btns=[el('a',{class:'go',href:url,download:'abhilekh-emergency-card.png',style:'display:block;text-decoration:none'},'Save the picture')];
+  cv.toBlob&&cv.toBlob(b=>{if(!b||!navigator.canShare)return;const f=new File([b],'abhilekh-emergency-card.png',{type:'image/png'});
+    if(navigator.canShare({files:[f]}))btns[0].after(el('button',{class:'sec',type:'button',onclick:()=>navigator.share({files:[f]}).catch(()=>{})},'Share or save to Photos'))});
+  fsBox('Picture for the lock screen',el('h1',{},'Picture for the lock screen'),
+    el('img',{src:url,alt:'Your emergency card as a picture',style:'max-height:55vh;max-width:100%;margin:0 auto;border-radius:12px;border:1px solid var(--line)'}),
+    ...btns,steps,
+    el('p',{class:'mute'},'Anyone who picks up your phone can see this picture, even when it is locked. It shows only what you picked for your card. After you change the card, make a new picture.'));
+}
 
 // ---------------------------------------------------------------- R3.4 the same names on earlier papers
 function namesOf(rd){
@@ -190,20 +239,14 @@ function home(hc){
   if(GUEST||!REC.docs)return;
   remember();
   hc.prepend(queueBox());count();
-  const rs=(REC.reminders||[]).map(x=>({x,l:medOf(x)})).filter(r=>r.l);
-  if(rs.length){
-    const today=rs.flatMap(r=>r.x.times.map(t=>({t,r}))).sort((a,b)=>a.t.localeCompare(b.t));
-    hc.append(el('div',{class:'card'},el('b',{},'Reminders'),
-      ...today.map(({t,r})=>el('button',{class:'res rrow',type:'button',onclick:()=>remind(r.l.d,r.x.i)},el('b',{},t),el('span',{},' '+said(r.l.m)))),
-      el('div',{class:'mute'},REC.remind&&REC.remind.channel?'Reminders reach you by '+REC.remind.channel+'.':'How reminders reach you is not chosen yet. Nothing is sent.')));
-  }
-  hc.append(el('button',{class:'card',type:'button',style:'width:100%;text-align:left;font-weight:400;color:var(--ink)',onclick:helpers},
-    el('b',{},(REC.helpers||[]).length?'Helpers: '+REC.helpers.map(h=>h.name).join(', '):'Helpers'),el('div',{class:'mute'},'Let a health volunteer add papers')));
-  hc.append(el('button',{class:'orig',type:'button',style:'margin:0 2px 8px',onclick:helping},REC.helping?'I am a helper ('+REC.helping+')':'I am a helper'));
+  const fs=(REC.abroad||[]).filter(f=>f.state!=='ended');
+  hc.append(el('button',{class:'card',type:'button',style:'width:100%;text-align:left;font-weight:400;color:var(--ink)',onclick:abroad},
+    el('b',{},fs.length?'Family abroad: '+fs.map(f=>f.name).join(', '):'Family abroad'),el('div',{class:'mute'},'Let a family member far away look at papers you choose')));
+  hc.append(el('button',{class:'orig',type:'button',style:'margin:0 2px 8px',onclick:looking},REC.looking?'Records I can look at ('+REC.looking+')':'Records I can look at'));
   if(installEv&&!standalone())hc.append(el('button',{class:'card',type:'button',style:'width:100%;text-align:left;font-weight:400;color:var(--ink)',onclick:async()=>{const e=installEv;installEv=null;try{e.prompt();await e.userChoice}catch(x){}paint()}},
     el('b',{},'Put Abhilekh on your home screen'),el('div',{class:'mute'},'It opens like an app, even with no signal')));
   flush();
 }
 
-window.R3={upload,flush,count,down,home,helpers,helping,paperTag,pinField,remindBtn,remind,earlier,namesOf,closeFs};
+window.R3={upload,flush,count,down,home,abroad,looking,look,lockLines,lockPicture,earlier,namesOf,closeFs};
 })();

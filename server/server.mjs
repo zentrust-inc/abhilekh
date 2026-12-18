@@ -46,16 +46,14 @@ const PUBLIC = join(HERE, 'public');
 // back, never in the future. Stored as picked (YYYY-MM-DD with BS or AD); never converted, never turned into an age.
 const BSM = JSON.parse(readFileSync(join(PUBLIC, 'bs-months.json'), 'utf8'));
 // The same date reading the page uses (public/find.js), so Family home orders papers exactly as the timeline does (R1).
-// Read-aloud voice (R2.2): none until the owner decides (PRD open decision 5). Test mode shows the words instead.
-const VOICE = null;
-// Reminders (R3.3): how a reminder reaches the patient (SMS or a voice call) waits for the owner (PRD open decision 9).
-// Until then reminders are kept and shown in the app, and nothing is sent.
-const REMIND_CHANNEL = null;
-const MAX_REMINDERS = 20;
-const TIME_RE = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
-// Helper mode (R3.2): a health volunteer adds photos for a patient. An invite code lasts 24 hours and works once.
+// Read-aloud voice (R2.2): the phone's own voice, nothing else (owner's choice, 18 Dec 2026). No cloud voice, nothing
+// sent anywhere: the words are spoken on the phone. The page shows the button only when the phone has a voice.
+const VOICE = 'phone';
+// Family abroad (R3.5): a family member who can only look. The joining code lasts 24 hours and works once; the access
+// lasts as long as the patient picked, and the patient can remove it at any moment with no PIN.
 const INVITE_MS = 24 * 3600 * 1000;
-const HELPER_DAY = 30; // photos one helper can add for one person in a day
+const ABROAD_DAYS = [30, 90, 365];
+const ABROAD_MAX = 5; // family members who can look at one person's papers
 const FIND = (() => { const c = {}; vm.runInNewContext(readFileSync(join(PUBLIC, 'find.js'), 'utf8'), c); return c.abkFind; })();
 export function checkDob(dob, calendar, today) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob || ''); if (!m) return false;
@@ -93,8 +91,9 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
     mkdirSync(dirname(storePath), { recursive: true });
     if (existsSync(storePath)) store = JSON.parse(readFileSync(storePath, 'utf8'));
   }
-  store.helpers = store.helpers || []; // R3.2: { id, ownerId, personId, helperId, name, created } one helper for one person
-  store.helperInvites = store.helperInvites || []; // { hash, ownerId, personId, expires } one use
+  // R3.5: { id, ownerId, personId, name, docs, created, until, viewerId, codeHash, codeUntil, opens } one family member, one person
+  store.abroad = store.abroad || [];
+  delete store.helpers; delete store.helperInvites; // helper mode was taken out before release
   store.records = store.records || {}; // one record per account: { people: [{ id, name, docs, papers }] }. Nobody else's papers are ever visible.
   const pid = () => 'p' + randomBytes(6).toString('hex');
   // Records made before M1 were { label, docs }: they become the account's first person, papers and name kept.
@@ -156,7 +155,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().replace(/:\d+$/, '');
       // Every POST must be JSON: a plain cross-site form cannot send it (with SameSite=Strict cookies, against CSRF).
       // The photo upload is the one exception: raw image bytes, and it must carry the X-Abhilekh-Upload header (a cross-site form cannot).
-      if (req.method === 'POST' && !String(req.headers['content-type'] || '').startsWith('application/json') && path !== '/api/papers' && !/^\/api\/helping\/h[0-9a-f]+\/papers$/.test(path)) return send(res, 415, { error: 'Send JSON.' });
+      if (req.method === 'POST' && !String(req.headers['content-type'] || '').startsWith('application/json') && path !== '/api/papers') return send(res, 415, { error: 'Send JSON.' });
       if (req.method === 'GET' && path === '/healthz') return send(res, 200, { ok: true });
       if (req.method === 'GET' && path === '/') return file(res, 'patient.html');
       if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/find.js' || path === '/speak.js' || path === '/r2.js' || path === '/r3.js' || path === '/sw.js' || path === '/manifest.webmanifest' || path === '/bs-months.json' || path === '/icon.png')) return file(res, path.slice(1));
@@ -173,7 +172,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       const acct = () => (store.records[cur.account.id] = store.records[cur.account.id] || { people: [{ id: pid(), name: '', docs: seedSample ? sampleDocs() : [], papers: [] }] }); // seedSample: tests only
       const mine = () => { const r = acct(); return r.people.find(p => p.id === cur.session.personId) || r.people[0]; }; // the person in view on this session
       const forPerson = s => mineOnly(s) && (s.personId ? s.personId === mine().id : mine() === acct().people[0]); // shares made before M1 belong to the first person
-      const paperOut = p => ({ id: p.id, sha256: p.sha256, mime: p.mime, bytes: p.bytes, added: p.added, status: p.status, retriesLeft: p.status === 'failed' ? Math.max(0, RETRIES - (p.retries || 0)) : undefined, reading: p.reading ? { ...p.reading, usd: undefined } : null, addedBy: p.addedBy ? { name: p.addedBy.name } : null });
+      const paperOut = p => ({ id: p.id, sha256: p.sha256, mime: p.mime, bytes: p.bytes, added: p.added, status: p.status, retriesLeft: p.status === 'failed' ? Math.max(0, RETRIES - (p.retries || 0)) : undefined, reading: p.reading ? { ...p.reading, usd: undefined } : null });
       // My details (decided 26 Nov 2026): identity only, as the patient typed it. Date of birth only, never an age (the
       // owner's decision: no age is typed and none is computed). Never reconciled with an age a paper prints.
       const detailsOf = r => { const d = r.details || {}; return { dob: d.dob || null, calendar: d.calendar || null, sex: d.sex || null, updated: d.updated || null }; };
@@ -182,11 +181,9 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       const lastAdded = p => [...p.papers.map(x => x.added), ...p.docs.map(x => x.confirmedAt)].filter(Boolean).sort().at(-1) || null;
       // Family home (R1.6): the date printed on this person's newest paper, exactly as typed from it. SAMPLE pages do not count.
       const lastPaperDate = p => FIND.newestDate(p.docs.filter(d => (d.origin || 'sample') !== 'sample').map(d => ({ date: d.date_as_written })), new Date(now()).getFullYear(), BSM);
-      // R3.3: a reminder points at one medicine line of a checked paper; a line that is gone takes its reminder with it.
-      const medLine = (r, x) => { const d = r.docs.find(d => d.id === x.doc); return d && (d.medicines || [])[x.i] ? { d, m: d.medicines[x.i] } : null; };
-      const remindersOf = r => (r.reminders || []).filter(x => medLine(r, x)).map(({ id, doc, i, times, created }) => ({ id, doc, i, times, created }));
-      const helpersOf = r => store.helpers.filter(h => h.ownerId === cur.account.id && h.personId === r.id).map(h => ({ id: h.id, name: h.name, created: h.created, added: r.papers.filter(p => p.addedBy && p.addedBy.helper === h.id).length }));
-      const summary = () => { const r = mine(); return { label: r.name, person: r.id, people: acct().people.map(p => ({ id: p.id, name: p.name, papers: p.docs.length + p.papers.length, lastAdded: lastAdded(p), lastPaperDate: lastPaperDate(p) })), docs: r.docs.map(docOut).reverse(), papers: r.papers.map(paperOut).reverse(), stated: { allergies: (r.stated && r.stated.allergies) || [] }, details: detailsOf(r), emergency: r.emergency || null, reminders: remindersOf(r), remind: { channel: REMIND_CHANNEL }, helpers: helpersOf(r), helping: store.helpers.filter(h => h.helperId === cur.account.id).length, voice: VOICE || (testMode ? 'test' : null), photos: photos || testMode, testMode, minutes: ALLOWED_MINUTES, help: { whatsapp: helpWhatsapp } }; };
+      const abroadState = f => now() >= Date.parse(f.until) ? 'ended' : f.viewerId ? 'live' : f.codeUntil > now() ? 'waiting' : 'unused';
+      const abroadOf = r => store.abroad.filter(f => f.ownerId === cur.account.id && f.personId === r.id).map(f => ({ id: f.id, name: f.name, docs: f.docs, days: f.days, created: f.created, until: f.until, state: abroadState(f), opens: (f.opens || []).slice(-20).reverse() }));
+      const summary = () => { const r = mine(); return { label: r.name, person: r.id, people: acct().people.map(p => ({ id: p.id, name: p.name, papers: p.docs.length + p.papers.length, lastAdded: lastAdded(p), lastPaperDate: lastPaperDate(p) })), docs: r.docs.map(docOut).reverse(), papers: r.papers.map(paperOut).reverse(), stated: { allergies: (r.stated && r.stated.allergies) || [] }, details: detailsOf(r), emergency: r.emergency || null, abroad: abroadOf(r), looking: store.abroad.filter(f => f.viewerId === cur.account.id && abroadState(f) === 'live').length, voice: VOICE, photos: photos || testMode, testMode, minutes: ALLOWED_MINUTES, help: { whatsapp: helpWhatsapp } }; };
       if (req.method === 'GET' && path === '/api/record') return send(res, 200, summary());
       if (req.method === 'POST' && path === '/api/record/sample') { // copy the invented SAMPLE papers into THIS account only; asking twice adds nothing
         const r = mine();
@@ -239,7 +236,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       // --- photos: the original is kept exactly as sent; nothing is read or shared yet ---
       // The photo itself: kept exactly as sent. R3.1: a photo taken with no signal waits on the phone and is sent later; the
       // phone sends the SHA-256 it made, and the photo is refused if what arrived is not the same.
-      const takePhoto = async (r, addedBy) => {
+      const takePhoto = async r => {
         if (!(photos || testMode)) return [403, { error: 'Adding photos is not switched on yet.' }];
         if (req.headers['x-abhilekh-upload'] !== '1') return [400, { error: 'Bad request.' }]; // a cross-site form cannot set this header
         const mime = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
@@ -253,7 +250,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         if (r.papers.some(x => x.sha256 === sha256)) return [200, { already: true }]; // the same photo twice: kept once
         let ref;
         try { ref = await keep.put(sha256, mime, buf); } catch (e) { console.error('Original not kept: ' + e.message); return [503, { error: 'The photo could not be kept just now. Nothing was added. Try again in a minute.' }]; }
-        const paper = { id: pid(), sha256, mime, bytes: buf.length, ref, added: new Date(now()).toISOString(), status: 'waiting', ...(addedBy ? { addedBy } : {}) };
+        const paper = { id: pid(), sha256, mime, bytes: buf.length, ref, added: new Date(now()).toISOString(), status: 'waiting' };
         r.papers.push(paper);
         save(); if (reading) reading.enqueue(paper.id); return [201, { sha256 }];
       };
@@ -265,76 +262,77 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         const [code, out] = await takePhoto(r);
         return send(res, code, code >= 300 ? out : { ...summary(), ...out });
       }
-      // --- Helper mode (R3.2). The patient gives a volunteer a one-time code for the person in view. The volunteer adds
-      // photos, marked "added by <name>, helper". She sees only whether each one is waiting or checked, never what it says.
-      // Nothing enters the record until the patient checks it and confirms with her own PIN. The patient removes a helper
-      // at any time, with no PIN, like stopping a share.
-      if (req.method === 'POST' && path === '/api/helpers/invite') {
-        const r = mine();
-        if (store.helpers.filter(h => h.ownerId === cur.account.id && h.personId === r.id).length >= 5) return send(res, 400, { error: 'Up to 5 helpers can add papers for one person.' });
-        const code = Array.from(randomBytes(8), b => ALPHABET[b % 31]).join('');
-        store.helperInvites = store.helperInvites.filter(i => i.expires > now() && !(i.ownerId === cur.account.id && i.personId === r.id));
-        store.helperInvites.push({ hash: createHash('sha256').update(code).digest('hex'), ownerId: cur.account.id, personId: r.id, expires: now() + INVITE_MS });
-        save(); return send(res, 201, { code, expires: new Date(now() + INVITE_MS).toISOString() });
-      }
-      let mp = path.match(/^\/api\/helpers\/(h[0-9a-f]+)\/remove$/);
-      if (req.method === 'POST' && mp) {
-        const h = store.helpers.find(x => x.id === mp[1] && x.ownerId === cur.account.id);
-        if (!h) return send(res, 404, { error: 'No such helper.' });
-        store.helpers = store.helpers.filter(x => x !== h); save();
-        return send(res, 200, summary());
-      }
-      const helpingOut = () => store.helpers.filter(h => h.helperId === cur.account.id).map(h => {
-        const p = ((store.records[h.ownerId] || { people: [] }).people).find(x => x.id === h.personId);
-        return { id: h.id, name: (p && p.name) || '', papers: p ? p.papers.filter(x => x.addedBy && x.addedBy.helper === h.id).map(x => ({ added: x.added, checked: x.status === 'confirmed' })).reverse() : [] };
-      });
-      if (req.method === 'GET' && path === '/api/helping') return send(res, 200, { helping: helpingOut() });
-      if (req.method === 'POST' && path === '/api/helping/join') {
+      // --- Family abroad (R3.5). The patient picks one family member, the checked papers they may see, and for how long
+      // (30, 90 or 365 days), and confirms with their PIN. A one-time code, good for 24 hours, joins it to the family
+      // member's own Abhilekh account. They can only look: the chosen papers exactly as printed, under a watermark with
+      // their name, with no download. Every open is logged for the patient. The patient removes them at once, with no PIN.
+      // A paper checked later is not added unless the patient adds it.
+      const pickDocs = b => (Array.isArray(b.docs) ? [...new Set(b.docs.map(String))] : []).filter(id => mine().docs.some(d => d.id === id));
+      if (req.method === 'POST' && path === '/api/abroad/invite') {
         const b = await readJson(req);
-        const name = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-        if (!name) return send(res, 400, { error: 'Type your name, as the patient knows you.' });
-        const hash = createHash('sha256').update(String(b.code || '').toLowerCase().replace(/[^a-z0-9]/g, '')).digest('hex');
-        const inv = store.helperInvites.find(i => i.hash === hash && i.expires > now());
-        if (!inv) { if (tooManyMisses(ip)) return send(res, 429, { error: 'Too many tries.' }); return send(res, 400, { error: 'This code does not work. Ask the patient for a new one.' }); }
-        if (inv.ownerId === cur.account.id) return send(res, 400, { error: 'This code is for a helper on another phone.' });
-        store.helperInvites = store.helperInvites.filter(i => i !== inv);
-        const p = ((store.records[inv.ownerId] || { people: [] }).people).find(x => x.id === inv.personId);
-        if (!p) return send(res, 400, { error: 'This code does not work. Ask the patient for a new one.' });
-        if (!store.helpers.some(h => h.ownerId === inv.ownerId && h.personId === inv.personId && h.helperId === cur.account.id))
-          store.helpers.push({ id: 'h' + randomBytes(6).toString('hex'), ownerId: inv.ownerId, personId: inv.personId, helperId: cur.account.id, name, created: new Date(now()).toISOString() });
-        save(); return send(res, 201, { helping: helpingOut() });
-      }
-      mp = path.match(/^\/api\/helping\/(h[0-9a-f]+)\/papers$/);
-      if (req.method === 'POST' && mp) {
-        const h = store.helpers.find(x => x.id === mp[1] && x.helperId === cur.account.id);
-        if (!h) return send(res, 404, { error: 'You are no longer a helper for this person.' });
-        const p = ((store.records[h.ownerId] || { people: [] }).people).find(x => x.id === h.personId);
-        if (!p) return send(res, 404, { error: 'You are no longer a helper for this person.' });
-        const day = new Date(now()).toISOString().slice(0, 10);
-        if (p.papers.filter(x => x.addedBy && x.addedBy.helper === h.id && x.added.slice(0, 10) === day).length >= HELPER_DAY) return send(res, 429, { error: 'Up to 30 photos a day can be added for one person.' });
-        const [code, out] = await takePhoto(p, { helper: h.id, name: h.name });
-        return send(res, code, code >= 300 ? out : { ...out, helping: helpingOut() });
-      }
-      // --- Reminders (R3.3): copied word for word from a medicine line of a checked paper. The patient picks the times;
-      // nothing is suggested from the paper. Stop removes it at once, with no PIN. Nothing is sent until the channel is chosen.
-      if (req.method === 'POST' && path === '/api/reminders') {
-        const b = await readJson(req), r = mine();
-        const x = { doc: String(b.doc || ''), i: Number(b.i) };
-        if (!Number.isInteger(x.i) || !medLine(r, x)) return send(res, 400, { error: 'Choose a medicine line from a checked paper.' });
-        const times = [...new Set((Array.isArray(b.times) ? b.times : []).map(String))].sort();
-        if (!times.length || times.length > 6 || !times.every(t => TIME_RE.test(t))) return send(res, 400, { error: 'Pick from one to six times.' });
-        r.reminders = (r.reminders || []).filter(y => medLine(r, y));
-        const was = r.reminders.find(y => y.doc === x.doc && y.i === x.i);
-        if (was) was.times = times;
-        else { if (r.reminders.length >= MAX_REMINDERS) return send(res, 400, { error: 'Up to 20 reminders can be kept.' }); r.reminders.push({ id: 'm' + randomBytes(6).toString('hex'), ...x, times, created: new Date(now()).toISOString() }); }
-        save(); return send(res, 200, summary());
-      }
-      mp = path.match(/^\/api\/reminders\/(m[0-9a-f]+)\/stop$/);
-      if (req.method === 'POST' && mp) {
+        const pin = auth.confirm(cur.account, b);
+        if (!pin.ok) return send(res, pin.status, pin);
+        const hold = auth.holdUntil(cur.account);
+        if (hold) return send(res, 403, { error: 'New shares are paused until ' + new Date(hold).toISOString() + ', 24 hours after your PIN was reset with a new code. You can still stop shares.', sharesPausedUntil: new Date(hold).toISOString() });
         const r = mine();
-        if (!(r.reminders || []).some(y => y.id === mp[1])) return send(res, 404, { error: 'No such reminder.' });
-        r.reminders = r.reminders.filter(y => y.id !== mp[1]); save();
-        return send(res, 200, summary());
+        const name = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+        if (!name) return send(res, 400, { error: 'Type the name of the family member.' });
+        const docs = pickDocs(b);
+        if (!docs.length) return send(res, 400, { error: 'Choose at least one checked paper.' });
+        const days = Number(b.days);
+        if (!ABROAD_DAYS.includes(days)) return send(res, 400, { error: 'Choose 30, 90 or 365 days.' });
+        if (store.abroad.filter(f => f.ownerId === cur.account.id && f.personId === r.id && abroadState(f) !== 'ended').length >= ABROAD_MAX) return send(res, 400, { error: 'Up to 5 family members can look at one person’s papers.' });
+        const code = Array.from(randomBytes(8), x => ALPHABET[x % 31]).join(''), t = now();
+        store.abroad.push({ id: 'f' + randomBytes(6).toString('hex'), ownerId: cur.account.id, personId: r.id, name, docs, days, created: new Date(t).toISOString(),
+          until: new Date(t + days * 86400000).toISOString(), viewerId: null, codeHash: createHash('sha256').update(code).digest('hex'), codeUntil: t + INVITE_MS, opens: [] });
+        save(); return send(res, 201, { code, expires: new Date(t + INVITE_MS).toISOString(), record: summary() });
+      }
+      let mp = path.match(/^\/api\/abroad\/(f[0-9a-f]+)\/(remove|papers)$/);
+      if (req.method === 'POST' && mp) {
+        const f = store.abroad.find(x => x.id === mp[1] && x.ownerId === cur.account.id && x.personId === mine().id);
+        if (!f) return send(res, 404, { error: 'No such family member.' });
+        if (mp[2] === 'remove') { store.abroad = store.abroad.filter(x => x !== f); save(); return send(res, 200, summary()); } // no PIN: it only removes access
+        const b = await readJson(req);
+        const pin = auth.confirm(cur.account, b);
+        if (!pin.ok) return send(res, pin.status, pin);
+        const docs = pickDocs(b);
+        if (!docs.length) return send(res, 400, { error: 'Choose at least one checked paper.' });
+        f.docs = docs; save(); return send(res, 200, summary());
+      }
+      const lookingOut = () => store.abroad.filter(f => f.viewerId === cur.account.id && abroadState(f) === 'live').map(f => {
+        const p = ((store.records[f.ownerId] || { people: [] }).people).find(x => x.id === f.personId);
+        return p ? { id: f.id, person: p.name || '', until: f.until, papers: f.docs.filter(id => p.docs.some(d => d.id === id)).length } : null;
+      }).filter(Boolean);
+      if (req.method === 'GET' && path === '/api/looking') return send(res, 200, { looking: lookingOut() });
+      if (req.method === 'POST' && path === '/api/looking/join') {
+        const b = await readJson(req);
+        const hash = createHash('sha256').update(String(b.code || '').toLowerCase().replace(/[^a-z0-9]/g, '')).digest('hex');
+        const f = store.abroad.find(x => x.codeHash === hash && !x.viewerId && x.codeUntil > now() && abroadState(x) !== 'ended');
+        if (!f) { if (tooManyMisses(ip)) return send(res, 429, { error: 'Too many tries.' }); return send(res, 400, { error: 'This code does not work. Ask for a new one.' }); }
+        if (f.ownerId === cur.account.id) return send(res, 400, { error: 'This code is for the family member’s own Abhilekh account.' });
+        f.viewerId = cur.account.id; delete f.codeHash; save();
+        return send(res, 201, { looking: lookingOut() });
+      }
+      mp = path.match(/^\/api\/looking\/(f[0-9a-f]+)(?:\/(leave)|\/original\/(d[0-9a-f]+))?$/);
+      if (mp) {
+        const f = store.abroad.find(x => x.id === mp[1] && x.viewerId === cur.account.id);
+        if (req.method === 'POST' && mp[2] === 'leave') { if (f) { store.abroad = store.abroad.filter(x => x !== f); save(); } return send(res, 200, { looking: lookingOut() }); }
+        const p = f && ((store.records[f.ownerId] || { people: [] }).people).find(x => x.id === f.personId);
+        if (req.method !== 'GET' || !f || !p || abroadState(f) !== 'live') return send(res, 410, { error: 'This access has ended.' });
+        const seen = what => { f.opens = [...(f.opens || []), { at: new Date(now()).toISOString(), what }].slice(-200); save(); };
+        if (mp[3]) { // the whole original photo of a chosen paper (the page lays the watermark over it)
+          const doc = f.docs.includes(mp[3]) && p.docs.find(d => d.id === mp[3]);
+          const paper = doc && p.papers.find(x => x.id === doc.paperId);
+          if (!paper) return send(res, 404, { error: 'not found' });
+          let buf; try { buf = await keep.get(paper.ref); } catch (e) { return send(res, 503, { error: 'The original could not be fetched just now.' }); }
+          if (createHash('sha256').update(buf).digest('hex') !== paper.sha256) return send(res, 500, { error: 'This original does not match what was kept.' });
+          seen('original');
+          res.writeHead(200, { 'content-type': paper.mime, 'content-length': buf.length, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-disposition': 'inline', 'referrer-policy': 'no-referrer' });
+          return res.end(buf);
+        }
+        seen('papers');
+        const docs = f.docs.map(id => p.docs.find(d => d.id === id)).filter(Boolean).map(d => { const o = docOut(d); return { ...o, photo: o.origin === 'photo' && !!d.paperId, results: o.results.map(({ crop, ...x }) => x), medicines: o.medicines.map(({ crop, ...x }) => x) }; });
+        return send(res, 200, { person: p.name || '', viewer: f.name, until: f.until, docs });
       }
       mp = path.match(/^\/api\/papers\/(p[0-9a-f]+)\/original$/);
       if (req.method === 'GET' && mp) {
@@ -466,8 +464,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         delete store.records[cur.account.id];
         if (store.notices) delete store.notices[cur.account.id];
         store.shares = store.shares.filter(s => s.ownerId !== cur.account.id);
-        store.helpers = store.helpers.filter(h => h.ownerId !== cur.account.id && h.helperId !== cur.account.id);
-        store.helperInvites = store.helperInvites.filter(i => i.ownerId !== cur.account.id);
+        store.abroad = store.abroad.filter(f => f.ownerId !== cur.account.id && f.viewerId !== cur.account.id);
         const photos = { deleted: 0, trashed: 0, failed: 0, kept: 0 };
         for (const ref of refs) photos[await removePhoto(ref)]++;
         auth.removeAccount(res, cur.account); // saves; clears the sign-in cookies
@@ -518,7 +515,6 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         if (!p) return send(res, 404, { error: 'No such paper.' });
         if (p.status !== 'ready' || !p.reading) return send(res, 409, { error: 'This paper is not ready to check yet.' });
         const b = await readJson(req, 200000);
-        if (p.addedBy) { const ok = auth.confirm(cur.account, b); if (!ok.ok) return send(res, ok.status, ok); } // R3.2: added by a helper, so the patient's own PIN
         const str = (v, n = 200) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
         const rd = p.reading, UN = 'Unresolved. Original document available.';
         // the date: filled in only when both readers agreed, and then the patient ticks it herself; otherwise she types it
@@ -653,19 +649,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       send(res, 400, { error: 'Bad request.' });
     }
   };
-  // R3.3: the reminders due at one minute, as they would be sent. Nothing is sent: the channel waits for decision 9.
-  // The text is the medicine line exactly as the checked paper has it, with its dose and how long as written. No advice.
-  const remindersDue = (at, tz = 'Asia/Kathmandu') => {
-    const hm = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz }).format(new Date(at));
-    const out = [];
-    for (const [acc, rec] of Object.entries(store.records)) for (const p of rec.people || []) for (const x of p.reminders || []) {
-      if (!x.times.includes(hm)) continue;
-      const d = p.docs.find(d => d.id === x.doc), m = d && (d.medicines || [])[x.i];
-      if (m) out.push({ account: acc, person: p.id, id: x.id, time: hm, text: [m.as_written, m.dose, m.duration].filter(Boolean).join(' · ') });
-    }
-    return { channel: REMIND_CHANNEL, sent: 0, due: out };
-  };
-  return { handler, store: () => store, reading, remindersDue, register, useRegister: i => { register.set(i); return reading ? reading.refreshRegister() : 0; } };
+  return { handler, store: () => store, reading, register, useRegister: i => { register.set(i); return reading ? reading.refreshRegister() : 0; } };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

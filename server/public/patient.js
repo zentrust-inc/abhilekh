@@ -336,7 +336,7 @@ $('labelSave').onclick=async()=>{try{REC=await post('/api/record/label',{label:$
 $('trySample').onclick=async()=>{try{REC=await post('/api/record/sample');paint();paintForm()}catch(e){alert(e.message)}};
 function resultRows(d){
   const box=el('div',{class:'res-list'});
-  (d.medicines||[]).forEach((m,i)=>{const row=el('div',{class:'res'});medRows(row,m.as_written,m.register,m.dose,m.duration);lineLinks(row,d,'m',i,m.crop,true);if(window.R2)R2.sayMed(row,m);if(window.R3)R3.remindBtn(row,d,i);box.append(row)});
+  (d.medicines||[]).forEach((m,i)=>{const row=el('div',{class:'res'});medRows(row,m.as_written,m.register,m.dose,m.duration);lineLinks(row,d,'m',i,m.crop,true);if(window.R2)R2.sayMed(row,m);box.append(row)});
   d.results.forEach((r,i)=>{
     const row=el('div',{class:'res'});
     row.append(el('div',{class:'t'},r.test),el('div',{class:'v'},r.value+' ',el('span',{class:'u'},r.unit||''),r.flag?el('span',{class:'flag',title:'printed on the paper'},r.flag):''));
@@ -544,7 +544,6 @@ function openCheck(p){
   const err=el('div',{class:'mute',style:'color:#a01212;margin-top:6px'});
   const go=el('button',{class:'go',type:'button'},'Add to my record');
   v.append(go,err,el('p',{class:'mute'},'Abhilekh keeps what the paper says. It gives no advice.'));
-  const hpin=window.R3&&p.addedBy?R3.pinField(v,go):null; // R3.2: a helper added it, so the patient's own PIN
   go.onclick=async()=>{
     let missing=0;
     const live=f=>!rows.concat(meds).some(r=>r.removed&&(Object.values(r.f).includes(f)||r.name===f));
@@ -552,7 +551,7 @@ function openCheck(p){
     if(missing){err.textContent=missing+' line'+(missing>1?'s':'')+' still to check. They are marked in yellow.';const n=v.querySelector('.need');if(n)n.scrollIntoView({block:'center'});return}
     err.textContent='';go.disabled=true;
     const pack=row=>row.removed?{removed:true}:Object.fromEntries(Object.entries(row.f).map(([k,c])=>[k,c.get()]));
-    try{REC=await post('/api/papers/'+p.id+'/confirm',{date:date.get(),facility:fac.get().value,clinician:doc.get().value,results:rows.map(pack),medicines:meds.map(pack),...(hpin?await confirmAuth(hpin.value):{})});
+    try{REC=await post('/api/papers/'+p.id+'/confirm',{date:date.get(),facility:fac.get().value,clinician:doc.get().value,results:rows.map(pack),medicines:meds.map(pack)});
       paint();paintForm();tab('papers')}
     catch(e){err.textContent=e.message;go.disabled=false}
   };
@@ -564,7 +563,6 @@ function paperCard(p){
   img.onclick=()=>viewPhoto(p.id);img.style.cursor='zoom-in';
   card.append(el('div',{},el('span',{class:'chip'},'Photo')),img,
     el('div',{class:'t',style:'margin-top:6px'},STATUS[p.status]||p.status));
-  if(window.R3)R3.paperTag(card,p);
   if(p.status==='failed'&&p.retriesLeft>0){const m=el('div',{class:'mute'});
     card.append(el('button',{class:'go',type:'button',onclick:async e=>{e.target.disabled=true;try{REC=await post('/api/papers/'+p.id+'/retry',{});paint()}catch(x){m.textContent=x.message;e.target.disabled=false}}},'Read it again'),m)}
   if(p.status==='ready'&&p.reading){

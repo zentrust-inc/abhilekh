@@ -1,5 +1,5 @@
-// R3, anywhere (18 Dec 2026): a photo checked by its SHA-256 when it arrives late, helpers who add photos but never
-// read them, reminders copied word for word from a checked paper, and the same names on earlier papers. SAMPLE only.
+// R3, anywhere (18 Dec 2026): a photo checked by its SHA-256 when it arrives late, no reminders, no helper codes,
+// family abroad who can only look, the lock-screen card picture, and the same names on earlier papers. SAMPLE only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -90,113 +90,120 @@ test('R3.1 a queued photo goes to the person it was taken for, and only to someo
   await s.idle(); s.close();
 });
 
-test('R3.2 a helper adds a photo; it is marked with her name, she never sees what it says, and the patient confirms with her own PIN', async () => {
+test('R3.5 family abroad: PIN to invite, one-time code, only the chosen papers as printed, every open logged, Remove with no PIN', async () => {
   const s = await start();
   const pt = await s.signUp('9841000001', PIN);
-  const sita = await s.signUp('9841000002', PIN2);
-  const inv = await pt('/api/helpers/invite', 'POST', {});
-  assert.equal(inv.status, 201);
-  assert.match(inv.json.code, /^[a-z0-9]{8}$/);
-  assert.equal(Date.parse(inv.json.expires) - s.clock.now(), 24 * 3600000);
-  assert.equal((await pt('/api/helping/join', 'POST', { code: inv.json.code, name: 'Sita' })).status, 400); // not on her own phone
-  assert.match((await sita('/api/helping/join', 'POST', { code: inv.json.code, name: '  ' })).json.error, /Type your name/);
-  const j = await sita('/api/helping/join', 'POST', { code: inv.json.code.toUpperCase(), name: 'Sita' });
-  assert.equal(j.status, 201);
-  const h = j.json.helping[0];
-  assert.equal((await s.up(sita, photoOf(160), {}, '/api/helping/h0000000000/papers')).status, 404);
-  const add = await s.up(sita, photoOf(160), {}, '/api/helping/' + h.id + '/papers');
-  assert.equal(add.status, 201);
-  assert.deepEqual(Object.keys(add.json.helping[0].papers[0]).sort(), ['added', 'checked']);   // whether it is checked, nothing more
-  assert.equal(add.json.helping[0].papers[0].checked, false);
-  assert.equal((await sita('/api/record')).json.papers.length, 0);                           // not in her own record
-  assert.equal((await sita('/api/helping/join', 'POST', { code: inv.json.code, name: 'Sita' })).status, 400); // one use
+  const fam = await s.signUp('9841000002', PIN2);
+  const third = await s.signUp('9841000003', PIN2);
+  const pid = (await s.up(pt, photoOf(140))).json.papers[0].id;
   await s.idle();
-  const rec = (await pt('/api/record')).json;
-  assert.deepEqual(rec.papers[0].addedBy, { name: 'Sita' });
-  assert.deepEqual(rec.helpers.map(x => [x.name, x.added]), [['Sita', 1]]);
-  assert.equal(rec.docs.length, 0);                                                          // nothing in the record yet
-  const id = rec.papers[0].id;
-  assert.ok([400, 401].includes((await pt('/api/papers/' + id + '/confirm', 'POST', checked())).status)); // no PIN: not added
-  assert.equal((await pt('/api/record')).json.docs.length, 0);
-  assert.equal((await pt('/api/papers/' + id + '/confirm', 'POST', { ...checked(), pin: PIN2 })).status, 401); // the helper's PIN does not work
-  const ok = await pt('/api/papers/' + id + '/confirm', 'POST', { ...checked(), pin: PIN });
-  assert.equal(ok.status, 200, JSON.stringify(ok.json));
-  assert.equal(ok.json.docs.length, 1);
-  const seen = (await sita('/api/helping')).json.helping[0];
-  assert.equal(seen.papers[0].checked, true);
-  assert.ok(!JSON.stringify(seen).includes('Metformin'));                                    // never what the paper says
-  s.close();
+  const doc = (await pt('/api/papers/' + pid + '/confirm', 'POST', checked())).json.docs[0];
+  const noPin = await pt('/api/abroad/invite', 'POST', { name: 'Bikash', docs: [doc.id], days: 30 });
+  assert.ok(noPin.status === 400 || noPin.status === 401);
+  assert.equal((await pt('/api/record')).json.abroad.length, 0);
+  assert.match((await pt('/api/abroad/invite', 'POST', { name: 'Bikash', docs: [doc.id], days: 7, pin: PIN })).json.error, /30, 90 or 365/);
+  assert.match((await pt('/api/abroad/invite', 'POST', { name: 'Bikash', docs: ['dnothere'], days: 30, pin: PIN })).json.error, /at least one checked paper/);
+  assert.match((await pt('/api/abroad/invite', 'POST', { name: ' ', docs: [doc.id], days: 30, pin: PIN })).json.error, /name of the family member/);
+  const inv = await pt('/api/abroad/invite', 'POST', { name: 'Bikash', docs: [doc.id], days: 30, pin: PIN });
+  assert.equal(inv.status, 201);
+  assert.equal(inv.json.record.abroad[0].state, 'waiting');
+  const fid = inv.json.record.abroad[0].id;
+  assert.equal((await fam('/api/looking/' + fid)).status, 410);                            // not joined yet: nothing shown
+  assert.match((await fam('/api/looking/join', 'POST', { code: 'zzzzzzzz' })).json.error, /does not work/);
+  assert.match((await pt('/api/looking/join', 'POST', { code: inv.json.code })).json.error, /own Abhilekh account/);
+  const j = await fam('/api/looking/join', 'POST', { code: inv.json.code.toUpperCase().replace(/(....)/, '$1 ') });
+  assert.equal(j.status, 201);
+  assert.deepEqual(j.json.looking.map(l => l.papers), [1]);
+  assert.match((await third('/api/looking/join', 'POST', { code: inv.json.code })).json.error, /does not work/); // one use
+  // A paper checked later is not added by itself.
+  const pid2 = (await s.up(pt, photoOf(141))).json.papers.find(p => p.id !== pid).id;
+  await s.idle();
+  await pt('/api/papers/' + pid2 + '/confirm', 'POST', checked());
+  const seen = await fam('/api/looking/' + fid);
+  assert.equal(seen.status, 200);
+  assert.equal(seen.json.viewer, 'Bikash');
+  assert.equal(seen.json.docs.length, 1);
+  assert.equal(seen.json.docs[0].medicines[0].as_written, 'Tab Metformin 500 mg');
+  assert.equal(seen.json.docs[0].medicines[0].crop, undefined);
+  assert.equal(seen.json.docs[0].photo, true);
+  assert.equal((await fam('/api/looking/' + fid + '/original/' + doc.id)).status, 200);
+  assert.equal((await fam('/api/looking/' + fid + '/original/d' + pid2.slice(1))).status, 404);  // not chosen
+  assert.equal((await third('/api/looking/' + fid)).status, 410);                           // nobody else
+  const mine = (await pt('/api/record')).json.abroad[0];
+  assert.equal(mine.state, 'live');
+  assert.deepEqual(mine.opens.map(o => o.what), ['original', 'papers']);                    // newest first
+  assert.equal((await pt('/api/abroad/' + fid + '/papers', 'POST', { docs: [doc.id, 'd' + pid2.slice(1)] })).status >= 400, true); // changing needs the PIN
+  assert.equal((await pt('/api/abroad/' + fid + '/papers', 'POST', { docs: [doc.id, 'd' + pid2.slice(1)], pin: PIN })).json.abroad[0].docs.length, 2);
+  assert.equal((await fam('/api/looking/' + fid)).json.docs.length, 2);
+  const rm = await pt('/api/abroad/' + fid + '/remove', 'POST', {});                       // no PIN
+  assert.equal(rm.status, 200);
+  assert.equal(rm.json.abroad.length, 0);
+  assert.equal((await fam('/api/looking/' + fid)).status, 410);
+  assert.deepEqual((await fam('/api/looking')).json.looking, []);
+  await s.idle(); s.close();
 });
 
-test('R3.2 the patient removes a helper at once with no PIN, and the helper can add nothing more', async () => {
+test('R3.5 limits: the code lasts 24 hours, access ends on the day picked, 5 per person, the viewer can stop, deleting an account removes it', async () => {
   const s = await start();
   const pt = await s.signUp('9841000001', PIN);
-  const sita = await s.signUp('9841000002', PIN2);
-  const code = (await pt('/api/helpers/invite', 'POST', {})).json.code;
-  const h = (await sita('/api/helping/join', 'POST', { code, name: 'Sita' })).json.helping[0];
-  const hid = (await pt('/api/record')).json.helpers[0].id;
-  const r = await pt('/api/helpers/' + hid + '/remove', 'POST', {});
-  assert.equal(r.status, 200);
-  assert.equal(r.json.helpers.length, 0);
-  const add = await s.up(sita, photoOf(161), {}, '/api/helping/' + h.id + '/papers');
-  assert.equal(add.status, 404);
-  assert.match(add.json.error, /no longer a helper/);
-  assert.deepEqual((await sita('/api/helping')).json.helping, []);
-  assert.equal((await pt('/api/helpers/' + hid + '/remove', 'POST', {})).status, 404);
-  s.close();
-});
-
-test('R3.2 limits: a code lasts 24 hours, 5 helpers per person, 30 photos a day from one helper', async () => {
-  const s = await start();
-  const pt = await s.signUp('9841000001', PIN);
-  const late = (await pt('/api/helpers/invite', 'POST', {})).json.code;
+  const fam = await s.signUp('9841000002', PIN2);
+  const pid = (await s.up(pt, photoOf(142))).json.papers[0].id;
+  await s.idle();
+  const doc = (await pt('/api/papers/' + pid + '/confirm', 'POST', checked())).json.docs[0];
+  const ask = () => pt('/api/abroad/invite', 'POST', { name: 'Didi', docs: [doc.id], days: 30, pin: PIN });
+  const late = (await ask()).json;
   s.clock.advance(24 * 60 + 1);
-  const x = await s.signUp('9841000009', PIN2);
-  assert.match((await x('/api/helping/join', 'POST', { code: late, name: 'Late' })).json.error, /does not work/);
-  const phones = [];
-  for (let n = 0; n < 5; n++) {
-    const code = (await pt('/api/helpers/invite', 'POST', {})).json.code;
-    const hp = await s.signUp('98410001' + String(n).padStart(2, '0'), PIN2); phones.push(hp);
-    assert.equal((await hp('/api/helping/join', 'POST', { code, name: 'Helper ' + n })).status, 201);
-  }
-  assert.match((await pt('/api/helpers/invite', 'POST', {})).json.error, /Up to 5 helpers/);
-  const store = s.app.store();
-  const h = store.helpers[0], p = store.records[h.ownerId].people.find(q => q.id === h.personId);
-  const today = new Date(s.clock.now()).toISOString();
-  for (let n = 0; n < 30; n++) p.papers.push({ id: 'p' + n.toString(16).padStart(12, '0'), sha256: 'x' + n, added: today, status: 'waiting', addedBy: { helper: h.id, name: h.name } });
-  const r = await s.up(phones[0], photoOf(162), {}, '/api/helping/' + h.id + '/papers');
-  assert.equal(r.status, 429);
-  assert.match(r.json.error, /30 photos a day/);
-  s.close();
+  assert.match((await fam('/api/looking/join', 'POST', { code: late.code })).json.error, /does not work/);
+  assert.equal((await pt('/api/record')).json.abroad[0].state, 'unused');
+  for (let n = 0; n < 4; n++) assert.equal((await ask()).status, 201);
+  assert.match((await ask()).json.error, /Up to 5 family members/);
+  const rec = (await pt('/api/record')).json.abroad;
+  for (const f of rec.slice(1)) await pt('/api/abroad/' + f.id + '/remove', 'POST', {});
+  const inv = (await ask()).json;
+  await fam('/api/looking/join', 'POST', { code: inv.code });
+  const fid = inv.record.abroad.find(f => f.state === 'waiting').id;
+  assert.equal((await fam('/api/looking/' + fid)).status, 200);
+  const f0 = s.app.store().abroad.find(f => f.id === fid);
+  assert.equal(Date.parse(f0.until) - Date.parse(f0.created), 30 * 86400000);              // 30 days, as picked
+  f0.until = new Date(s.clock.now() - 1).toISOString();                                  // that day has come
+  assert.equal((await fam('/api/looking/' + fid)).status, 410);                             // ended on the day picked
+  assert.equal((await pt('/api/record')).json.abroad.find(f => f.id === fid).state, 'ended');
+  const inv2 = (await ask()).json;
+  await fam('/api/looking/join', 'POST', { code: inv2.code });
+  assert.equal((await fam('/api/looking')).json.looking.length, 1);
+  const fid2 = (await fam('/api/looking')).json.looking[0].id;
+  assert.deepEqual((await fam('/api/looking/' + fid2 + '/leave', 'POST', {})).json.looking, []);  // the viewer can stop
+  assert.equal((await pt('/api/record')).json.abroad.some(f => f.id === fid2), false);
+  const inv3 = (await ask()).json;
+  await fam('/api/looking/join', 'POST', { code: inv3.code });
+  assert.equal((await fam('/api/account/delete', 'POST', { confirm: 'DELETE', pin: PIN2 })).status, 200);
+  assert.equal(s.app.store().abroad.some(f => f.viewerId && f.ownerId), false);
+  await s.idle(); s.close();
 });
 
-test('R3.3 a reminder copies the checked line word for word; the patient picks the times; Stop works at once; nothing is sent', async () => {
+test('R3 lock-screen picture: only the card lines, no link and no QR; read aloud and family views keep to the rules', () => {
+  const r3 = readFileSync(new URL('../public/r3.js', import.meta.url), 'utf8');
+  const lock = r3.slice(r3.indexOf('lock-screen emergency card'), r3.indexOf('R3.4'));
+  assert.ok(lock.length > 500);
+  assert.ok(!/qr|https?:|\/s\/|\/api\//i.test(lock.replace(/^\s*\/\/.*$/gm, '')));
+  assert.match(lock, /R2\.cardLines/);
+  const r2 = readFileSync(new URL('../public/r2.js', import.meta.url), 'utf8');
+  assert.match(r2, /Picture for the lock screen/);
+  const look = r3.slice(r3.indexOf('async function look('), r3.indexOf('lock-screen emergency card'));
+  assert.match(look, /contextmenu/);
+  assert.match(look, /class:'wm'/);
+  assert.ok(!/download/i.test(look));
+});
+
+test('R3 gives no reminders: there is no reminder route and the record carries no reminder fields', async () => {
   const s = await start();
   const me = await s.signUp('9841000001', PIN);
-  const pid = (await s.up(me, photoOf(140))).json.papers[0].id;
-  await s.idle();
-  const doc = (await me('/api/papers/' + pid + '/confirm', 'POST', checked())).json.docs[0];
-  assert.match((await me('/api/reminders', 'POST', { doc: doc.id, i: 5, times: ['08:00'] })).json.error, /medicine line/);
-  assert.match((await me('/api/reminders', 'POST', { doc: doc.id, i: 0, times: [] })).json.error, /one to six/);
-  assert.match((await me('/api/reminders', 'POST', { doc: doc.id, i: 0, times: ['8 am'] })).json.error, /one to six/);
-  assert.match((await me('/api/reminders', 'POST', { doc: doc.id, i: 0, times: ['01:00', '02:00', '03:00', '04:00', '05:00', '06:00', '07:00'] })).json.error, /one to six/);
-  const r = await me('/api/reminders', 'POST', { doc: doc.id, i: 0, times: ['20:00', '08:00', '08:00'] });
-  assert.equal(r.status, 200);
-  assert.deepEqual(r.json.reminders[0].times, ['08:00', '20:00']);
-  assert.equal(r.json.remind.channel, null);                                         // decision 9 not made
-  // 08:00 in Kathmandu is 02:15 UTC
-  const due = s.app.remindersDue(Date.parse('2026-12-19T02:15:00Z'));
-  assert.equal(due.sent, 0);
-  assert.equal(due.channel, null);
-  assert.deepEqual(due.due.map(d => [d.time, d.text]), [['08:00', 'Tab Metformin 500 mg · 1-0-1 · 30 days']]);
-  assert.equal(s.app.remindersDue(Date.parse('2026-12-19T02:16:00Z')).due.length, 0);
-  const again = await me('/api/reminders', 'POST', { doc: doc.id, i: 0, times: ['09:00'] }); // same line: times changed, not a second reminder
-  assert.equal(again.json.reminders.length, 1);
-  const stop = await me('/api/reminders/' + again.json.reminders[0].id + '/stop', 'POST', {});  // no PIN
-  assert.equal(stop.status, 200);
-  assert.equal(stop.json.reminders.length, 0);
-  assert.equal(s.app.remindersDue(Date.parse('2026-12-19T03:15:00Z')).due.length, 0);
-  assert.equal((await me('/api/reminders/' + again.json.reminders[0].id + '/stop', 'POST', {})).status, 404);
+  assert.equal((await me('/api/reminders', 'POST', { doc: 'd1', i: 0, times: ['08:00'] })).status, 404);
+  const rec = (await me('/api/record')).json;
+  assert.equal(rec.reminders, undefined);
+  assert.equal(rec.remind, undefined);
+  assert.equal(s.app.remindersDue, undefined);
+  for (const f of ['r3.js', 'patient.js', 'r2.js']) assert.ok(!/remind/i.test(readFileSync(new URL('../public/' + f, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '')), f);
   s.close();
 });
 
