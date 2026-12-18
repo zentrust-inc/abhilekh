@@ -696,11 +696,29 @@ const NE={
 "This paper is larger than 20 MB.":"यो कागज 20 MB भन्दा ठूलो छ।",
 "Nothing arrived.":"केही आइपुगेन।",
 "Abhilekh is holding too many papers just now. Try again in an hour.":"अभिलेखले अहिले धेरै कागज राखिरहेको छ। एक घण्टापछि पुनः प्रयास गर्नुहोस्।",
+// R4.3 QR check-in at the clinic
+"Check in at the clinic":"क्लिनिकमा चेक इन",
+"This clinic asked to see your papers. If you share, they see only what you pick here, for 15 minutes, and the name you type. You can stop it any time under Share.":"यो क्लिनिकले तपाईंका कागजात हेर्न अनुरोध गरेको छ। साझा गर्नुभयो भने उनीहरूले यहाँ तपाईंले छानेको कुरा मात्र 15 मिनेटसम्म, र तपाईंले लेखेको नाम देख्छन्। जुनसुकै बेला साझा भित्रबाट रोक्न सक्नुहुन्छ।",
+"You have no checked papers to share yet.":"तपाईंसँग साझा गर्न जाँचिएका कागजात अझै छैनन्।",
+"Your name, as the clinic will see it":"क्लिनिकले देख्ने तपाईंको नाम",
+"Confirm with fingerprint, face or PIN":"औंठाछाप, अनुहार वा पिनले पुष्टि गर्नुहोस्",
+"PIN (or leave empty for fingerprint or face)":"पिन (वा औंठाछाप वा अनुहारका लागि खाली छोड्नुहोस्)",
+"Share with this clinic":"यो क्लिनिकसँग साझा गर्नुहोस्",
+"Not now":"अहिले होइन",
+"Give the clinic's name.":"क्लिनिकको नाम दिनुहोस्।",
+"Too many check-ins from here in the last hour. Try again later.":"पछिल्लो एक घण्टामा यहाँबाट धेरै चेक इन भयो। पछि पुनः प्रयास गर्नुहोस्।",
+"No such check-in.":"यस्तो चेक इन छैन।",
+"This check-in has ended. Ask the clinic to show the QR again.":"यो चेक इन सकियो। क्लिनिकलाई QR फेरि देखाउन भन्नुहोस्।",
+"This check-in was already opened on another account. Ask the clinic to show the QR again.":"यो चेक इन अर्को खातामा पहिले नै खोलिएको छ। क्लिनिकलाई QR फेरि देखाउन भन्नुहोस्।",
 };
 const WHO=x=>x==='this person'?'यो व्यक्ति':x;
 const ASK={"get a code by SMS":"SMS बाट कोड लिनुहोस्","get a code by email":"इमेलबाट कोड लिनुहोस्","sign in with Google again":"फेरि Google बाट साइन इन गर्नुहोस्"};
 const KIND=(k)=>k==='number'?'नम्बर':'ठेगाना';
 const PAT=[
+[/^Check in at (.+)$/,m=>m[1]+' मा चेक इन'],
+[/^Shared with (.+)$/,m=>m[1]+' सँग साझा गरिएको'],
+[/^Until (.+)\. You can stop it any time under Share\.$/,m=>m[1]+' सम्म। जुनसुकै बेला साझा भित्रबाट रोक्न सक्नुहुन्छ।'],
+[/^You checked in at (.+) and created this share for them\.$/,m=>'तपाईंले '+m[1]+' मा चेक इन गरी उनीहरूका लागि यो साझेदारी बनाउनुभयो।'],
 [/^It will be added to the papers of (.+)\. To add it for someone else, switch person first\.$/,m=>WHO(m[1])+' का कागजातमा थपिन्छ। अरू कसैको लागि थप्न पहिले व्यक्ति बदल्नुहोस्।'],
 [/^From (.+) · added by you on (.+)$/,m=>m[1]+' बाट · तपाईंले '+m[2]+' मा थप्नुभएको'],
 [/^Open the PDF \((\d+)\)$/,m=>'PDF खोल्नुहोस् ('+m[1]+')'],
