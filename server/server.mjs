@@ -10,6 +10,7 @@
 // Photos (M1): "Add a paper" keeps the photo exactly as taken (SHA-256, never changed or overwritten) in the originals store.
 // A photo is not read yet and cannot be shared: only papers the patient has confirmed reach a doctor.
 import http from 'node:http';
+import vm from 'node:vm';
 import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync } from 'node:fs';
 import { randomBytes, createHash } from 'node:crypto';
 import { dirname, join, extname } from 'node:path';
@@ -44,6 +45,8 @@ const PUBLIC = join(HERE, 'public');
 // public/bs-months.json (made by derived/make_bs_months.py); AD dates are checked by the AD calendar. Up to 100 years
 // back, never in the future. Stored as picked (YYYY-MM-DD with BS or AD); never converted, never turned into an age.
 const BSM = JSON.parse(readFileSync(join(PUBLIC, 'bs-months.json'), 'utf8'));
+// The same date reading the page uses (public/find.js), so Family home orders papers exactly as the timeline does (R1).
+const FIND = (() => { const c = {}; vm.runInNewContext(readFileSync(join(PUBLIC, 'find.js'), 'utf8'), c); return c.abkFind; })();
 export function checkDob(dob, calendar, today) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob || ''); if (!m) return false;
   const [y, mo, d] = [+m[1], +m[2], +m[3]], t = today.toISOString().slice(0, 10);
@@ -163,7 +166,9 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       const hasDetails = r => { const d = detailsOf(r); return !!(d.dob || d.sex); };
       // Family home (R1): when this person's newest paper was added (photo taken in, or checked). Never a date read from a paper.
       const lastAdded = p => [...p.papers.map(x => x.added), ...p.docs.map(x => x.confirmedAt)].filter(Boolean).sort().at(-1) || null;
-      const summary = () => { const r = mine(); return { label: r.name, person: r.id, people: acct().people.map(p => ({ id: p.id, name: p.name, papers: p.docs.length + p.papers.length, lastAdded: lastAdded(p) })), docs: r.docs.map(docOut).reverse(), papers: r.papers.map(paperOut).reverse(), stated: { allergies: (r.stated && r.stated.allergies) || [] }, details: detailsOf(r), photos: photos || testMode, testMode, minutes: ALLOWED_MINUTES, help: { whatsapp: helpWhatsapp } }; };
+      // Family home (R1.6): the date printed on this person's newest paper, exactly as typed from it. SAMPLE pages do not count.
+      const lastPaperDate = p => FIND.newestDate(p.docs.filter(d => (d.origin || 'sample') !== 'sample').map(d => ({ date: d.date_as_written })), new Date(now()).getFullYear(), BSM);
+      const summary = () => { const r = mine(); return { label: r.name, person: r.id, people: acct().people.map(p => ({ id: p.id, name: p.name, papers: p.docs.length + p.papers.length, lastAdded: lastAdded(p), lastPaperDate: lastPaperDate(p) })), docs: r.docs.map(docOut).reverse(), papers: r.papers.map(paperOut).reverse(), stated: { allergies: (r.stated && r.stated.allergies) || [] }, details: detailsOf(r), photos: photos || testMode, testMode, minutes: ALLOWED_MINUTES, help: { whatsapp: helpWhatsapp } }; };
       if (req.method === 'GET' && path === '/api/record') return send(res, 200, summary());
       if (req.method === 'POST' && path === '/api/record/sample') { // copy the invented SAMPLE papers into THIS account only; asking twice adds nothing
         const r = mine();

@@ -71,10 +71,27 @@ test('the same test side by side: only names that mean the very same test, value
 test('no advice: R1 code has no arrows, no colours for values and no words saying better or worse', () => {
   const find = readFileSync(new URL('../public/find.js', import.meta.url), 'utf8');
   const pj = readFileSync(new URL('../public/patient.js', import.meta.url), 'utf8');
-  const r1 = pj.slice(pj.indexOf('// ---- R1, find and follow'), pj.indexOf('function paint(){'));
+  const r1 = pj.slice(pj.indexOf('// ---- R1, find and follow'), pj.indexOf('function paint(){')) +
+    pj.slice(pj.indexOf('// R1.4 values as items'), pj.indexOf('paintSeen();paintFind();'));
+  assert.ok(r1.includes('Each value on its own'));
   for (const src of [find.replace(/^\s*\/\/.*$/gm, ''), r1.replace(/^\s*\/\/.*$/gm, '')]) {
     assert.ok(!/[↑↓▲▼⬆⬇]|&uarr;|&darr;/.test(src), 'an arrow');
     assert.ok(!/\b(better|worse|improv\w*|normal|abnormal|high|low|rising|falling)\b/i.test(src), 'a word that judges');
     assert.ok(!/color:|background:/.test(src), 'a colour');
   }
+});
+
+test('What changed, values as items and Family home: every value of one test, every value on its own, the newest date as typed', () => {
+  const same = plain(F.sameTest(DOCS, 'Glycated Haemoglobin', Y, BSM).map(i => [i.doc.id, i.value]));
+  assert.deepEqual(same, [['d1', '7.1'], ['d2', '6.8']]);                      // newest paper first, both spellings
+  assert.deepEqual(plain(F.sameTest(DOCS, 'FBS', Y, BSM).map(i => i.doc.id)), ['d1']); // never mixed with RBS
+  assert.deepEqual(plain(F.values(DOCS, 'result', Y, BSM).map(i => i.name + '@' + i.doc.id)),
+    ['HbA1c@d1', 'FBS@d1', 'Glycated Haemoglobin@d2', 'RBS@d2', 'Hemoglobin@d5']);
+  assert.deepEqual(plain(F.values(DOCS, 'medicine', Y, BSM).map(i => i.doc.id)), ['d1', 'd3']);
+  const it = F.values(DOCS, 'result', Y, BSM)[0];                              // each row carries what R1.4 lists
+  assert.deepEqual(plain([it.name, it.value, it.unit, it.range, it.flag, it.doc.date, it.doc.paper]), ['HbA1c', '7.1', '%', '4.0-5.6', 'H', '2083-08-09', 'p1']);
+  assert.equal(F.newestDate(DOCS, Y, BSM), '2083-08-09');                      // as typed, never converted
+  assert.equal(F.newestDate([{ date: '12/06/2025' }, { date: '2081-01-02' }], Y, BSM), '12/06/2025');
+  assert.equal(F.newestDate([{ date: '' }, { date: 'Mangsir, last year' }], Y, BSM), null);
+  assert.equal(F.newestDate([], Y, BSM), null);
 });

@@ -2,6 +2,17 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 18 Dec 2026 (later) — R1 finished: the parts of R1 that #86 left partly done (pull request, not merged or deployed)
+
+- #86 was merged by Dr. Shrestha; the full suite then ran with the real jpeg-js 0.4.4: 163 of 163 (the entry below says a stand-in was used; that was before the merge). He then said "finish all R1 first", so nothing is deployed.
+- Checked every R1 line of the PRD against #86. Built on branch r1-finish:
+  - R1.4 values as items: with Lab results or Medicines chosen, **Each value on its own** lists every checked line by itself, newest paper first, under its year, with name, value, unit, printed range, printed flag, date, this line on the photo and the whole page. Lines inside a paper also open the whole page.
+  - R1.5 What changed: **See this test on every paper** under any test that is on two or more papers (side by side, as printed). In the side-by-side table each row now opens both originals: **Line** (the crop) and **Page**.
+  - R1.6 Family home: the card shows even for one person (under "Your papers"), with **Add someone I look after**; each card shows the date printed on the newest paper, exactly as typed (read with the same public/find.js the page uses, SAMPLE pages left out), otherwise when the last paper was added.
+- New Nepali lines are drafts for the native reviewer. Patient guides (English and Nepali) updated.
+- Checked: server tests 164 of 164 with the real jpeg-js (1 new test, 2 new checks in the R1 server test). Not checked: a real browser or phone.
+- Only Dr. Shrestha or real-world tests can finish: speaking a search (R1.3, the voice decision; the phone keyboard's microphone works now), the phone test (R0.5), the Nepali review (R0.6), the listed spellings in public/find.js, and the first-user test (R0.10).
+
 ## 18 Dec 2026 — R1, find and follow (pull request, not merged or deployed)
 
 - Dr. Shrestha said "start R1" after the PRD (Claude Doc "Abhilekh PRD v1.0", 18 Dec). Built on branch r1-find-and-follow for him to review and merge. Nothing deployed; no app setting changed.

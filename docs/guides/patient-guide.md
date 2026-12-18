@@ -215,10 +215,12 @@ Abhilekh does not decide which medicines you take now. It lists what each paper 
 
 - At the top: **Allergies and medicines**: allergies you told Abhilekh, and every medicine written on your checked papers, paper by paper. **See the photo** opens the paper it came from.
 - Below: buttons to see only **Lab results**, **Medicines**, **X-ray and scans** or **Other**. **All** shows everything.
+- With **Lab results** or **Medicines** chosen: **Paper by paper** shows each paper; **Each value on its own** lists every checked line by itself, newest paper first, with its date, printed range, printed flag, **See this line on the photo** and **See the whole page**.
 - **Find a test or medicine**: type a name as it is printed (SAMPLE: HbA1c, Metformin, चिनी). Abhilekh lists every line on your checked papers with that name, or a listed spelling of it, newest paper first. It never guesses: part of a word finds nothing. **Clear** goes back to all papers.
-- **Tests on more than one paper**: tap a test to see its values side by side, each with its date, printed range and printed flag, exactly as printed. Abhilekh does not compare them or say what they mean. **Photo** opens that paper.
+- **Tests on more than one paper**: tap a test to see its values side by side, each with its date, printed range and printed flag, exactly as printed. Abhilekh does not compare them or say what they mean. **Line** shows that line cut from the photo; **Page** opens the whole paper.
 - Papers are listed by the date on the paper, newest first, under their year (BS or AD, as printed). Papers not checked yet come first, under **Date not checked**. Then come papers whose date is written another way, and papers with **No date on the paper**.
-- Each checked paper: **See what it says**, **See the photo**, **Delete this paper**. Under **See what it says**, **See this line on the photo** shows where that line stands on the original.
+- Each checked paper: **See what it says**, **See the photo**, **Delete this paper**. Under **See what it says**, **See this line on the photo** shows where that line stands on the original, and **See the whole page** opens the paper.
+- **See this test on every paper**: under a test that is on two or more of your checked papers. It shows every value of that test side by side, newest first, exactly as printed.
 - Dates keep the calendar printed on the paper. Nothing is converted.
 
 Abhilekh does not read allergies from papers yet. Look at the photos too.
@@ -254,7 +256,7 @@ To give a name to the record now open: tap **Add a name for this record** under 
 
 To add a person:
 
-1. On Home, tap **Add a family member** (later it says **Switch person**).
+1. On Home, tap **Add someone I look after** under your card (or **Add a family member** at the top; later it says **Switch person**).
 2. Under **Add a family member**, type a name (SAMPLE: Aama).
 3. Tap **Add**. Abhilekh now shows that person's papers.
 
@@ -263,7 +265,7 @@ To switch:
 1. On Home, under **Whose papers?**, tap the person's card (or tap **Switch person**, then the name).
 2. Type your PIN, or tap **Open with fingerprint or face**.
 
-Each card shows the person's name, how many papers they have and when the last one was added.
+Each card shows the person's name, how many papers they have and the date printed on their newest paper, exactly as written. If no paper has a date that can be read, it shows when the last paper was added. SAMPLE pages do not count. With one person, the card is under **Your papers**.
 
 Each person has their own papers, allergies, details and shares. Photos, checks, shares and **Download my record** are always for the person open now. The name at the top of Home tells you whose papers are open.
 
