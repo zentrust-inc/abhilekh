@@ -127,13 +127,16 @@ test('emergency card needs a sign-in', async () => {
   s.close();
 });
 
-test('the read-aloud voice stays off until it is chosen; the test copy shows the words instead', async () => {
+test('read aloud uses only the phone\'s own voice: nothing is sent to a voice service', async () => {
   let s = await start();
-  assert.equal((await s.me('/api/record')).json.voice, null);
+  assert.equal((await s.me('/api/record')).json.voice, 'phone');
   s.close();
   s = await start({ testMode: true });
-  assert.equal((await s.me('/api/record')).json.voice, 'test');
+  assert.equal((await s.me('/api/record')).json.voice, 'phone');
   s.close();
+  const src = readFileSync(new URL('../public/r2.js', import.meta.url), 'utf8');
+  assert.match(src, /speechSynthesis/);
+  assert.ok(!/fetch\(|\/api\/(?:voice|speak|tts)/i.test(src.slice(src.indexOf('R2.2 Read aloud'))));
 });
 
 const ctx = {}; vm.runInNewContext(readFileSync(new URL('../public/speak.js', import.meta.url), 'utf8'), ctx);

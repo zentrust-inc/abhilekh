@@ -8,6 +8,7 @@ Plain-language guides to the app at **app.abhilekh.org**, written from the app a
 | Doctor guide · डाक्टरका लागि | A doctor who is shown a QR code or sent a link | [doctor-guide.md](doctor-guide.md) | [doctor-guide.ne.md](doctor-guide.ne.md) |
 | Family helper guide · परिवार सहयोगीका लागि | Someone who keeps the papers of a parent, child or other family member in their own account | [family-helper-guide.md](family-helper-guide.md) | [family-helper-guide.ne.md](family-helper-guide.ne.md) |
 | Support and setup guide · सहयोग र सुरुवात | Clinic staff, volunteers and support: how to explain it, sign-up at the desk, common problems, what never to ask | [support-guide.md](support-guide.md) | [support-guide.ne.md](support-guide.ne.md) |
+| Volunteer sheet · स्वयंसेविका पाना | A health volunteer helping a resident start on the resident's own phone (sample of the printed sheet) | (English part inside) | [volunteer-sheet.ne.md](volunteer-sheet.ne.md) |
 
 Rules for these guides:
 

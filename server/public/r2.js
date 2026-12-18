@@ -147,6 +147,7 @@ function view(){
   if(!E())return edit();
   fsBox('Emergency card',el('div',{class:'fsbody'},cardBody(),
     el('div',{class:'row'},el('button',{class:'sec',type:'button',onclick:printCard},'Print'),el('button',{class:'sec',type:'button',onclick:edit},'Change')),
+    window.R3?el('button',{class:'sec',type:'button',onclick:()=>R3.lockPicture()},'Picture for the lock screen'):'',
     el('button',{class:'go',type:'button',onclick:closeFs},'Close')));
 }
 function printCard(){
@@ -192,21 +193,29 @@ function edit(){
   fsBox('Emergency card',body);
 }
 
-// ---- R2.2 Read aloud: a speaker button on each line, shown only once a voice is set ----
-// REC.voice is null until the voice is chosen (PRD open decision 5). In the test copy it is 'test': the words a voice
-// would say are shown on screen instead, so the wording can be checked by a Nepali reader before any voice is bought.
+// ---- R2.2 Read aloud: a speaker button on each line, in the phone's own voice ----
+// The phone speaks the words itself (speechSynthesis). Nothing is sent anywhere and no other voice is used. If the phone
+// has no voice at all, no button is shown. If it has no Nepali voice, the page says so once, and the phone reads as it can.
 const S=window.abkSpeak;
+const SYN=()=>typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined'?speechSynthesis:null;
+const voices=()=>{const s=SYN();try{return s?s.getVoices():[]}catch(e){return []}};
+const voiceFor=lang=>{const vs=voices(),k=lang==='ne'?['ne']:['en'];return vs.find(v=>k.some(x=>String(v.lang||'').toLowerCase().startsWith(x)))||null};
+function sayNote(t){let out=$('sayOut');if(!out){out=el('div',{id:'sayOut',class:'sayout',role:'status','aria-live':'polite'});document.body.append(out)}
+  out.textContent=t;out.style.display='';clearTimeout(+out.dataset.t);out.dataset.t=setTimeout(()=>{out.style.display='none'},8000)}
+let toldNoNe=false;
 function speak(words){
-  if(!REC.voice)return;
-  let out=$('sayOut');if(!out){out=el('div',{id:'sayOut',class:'sayout',role:'status','aria-live':'polite'});document.body.append(out)}
-  if(REC.voice==='test'){out.textContent=(ne()?'भन्ने थियो: ':'Would say: ')+words;out.style.display='';clearTimeout(+out.dataset.t);out.dataset.t=setTimeout(()=>{out.style.display='none'},8000);return}
+  const s=SYN();if(!REC.voice||!s)return;
+  const lang=ne()?'ne':'en',u=new SpeechSynthesisUtterance(words),v=voiceFor(lang);
+  u.lang=lang==='ne'?'ne-NP':'en-IN';if(v)u.voice=v;u.rate=0.9;
+  if(lang==='ne'&&!v&&voices().length&&!toldNoNe){toldNoNe=true;sayNote('This phone has no Nepali voice. It reads as best it can. A Nepali voice can be added in the phone’s settings.')}
+  try{s.cancel();s.speak(u);document.dispatchEvent(new Event('abhSpoke'))}catch(e){}
 }
-function sayBtn(row,fn){if(!REC.voice||!S)return;row.append(el('button',{class:'say',type:'button','aria-label':'Read this line aloud',onclick:()=>speak(fn(ne()?'ne':'en'))},'\u{1F50A}',el('span',{},' Read aloud')))}
+function sayBtn(row,fn){if(!REC.voice||!S||!SYN())return;row.append(el('button',{class:'say',type:'button','aria-label':'Read this line aloud',onclick:()=>speak(fn(ne()?'ne':'en'))},'\u{1F50A}',el('span',{},' Read aloud')))}
 const sayResult=(row,r)=>sayBtn(row,l=>S.resultWords(r,l));
 const sayMed=(row,m)=>sayBtn(row,l=>S.medicineWords(m,l));
-// Long press on a big button reads its words, once a voice is set.
-document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-say]');if(!t||!REC.voice)return;
+// Long press on a big button reads its words in the phone's voice.
+document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-say]');if(!t||!REC.voice||!SYN())return;
   const h=setTimeout(()=>speak(t.innerText.replace(/\s+/g,' ').trim()),650);const up=()=>{clearTimeout(h);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};addEventListener('pointerup',up);addEventListener('pointercancel',up)});
 
-window.R2={show,tile,afterCreate,card,whoLooked,printShare,home,view,edit,sayResult,sayMed,closeFs};
+window.R2={show,tile,afterCreate,card,whoLooked,printShare,home,view,edit,cardLines,sayResult,sayMed,closeFs};
 })();

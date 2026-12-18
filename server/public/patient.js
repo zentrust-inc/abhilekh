@@ -38,7 +38,7 @@ async function load(){try{SH=(await api('/api/shares')).shares;if(REC.docs){REC=
 window.addEventListener('langchange',()=>{if(SH&&document.getElementById('shares'))render()});
 let PHONE='',TICKET='';
 const show=(...ids)=>{['stepWelcome','stepPhone','stepCode','stepPin'].forEach(i=>$(i).style.display=ids.includes(i)?'':'none');const t=document.querySelector('.tryfirst');if(t)t.style.display=ids.includes('stepPhone')||ids.includes('stepWelcome')?'':'none'};
-function showDown(){$('app').style.display='none';$('auth').style.display='none';$('start').style.display='none';$('down').style.display=''}
+function showDown(){$('app').style.display='none';$('auth').style.display='none';$('start').style.display='none';$('down').style.display='';if(window.R3)R3.down()}
 // Start page (16 Dec 2026): what a signed-out visitor sees first, in Aangan's style. Sign in opens the same sign-in steps as before.
 function showStart(){
   leaveGuest();$('startErr').textContent='';
@@ -181,7 +181,7 @@ function tab(name){
   scrollTo(0,0);
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
-$('tileShow').onclick=()=>window.R2?R2.tile():tab('share');
+$('tileShow').onclick=()=>{document.dispatchEvent(new Event('abhDoctor'));window.R2?R2.tile():tab('share')};
 const VIEWS={list:['vList','Menu'],pk:['vPk','Fingerprint or face'],pin:['vPin','Change PIN'],help:['vHelp','Help'],me:['vMe','My details'],dl:['vDl','Download my record'],del:['vDel','Delete my account']};
 function openMenu(v){$('ov').style.display='';for(const k in VIEWS)$(VIEWS[k][0]).style.display=k===v?'':'none';$('sheetTitle').textContent=VIEWS[v][1];$('acctBtn').setAttribute('aria-expanded',true);pkErr();$('pinMsg').textContent='';if(v==='pk'&&$('pkAdd').style.display!=='none')$('pkPin').focus()}
 function closeMenu(){$('ov').style.display='none';$('acctBtn').setAttribute('aria-expanded',false)}
@@ -390,17 +390,17 @@ $('galBtn').onclick=()=>$('galIn').click();
 // if one fails, the others still go, and the message says which did not.
 async function sendPhotos(files){
   const m=$('addMsg');m.style.color='';files=[...files];if(!files.length)return;
-  let kept=0,same=0;const failed=[];
+  let kept=0,same=0,later=0;const failed=[];
   for(let i=0;i<files.length;i++){
     const f=files[i];
     m.textContent=files.length>1?'Keeping the originals: '+(i+1)+' of '+files.length:'Keeping the original…';
     if(f.size>15*1024*1024){failed.push(f.name+': larger than 15 MB');continue}
-    try{const r=await api('/api/papers',{method:'POST',headers:{'content-type':f.type||'image/jpeg','x-abhilekh-upload':'1'},body:f});REC=r;r.already?same++:kept++;paint();paintForm()}
+    try{const r=window.R3?await R3.upload(f):await api('/api/papers',{method:'POST',headers:{'content-type':f.type||'image/jpeg','x-abhilekh-upload':'1'},body:f});if(r.queued){later++;paint();continue}REC=r;r.already?same++:kept++;paint();paintForm()}
     catch(e){failed.push(f.name+': '+e.message)}
   }
   m.style.color=failed.length?'#a01212':'#1d6b4a';
-  m.textContent=files.length===1&&!failed.length?(same?'This photo is already kept.':'Original kept. It will be read in the next step.')
-    :[kept+' kept',same?same+' already kept':'',failed.length?failed.length+' not kept':''].filter(Boolean).join(' · ')+'.';
+  m.textContent=files.length===1&&!failed.length?(later?'No signal. The photo will send when there is signal.':same?'This photo is already kept.':'Original kept. It will be read in the next step.')
+    :[kept+' kept',same?same+' already kept':'',later?later+' will send when there is signal':'',failed.length?failed.length+' not kept':''].filter(Boolean).join(' · ')+'.';
   if(failed.length)m.append(el('ul',{class:'log'},...failed.map(t=>el('li',{},t))));
 }
 $('camIn').onchange=e=>{sendPhotos(e.target.files);e.target.value=''};
@@ -572,6 +572,7 @@ function paperCard(p){
     const body=el('div',{style:'display:none'},readingView(p.reading));
     card.append(el('button',{class:'go',type:'button',onclick:()=>openCheck(p)},'Check and add to my record'));
     card.append(el('button',{class:'orig',type:'button',onclick:e=>{const o=body.style.display==='none';body.style.display=o?'':'none';e.target.textContent=o?'Hide what the readers found':'See what the readers found'}},'See what the readers found'),body);
+    if(window.R3)R3.earlier(card,p);
   }
   card.append(el('div',{class:'mute'},'Added '+fmt(p.added)),el('div',{class:'mute'},Math.round(p.bytes/1024)+' KB'),
     el('div',{class:'mute',style:'font-size:12px;word-break:break-all'},'SHA-256 '+p.sha256));
@@ -739,6 +740,7 @@ function paint(){
     hc.append(el('button',{class:'card',style:'width:100%;text-align:left;font-weight:400;color:var(--ink)',...(GUEST?{'data-acct':''}:{}),onclick:()=>tab('share')},el('b',{},live?live+' active share'+(live>1?'s':''):'Nothing is being shared'),el('div',{class:'mute'},live?'Tap to see who looked':'Only you can see your papers')));
   }
   if(window.R2)R2.home(hc);
+  if(window.R3)R3.home(hc);
   paintTold();paintPin();
   const pl=$('papers');pl.replaceChildren();
   if(!n)pl.append(el('div',{class:'card mute'},'No papers yet. Photograph a paper from Home.'));
