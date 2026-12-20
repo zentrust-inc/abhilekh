@@ -1,5 +1,5 @@
-:root{--ink:#1d2433;--mute:#5d6678;--line:#d9dde6;--bg:#f6f4ef;--card:#fff;--accent:#7a1530;--ok:#1d6b4a;--warn:#8a4b00}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{--ink:#1d2433;--mute:#5d6678;--line:#e2dccf;--bg:#f5efe3;--card:#fffdf8;--accent:#7a1530;--ok:#1d6b4a;--warn:#8a4b00}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI","Noto Sans Devanagari","Nirmala UI","Mangal",sans-serif}
 .wrap{max-width:430px;margin:0 auto;padding:16px 14px 80px}
 .banner{background:#fff3cd;border:1px solid #e6d28a;border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:14px}
 h1{font-size:20px;margin:0 0 2px}h2{font-size:17px;margin:0 0 8px}.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
@@ -174,3 +174,19 @@ a.go{display:block;text-align:center;text-decoration:none;padding:12px;border-ra
 .doorlink{display:inline-block;text-decoration:none;text-align:center}
 .packline{margin-top:18px;text-align:center;font-size:14px}
 .natrec a{font-weight:600}
+
+/* UI brief (20 Dec 2026): a family's paper folder. Whose papers are open leads Home; the newest paper is shown itself;
+   every share is checked on one screen before it is made. Keyboard focus is always visible. */
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.whose{min-width:0}.whose h1{font-size:24px;line-height:1.25;margin:0 0 6px;overflow-wrap:anywhere}
+.whoseacts{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.switchp{padding:6px 12px;font-size:14px;border-radius:18px}
+.recent{display:grid;grid-template-columns:1fr;gap:2px}
+.recent .thumb{width:100%;max-height:160px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--line);margin:4px 0 6px;background:#fff}
+.recent .t{font-size:17px}.recent .go,.saved .go{display:inline-block;width:auto;text-align:center;text-decoration:none;padding:8px 14px;margin-top:0}
+.saved{border:2px solid var(--ok);background:#f2faf5}
+.review{border:2px solid var(--accent)}
+.review-facts{grid-template-columns:1fr;gap:2px 0}.review-facts dt{font-weight:600;color:var(--ink);margin-top:8px}.review-facts dd{color:var(--ink)}
+.picked{margin:2px 0 0;padding-left:20px}.picked li{margin:2px 0}
+.keephead{margin:10px 0 0;padding-top:8px;border-top:1px dashed var(--line)}
+.decline{color:var(--ink);border-color:var(--line)}

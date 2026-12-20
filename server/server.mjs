@@ -337,7 +337,9 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         try { ref = await keep.put(sha256, mime, buf); } catch (e) { console.error('Original not kept: ' + e.message); return [503, { error: 'The photo could not be kept just now. Nothing was added. Try again in a minute.' }]; }
         const paper = { id: pid(), sha256, mime, bytes: buf.length, ref, added: new Date(now()).toISOString(), status: mime === 'application/pdf' ? 'kept' : 'waiting' };
         if (fromClinic) { let clinic = ''; try { clinic = decodeURIComponent(String(req.headers['x-abhilekh-from-clinic'] || '')); } catch (e) {}
-          paper.from = { clinic: clinic.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120) || null, via: 'Aangan', accepted: paper.added }; }
+          const day = String(req.headers['x-abhilekh-from-date'] || ''); // the date the clinic gave for the paper, if any
+          paper.from = { clinic: clinic.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120) || null, via: 'Aangan', accepted: paper.added,
+            ...(/^\d{4}-\d{2}-\d{2}$/.test(day) ? { date: day } : {}) }; }
         r.papers.push(paper);
         save(); if (reading && paper.status === 'waiting') reading.enqueue(paper.id); return [201, { sha256 }]; // a PDF is kept as sent; the readers read photos only
       };
