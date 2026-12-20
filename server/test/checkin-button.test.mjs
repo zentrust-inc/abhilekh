@@ -10,6 +10,6 @@ test('check-in: the Share button works with a paper to share and stays off with 
   const r = spawnSync(process.execPath, [fileURLToPath(new URL('./click/checkin-button.mjs', import.meta.url))], { encoding: 'utf8', timeout: 120000 });
   const lines = r.stdout.split('\n').filter(l => /^(PASS|FAIL|ERROR) /.test(l));
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.ok(lines.length >= 12 && lines.every(l => l.startsWith('PASS')), r.stdout);
+  assert.ok(lines.length >= 13 && lines.every(l => l.startsWith('PASS')), r.stdout);
   assert.match(r.stdout, /page errors: none/);
 });

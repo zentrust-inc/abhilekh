@@ -30,10 +30,13 @@ export async function run() {
     await wait(() => /Choose what to share/.test(text(d.querySelector('.checkin'))));
     ok('pressing it with nothing picked asks to choose, and shares nothing', (await desk.ask(c1.id, c1.secret)).state !== 'shared');
     boxes(d)[0].click();
-    d.getElementById('ck-pin').value = PIN;
-    await w.load(); // the app refreshes itself every 10 seconds; the pick and the PIN must still be there
+    const pinBox = d.getElementById('ck-pin');
+    pinBox.focus(); pinBox.value = PIN.slice(0, 3); pinBox.setSelectionRange(3, 3); // the patient is halfway through the PIN
+    await w.load(); // the app refreshes itself every 10 seconds
+    ok('through the refresh, the PIN box keeps the cursor, so typing goes on without a new tap', d.activeElement === pinBox && pinBox.isConnected && pinBox.selectionStart === 3, 'focused: ' + (d.activeElement && (d.activeElement.id || d.activeElement.tagName)));
+    pinBox.value = PIN;
     go = [...d.querySelectorAll('.checkin button')].find(b => text(b) === 'Share with this clinic');
-    ok('after the page refreshes itself, the pick and the PIN are still there', !!go && boxes(d)[0].checked && d.getElementById('ck-pin').value === PIN);
+    ok('after the page refreshes itself, the pick and the PIN are still there', !!go && boxes(d)[0].checked && d.getElementById('ck-pin') === pinBox && pinBox.value === PIN);
     go.click();
     let a; for (let i = 0; i < 80; i++) { a = await desk.ask(c1.id, c1.secret); if (a.state === 'shared') break; await new Promise(r => setTimeout(r, 50)); }
     ok('the desk gets the share', a.state === 'shared', a.state);

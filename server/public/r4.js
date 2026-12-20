@@ -99,7 +99,7 @@ const CKEY='abhCheckin',TEN=10*6e4;
 const cGet=()=>{try{const x=JSON.parse(localStorage.getItem(CKEY)||'null');return x&&/^[a-z2-9]{20}$/.test(x.id)&&Date.now()-x.at<TEN?x:null}catch(e){return null}};
 const cDrop=()=>{CBOX=null;try{localStorage.removeItem(CKEY)}catch(e){}};
 // The check-in card is made once and kept while the check-in lasts. The app redraws the home page every 10 seconds, and
-// a new card each time threw away what the patient had ticked and typed.
+// a new card each time threw away what the patient had ticked and typed (see home(), below).
 let CBOX=null; // {id, person, node}: made again for another check-in or when the person in view changes
 (()=>{try{const id=new URLSearchParams(location.search).get('c');
   if(id&&/^[a-z2-9]{20}$/.test(id))localStorage.setItem(CKEY,JSON.stringify({id,at:Date.now()}));
@@ -149,11 +149,16 @@ function checkinCard(c){
   return box;
 }
 function home(hc){
+  // The check-in card sits just above the home cards, in a box of its own that the 10-second redraw does not empty, so
+  // the box the patient is typing in keeps the cursor (and the phone keeps its keyboard up) through a redraw.
+  let top=document.getElementById('checkinTop');if(!top){top=el('div',{id:'checkinTop'});hc.before(top)}
+  const c=GUEST||!REC.docs?null:cGet();
+  if(c){if(!CBOX||CBOX.id!==c.id||CBOX.person!==REC.person)CBOX={id:c.id,person:REC.person,node:checkinCard(c)};if(top.firstChild!==CBOX.node)top.replaceChildren(CBOX.node)}
+  else if(top.firstChild)top.replaceChildren();
   if(GUEST||!REC.docs)return;
   const ws=wGet();
   for(const w of ws.slice().reverse())hc.prepend(card(w));
   if(CDONE&&Date.now()<Date.parse(CDONE.expires))hc.prepend(el('div',{class:'card waiting checkin'},el('b',{},'Shared with '+(CDONE.clinic||'the clinic')),el('p',{class:'mute',style:'margin:4px 0 8px'},'Until '+fmt(CDONE.expires)+'. You can stop it any time under Share.')));
-  const c=cGet();if(c){if(!CBOX||CBOX.id!==c.id||CBOX.person!==REC.person)CBOX={id:c.id,person:REC.person,node:checkinCard(c)};hc.prepend(CBOX.node)}
 }
 
 // ---- R4.4 SMART Health Links, for another health app or system ----
