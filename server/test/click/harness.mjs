@@ -39,11 +39,12 @@ export async function start(repo) {
   };
   const errors = [];
   // Opens the app in a fresh page, signed in with the same cookies. failAfter(url, n): make the nth matching request fail.
-  const open = async (path = '/', { breakFetch } = {}) => {
+  const open = async (path = '/', { breakFetch, storage } = {}) => { // storage: this phone's saved items, as on a real phone
     const vc = new VirtualConsole();
     vc.on('jsdomError', e => errors.push(String(e && (e.stack || e.message) || e).split('\n')[0]));
     const dom = await JSDOM.fromURL(base + path, { runScripts: 'dangerously', resources: 'usable', cookieJar: jar, pretendToBeVisual: true, virtualConsole: vc,
       beforeParse(w) {
+        for (const [k, v] of Object.entries(storage || {})) w.localStorage.setItem(k, v);
         Object.defineProperty(w, 'crypto', { value: webcrypto, configurable: true });
         w.Blob = Blob; w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
         w.URL.createObjectURL = () => 'blob:walk'; w.URL.revokeObjectURL = () => {};
