@@ -759,7 +759,6 @@ function paint(){
   $('firstUse').style.display=n?'none':'';
   $('tileShow').disabled=!REC.docs.length&&!GUEST;$('tileShowSub').textContent=REC.docs.length?'Choose papers, set the time':'Add a checked paper first';
   const hc=$('homeCards');hc.replaceChildren();
-  if(SAVED&&SAVED.person===REC.person)hc.append(savedCard());
   const fam=familyCards();if(fam)hc.append(fam);
   if(n){
     const live=SH.filter(s=>s.state==='live').length;
@@ -769,6 +768,12 @@ function paint(){
   if(window.R2)R2.home(hc);
   if(window.R3)R3.home(hc);
   if(window.R4)R4.home(hc);
+  // Home's order: what waits for the patient (a check-in, a clinic's paper), then where a paper just went, then the
+  // newest paper, and the first-steps guide after them, so the paper itself is on the first screen of a small phone.
+  {const waits=[...hc.children].filter(e=>e.classList.contains('waiting')),top=waits[waits.length-1];
+   const place=n=>top?top.after(n):hc.prepend(n),rc=hc.querySelector(':scope > .recent');
+   if(rc)place(rc);
+   if(SAVED&&SAVED.person===REC.person){const sv=savedCard();rc?rc.before(sv):place(sv)}}
   paintTold();paintPin();
   const pl=$('papers');pl.replaceChildren();
   if(!n)pl.append(el('div',{class:'card mute'},'No papers yet. Photograph a paper from Home.'));
@@ -866,7 +871,7 @@ async function setup(){
       who:'Anyone you show the code or link to, until it ends. The name you typed is only a label on your list; it does not lock the share to one person.',
       ends:LABEL[m]+' from now, about '+endsAt(m)+'. You can stop it sooner.',keep:$('clinicSave').checked}));
     $('reviewPin').append($('sharePinBox'),$('usePinInstead'));
-    $('make').style.display='none';$('reviewCard').style.display='';$('reviewCard').scrollIntoView({block:'start'});$('create').focus();
+    $('make').style.display='none';$('reviewCard').style.display='';$('reviewCard').scrollIntoView({block:'start'});$('create').focus({preventScroll:true});
   };
   const backToForm=()=>{$('review').after($('sharePinBox'));$('sharePinBox').after($('usePinInstead'));$('reviewCard').style.display='none';$('make').style.display=''};
   $('reviewBack').onclick=()=>{backToForm();$('review').focus()};

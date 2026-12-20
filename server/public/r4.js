@@ -144,12 +144,12 @@ function checkinCard(c){
     if(!boxes.length)picks.append(el('p',{class:'mute'},'You have no checked papers to share yet.'));
     const keep=el('input',{type:'checkbox',id:'ck-keep'});
     const name=el('input',{type:'text',id:'ck-name',maxlength:80,autocomplete:'name',value:REC.label||''});
-    const pin=el('input',{type:'password',id:'ck-pin',inputmode:'numeric',autocomplete:'off',maxlength:6,placeholder:'PIN (or leave empty for fingerprint or face)'});
+    const pin=el('input',{type:'password',id:'ck-pin',inputmode:'numeric',autocomplete:'off',maxlength:6,placeholder:'PIN (6 digits)'});
     const msg=el('div',{class:'mute',role:'status'});
     const form=el('div',{}),rev=el('div',{style:'display:none'});
     const look=el('button',{class:'go',type:'button'},'Review what you share');if(!boxes.length)look.disabled=true;
     const go=el('button',{class:'go',type:'button'},'Share with this clinic');
-    const back=el('button',{class:'sec',type:'button',style:'width:100%;margin-top:8px',onclick:()=>{look.before(pinL,pin);rev.style.display='none';form.style.display='';look.focus()}},'Change what I share');
+    const back=el('button',{class:'orig',type:'button',style:'margin:0 0 8px',onclick:()=>{look.before(pinL,pin);rev.style.display='none';form.style.display='';look.focus()}},'Change what I share');
     look.onclick=()=>{
       const pick=docs.filter(([,cb])=>cb.checked).map(([id])=>id),stated=!!(told&&told.checked),details=!!(me&&me.checked);
       if(!pick.length&&!stated&&!details){msg.textContent='Choose what to share.';return}
@@ -157,8 +157,8 @@ function checkinCard(c){
       const items=[...pick.map(id=>{const d=REC.docs.find(x=>x.id===id);return d.title+' · '+(d.date||'No date on the paper')}),...(details?['My details']:[]),...(stated?['Allergies you told Abhilekh']:[])];
       rev.replaceChildren(el('b',{},'Check before you share'),shareReview({whose:personName(),items,
         who:(o.clinic||'The clinic')+"'s desk gets a link. Anyone who has that link can open it until it ends.",
-        ends:'15 minutes from now, about '+endsAt(15)+'. You can stop it sooner under Share.',keep:keep.checked}),pinL,pin,go,back);
-      form.style.display='none';rev.style.display='';go.focus();
+        ends:'15 minutes from now, about '+endsAt(15)+'. You can stop it sooner under Share.',keep:keep.checked}),back,pinL,pin,go);
+      form.style.display='none';rev.style.display='';box.scrollIntoView({block:'start'});go.focus({preventScroll:true});
     };
     go.onclick=async()=>{
       const pick=docs.filter(([,cb])=>cb.checked).map(([id])=>id),stated=!!(told&&told.checked),details=!!(me&&me.checked);
@@ -234,7 +234,7 @@ function makeForm(box){
   const me=hasDet()?opt('sl-me','My details',['Date of birth and sex, shown as told by you']):null;
   const len=el('select',{id:'sl-len'},...LENGTHS.map(([v,t])=>el('option',{value:v},t)));
   const pass=el('input',{type:'text',id:'sl-pass',maxlength:32,autocomplete:'off',autocapitalize:'off',spellcheck:'false',placeholder:'At least 6 letters or digits'});
-  const pin=el('input',{type:'password',id:'sl-pin',inputmode:'numeric',autocomplete:'off',maxlength:6,placeholder:'PIN (or leave empty for fingerprint or face)'});
+  const pin=el('input',{type:'password',id:'sl-pin',inputmode:'numeric',autocomplete:'off',maxlength:6,placeholder:'PIN (6 digits)'});
   const msg=el('div',{class:'mute',role:'status'});
   const go=el('button',{class:'go',type:'button'},'Make the link');
   const look=el('button',{class:'go',type:'button'},'Review what you share'),form=el('div',{}),rev=el('div',{style:'display:none'});
@@ -249,7 +249,7 @@ function makeForm(box){
     const lenTxt=(LENGTHS.find(([v])=>v===len.value)||[,''])[1];
     rev.replaceChildren(el('b',{},'Check before you share'),shareReview({whose:personName(),items,
       who:'Any app or person that has both the link and the passcode, until it ends.',ends:lenTxt+' from now. You can stop it sooner.',keep:null}),pinL,pin,go,back);
-    form.style.display='none';rev.style.display='';go.focus();
+    form.style.display='none';rev.style.display='';f.scrollIntoView({block:'start'});go.focus({preventScroll:true});
   };
   go.onclick=async()=>{
     const pick=docs.filter(([,cb])=>cb.checked).map(([id])=>id),stated=!!(told&&told.checked),details=!!(me&&me.checked);
