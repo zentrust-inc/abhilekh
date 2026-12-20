@@ -149,7 +149,7 @@ function checkinCard(c){
     const form=el('div',{}),rev=el('div',{style:'display:none'});
     const look=el('button',{class:'go',type:'button'},'Review what you share');if(!boxes.length)look.disabled=true;
     const go=el('button',{class:'go',type:'button'},'Share with this clinic');
-    const back=el('button',{class:'orig',type:'button',style:'margin:0 0 8px',onclick:()=>{look.before(pinL,pin);rev.style.display='none';form.style.display='';look.focus()}},'Change what I share');
+    const back=el('button',{class:'orig',type:'button',style:'display:block;margin:0 0 10px',onclick:()=>{look.before(pinL,pin);rev.style.display='none';form.style.display='';look.focus()}},'Change what I share');
     look.onclick=()=>{
       const pick=docs.filter(([,cb])=>cb.checked).map(([id])=>id),stated=!!(told&&told.checked),details=!!(me&&me.checked);
       if(!pick.length&&!stated&&!details){msg.textContent='Choose what to share.';return}

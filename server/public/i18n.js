@@ -825,6 +825,7 @@ const PAT=[
 [/^Until (.+)\. You can stop it any time under Share\.$/,m=>m[1]+' सम्म। जुनसुकै बेला साझा भित्रबाट रोक्न सक्नुहुन्छ।'],
 [/^You checked in at (.+) and created this share for them\.$/,m=>'तपाईंले '+m[1]+' मा चेक इन गरी उनीहरूका लागि यो साझेदारी बनाउनुभयो।'],
 [/^It will be added to the papers of (.+)\. To add it for someone else, switch person first\.$/,m=>WHO(m[1])+' का कागजातमा थपिन्छ। अरू कसैको लागि थप्न पहिले व्यक्ति बदल्नुहोस्।'],
+[/^From ([^·]+)$/,m=>m[1]+' बाट'],
 [/^See all (\d+) papers$/,m=>'सबै '+m[1]+' कागजात हेर्नुहोस्'],
 [/^Saved to (.+)$/,m=>m[1]+' को कागजातमा सेभ भयो'],
 [/^From (.+)\. Kept exactly as sent\.$/,m=>m[1]+' बाट। पठाइएजस्तै राखिएको।'],
