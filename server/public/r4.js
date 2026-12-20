@@ -59,19 +59,24 @@ async function accept(w,pkg,btn,msg){
   // The person chosen on the first tap keeps the whole paper: a retry after an interruption goes to them even if another
   // person is open now (the server holds the same rule), so a paper is never split between two people.
   const bound=wGet().find(x=>x.id===w.id)||w;
-  const person=bound.person||REC.person;
-  if(!bound.person)wSet(wGet().map(x=>x.id===w.id?{...x,person,name:REC.label||''}:x));
+  const person=bound.person||REC.person,name=bound.person?bound.name:personName();let first=null;
+  if(!bound.person)wSet(wGet().map(x=>x.id===w.id?{...x,person,name}:x));
   try{
     for(const pg of pkg.pages){
       const r=await fetch('/api/papers',{method:'POST',body:pg.blob,headers:{'content-type':pg.mime,'x-abhilekh-upload':'1','x-abhilekh-sha256':pg.sha256,
-        'x-abhilekh-from':w.id,'x-abhilekh-from-clinic':encodeURIComponent(pkg.clinic),...(person?{'x-abhilekh-person':person}:{})}});
+        'x-abhilekh-from':w.id,'x-abhilekh-from-clinic':encodeURIComponent(pkg.clinic),
+        ...(/^\d{4}-\d{2}-\d{2}$/.test(pkg.date||'')?{'x-abhilekh-from-date':pkg.date}:{}),...(person?{'x-abhilekh-person':person}:{})}});
       if(r.status===409){const j=await r.json().catch(()=>({}));
-        if(j.person){wSet(wGet().map(x=>x.id===w.id?{...x,person:j.person,name:j.name||''}:x));paint()}
+        if(j.person){wSet(wGet().map(x=>x.id===w.id?{...x,person:j.person,name:j.name||''}:x));KEEP.delete('w:'+w.id+'@'+REC.person);paint()}
         throw new Error(j.error||'Something went wrong.')}
       if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||'Something went wrong.')}
+      const j=await r.json().catch(()=>({}));const kept=(j.papers||[]).find(x=>x.sha256===pg.sha256);
+      if(!first&&kept)first={id:kept.id,mime:kept.mime};
     }
     await fetch('/api/handover/'+w.id+'/done',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
-    wDrop(w.id);OPEN.delete(w.id);await load();
+    wDrop(w.id);OPEN.delete(w.id);
+    if(first)SAVED={person,name:name||'(no name yet)',paper:first,clinic:pkg.clinic||''};
+    await load();
   }catch(e){msg.textContent=e.message;btn.disabled=false}
 }
 async function notMine(w,btn){
@@ -79,6 +84,10 @@ async function notMine(w,btn){
   try{await fetch('/api/handover/'+w.id+'/done',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})}catch(e){}
   wDrop(w.id);OPEN.delete(w.id);paint();
 }
+// Home is redrawn often (after every change, and every 10 seconds to pick up a doctor's opens). These cards are kept
+// across redraws, so what the patient has ticked, typed or started is not wiped while they are still choosing.
+const KEEP=new Map();
+const kept=(key,make)=>{if(!KEEP.has(key))KEEP.set(key,make());return KEEP.get(key)};
 function card(w){
   const box=el('div',{class:'card waiting'},el('b',{},'Waiting for you'),el('p',{class:'mute',style:'margin:4px 0 8px'},'Opening…'));
   fetchOne(w).then(o=>{
@@ -92,7 +101,7 @@ function card(w){
     p.pages.forEach((pg,i)=>{const u=URL.createObjectURL(pg.blob);
       pages.append(pg.mime==='application/pdf'?el('a',{class:'orig',href:u,target:'_blank',rel:'noopener'},'Open the PDF'+(p.pages.length>1?' ('+(i+1)+')':'')):el('img',{class:'crop',alt:'The page the clinic sent',src:u}))});
     const b=wGet().find(x=>x.id===w.id)||w,started=!!b.person;
-    const who=(started?b.name:REC.label)||'Me',msg=el('div',{class:'mute'});
+    const who=(started?b.name:personName())||'(no name yet)',msg=el('div',{class:'mute'});
     const add=el('button',{class:'go',type:'button',onclick:e=>accept(w,p,e.target,msg)},started?'Add the rest to '+who:'Add to my papers');
     box.append(pages,el('p',{class:'mute',style:'margin:8px 0 4px'},started
       ?'Adding to the papers of '+who+' was started and stopped. The rest goes there too, even if another person is open now.'
@@ -138,10 +147,22 @@ function checkinCard(c){
     if(!boxes.length)picks.append(el('p',{class:'mute'},'You have no checked papers to share yet.'));
     const keep=el('input',{type:'checkbox',id:'ck-keep'});
     const name=el('input',{type:'text',id:'ck-name',maxlength:80,autocomplete:'name',value:REC.label||''});
-    const pin=el('input',{type:'password',id:'ck-pin',inputmode:'numeric',autocomplete:'off',maxlength:6,placeholder:'PIN (or leave empty for fingerprint or face)'});
+    const pin=el('input',{type:'password',id:'ck-pin',inputmode:'numeric',autocomplete:'off',maxlength:6,placeholder:'PIN (6 digits)'});
     const msg=el('div',{class:'mute',role:'status'});
+    const form=el('div',{}),rev=el('div',{style:'display:none'});
+    const look=el('button',{class:'go',type:'button'},'Review what you share');if(!boxes.length)look.disabled=true;
     const go=el('button',{class:'go',type:'button'},'Share with this clinic');
-    go.disabled=!boxes.length; // a property, not el()'s attribute: disabled="false" would still turn the button off
+    const back=el('button',{class:'orig',type:'button',style:'display:block;margin:0 0 10px',onclick:()=>{look.before(pinL,pin);rev.style.display='none';form.style.display='';look.focus()}},'Change what I share');
+    look.onclick=()=>{
+      const pick=docs.filter(([,cb])=>cb.checked).map(([id])=>id),stated=!!(told&&told.checked),details=!!(me&&me.checked);
+      if(!pick.length&&!stated&&!details){msg.textContent='Choose what to share.';return}
+      msg.textContent='';
+      const items=[...pick.map(id=>{const d=REC.docs.find(x=>x.id===id);return d.title+' · '+(d.date||'No date on the paper')}),...(details?['My details']:[]),...(stated?['Allergies you told Abhilekh']:[])];
+      rev.replaceChildren(el('b',{},'Check before you share'),shareReview({whose:personName(),items,
+        who:(o.clinic||'The clinic')+"'s desk gets a link. Anyone who has that link can open it until it ends.",
+        ends:'15 minutes from now, about '+endsAt(15)+'. You can stop it sooner under Share.',keep:keep.checked}),back,pinL,pin,go);
+      form.style.display='none';rev.style.display='';box.scrollIntoView({block:'start'});go.focus({preventScroll:true});
+    };
     go.onclick=async()=>{
       const pick=docs.filter(([,cb])=>cb.checked).map(([id])=>id),stated=!!(told&&told.checked),details=!!(me&&me.checked);
       if(!pick.length&&!stated&&!details){msg.textContent='Choose what to share.';return}
@@ -151,11 +172,13 @@ function checkinCard(c){
         cDrop();CLOOK=null;CDONE={clinic:o.clinic,expires:s.expires};await load();
       }catch(e){msg.textContent=e.message;go.disabled=false}
     };
-    box.append(picks,
+    const pinL=el('label',{for:'ck-pin',class:'mute'},'Confirm with fingerprint, face or PIN');
+    form.append(el('p',{class:'mute',style:'margin:0 0 6px'},'Nothing is picked until you pick it.'),picks,
+      el('div',{class:'mute keephead'},'A separate permission, off unless you turn it on'),
       el('label',{class:'opt',for:'ck-keep'},keep,el('span',{},'Allow the clinic to keep a copy in Aangan',el('br'),el('span',{class:'mute'},'Shared text and results only. A saved copy stays in the clinic record after sharing stops.'))),
-      el('label',{for:'ck-name',class:'mute'},'Your name, as the clinic will see it'),name,
-      el('label',{for:'ck-pin',class:'mute'},'Confirm with fingerprint, face or PIN'),pin,
-      go,el('button',{class:'orig',type:'button',onclick:async e=>{e.target.disabled=true;try{await post('/api/checkin/'+c.id+'/decline',{})}catch(x){}cDrop();CLOOK=null;paint()}},'Not now'),msg);
+      el('label',{for:'ck-name',class:'mute'},'Your name, as the clinic will see it'),name,pinL,pin,look);
+    box.append(form,rev,
+      el('button',{class:'sec decline',type:'button',style:'width:100%;margin-top:8px',onclick:async e=>{e.target.disabled=true;try{await post('/api/checkin/'+c.id+'/decline',{})}catch(x){}cDrop();CLOOK=null;paint()}},'Decline, share nothing'),msg);
   });
   return box;
 }
@@ -168,7 +191,11 @@ function home(hc){
   else if(top.firstChild)top.replaceChildren();
   if(GUEST||!REC.docs)return;
   const ws=wGet();
-  for(const w of ws.slice().reverse())hc.prepend(card(w));
+  // Waiting cards are kept between redraws, but only for the person whose papers are open: after a switch they are made
+  // again, so a card never names the papers of a person who is no longer open. The check-in card is kept the same way.
+  const who='@'+REC.person,live=new Set(ws.map(w=>'w:'+w.id+who));
+  for(const k of [...KEEP.keys()])if(!live.has(k))KEEP.delete(k); // gone: added, Not mine, ended or another person
+  for(const w of ws.slice().reverse())hc.prepend(kept('w:'+w.id+who,()=>card(w)));
   if(CDONE&&Date.now()<Date.parse(CDONE.expires))hc.prepend(el('div',{class:'card waiting checkin'},el('b',{},'Shared with '+(CDONE.clinic||'the clinic')),el('p',{class:'mute',style:'margin:4px 0 8px'},'Until '+fmt(CDONE.expires)+'. You can stop it any time under Share.')));
 }
 
@@ -217,9 +244,23 @@ function makeForm(box){
   const me=hasDet()?opt('sl-me','My details',['Date of birth and sex, shown as told by you']):null;
   const len=el('select',{id:'sl-len'},...LENGTHS.map(([v,t])=>el('option',{value:v},t)));
   const pass=el('input',{type:'text',id:'sl-pass',maxlength:32,autocomplete:'off',autocapitalize:'off',spellcheck:'false',placeholder:'At least 6 letters or digits'});
-  const pin=el('input',{type:'password',id:'sl-pin',inputmode:'numeric',autocomplete:'off',maxlength:6,placeholder:'PIN (or leave empty for fingerprint or face)'});
+  const pin=el('input',{type:'password',id:'sl-pin',inputmode:'numeric',autocomplete:'off',maxlength:6,placeholder:'PIN (6 digits)'});
   const msg=el('div',{class:'mute',role:'status'});
   const go=el('button',{class:'go',type:'button'},'Make the link');
+  const look=el('button',{class:'go',type:'button'},'Review what you share'),form=el('div',{}),rev=el('div',{style:'display:none'});
+  const pinL=el('label',{for:'sl-pin',class:'mute'},'Confirm with fingerprint, face or PIN');
+  const back=el('button',{class:'sec',type:'button',style:'width:100%;margin-top:8px',onclick:()=>{form.append(pinL,pin,look);rev.style.display='none';form.style.display='';look.focus()}},'Change what I share');
+  look.onclick=()=>{
+    const pick=docs.filter(([,cb])=>cb.checked).map(([id])=>id),stated=!!(told&&told.checked),details=!!(me&&me.checked);
+    if(!pick.length&&!stated){msg.textContent='Choose what to share.';return}
+    if(!/^\S{6,32}$/.test(pass.value)){msg.textContent='Choose a passcode of 6 to 32 letters or digits, with no spaces.';return}
+    msg.textContent='';
+    const items=[...pick.map(id=>{const d=REC.docs.find(x=>x.id===id);return d.title+' · '+(d.date||'No date on the paper')}),...(details?['My details']:[]),...(stated?['Allergies you told Abhilekh']:[])];
+    const lenTxt=(LENGTHS.find(([v])=>v===len.value)||[,''])[1];
+    rev.replaceChildren(el('b',{},'Check before you share'),shareReview({whose:personName(),items,
+      who:'Any app or person that has both the link and the passcode, until it ends.',ends:lenTxt+' from now. You can stop it sooner.',keep:null}),pinL,pin,go,back);
+    form.style.display='none';rev.style.display='';f.scrollIntoView({block:'start'});go.focus({preventScroll:true});
+  };
   go.onclick=async()=>{
     const pick=docs.filter(([,cb])=>cb.checked).map(([id])=>id),stated=!!(told&&told.checked),details=!!(me&&me.checked);
     if(!pick.length&&!stated){msg.textContent='Choose what to share.';return}
@@ -231,11 +272,11 @@ function makeForm(box){
     }catch(e){msg.textContent=e.message;go.disabled=false}
   };
   f.append(el('p',{class:'mute',style:'margin:4px 0 8px'},'For a hospital or app, in Nepal or abroad, that reads SMART Health Links. It gets only what you pick, as printed on your papers, in the international formats FHIR and Patient Summary. It needs the passcode you choose, and you can stop it any time.'),
+    form,rev,el('button',{class:'orig',type:'button',onclick:()=>{MAKING=false;shareTab(box)}},'Not now'),msg);
+  form.append(el('p',{class:'mute',style:'margin:0 0 6px'},'Nothing is picked until you pick it.'),
     picks,el('label',{for:'sl-len',class:'mute'},'How long the link lasts'),len,
-    el('label',{for:'sl-pass',class:'mute'},'A passcode for the other side to type'),pass,
-    el('label',{for:'sl-pin',class:'mute'},'Confirm with fingerprint, face or PIN'),pin,
-    go,el('button',{class:'orig',type:'button',onclick:()=>{MAKING=false;shareTab(box)}},'Not now'),msg);
-  if(!boxes.length){go.disabled=true;picks.append(el('p',{class:'mute'},'You have no checked papers to share yet.'))}
+    el('label',{for:'sl-pass',class:'mute'},'A passcode for the other side to type'),pass,pinL,pin,look);
+  if(!boxes.length){look.disabled=true;go.disabled=true;picks.append(el('p',{class:'mute'},'You have no checked papers to share yet.'))}
   return f;
 }
 // Under Share, after the doctor's shares.

@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id);
 const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a))n.startsWith('on')?e.addEventListener(n.slice(2),v):e.setAttribute(n,v);k.forEach(x=>e.append(x));return e};
+let SAVED=null; // the paper just added from a clinic: {person, name, paper:{id,mime}, clinic}, shown on Home until put away
 const fmt=iso=>new Date(iso).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const api=async(p,o)=>{const r=await fetch(p,o);const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'Something went wrong.');e.status=r.status;e.body=j;throw e}return j};
 const post=(p,b)=>api(p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b||{})});
@@ -174,6 +175,22 @@ function viewPhoto(id){
   big.onclick=()=>box.classList.toggle('zoom');
   document.body.append(box);
 }
+// ---- UI brief (20 Dec 2026): whose record is open, and one "check before you share" list for every kind of share ----
+function personName(){const p=(REC&&REC.people||[]).find(x=>x.id===REC.person);return (p&&p.name)||(REC&&REC.label?REC.label.replace(/^papers of\s+/i,''):'')}
+function endsAt(minutes){const t=new Date(Date.now()+minutes*6e4);return t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+// whose: the person whose papers these are; items: exactly what is picked; who: who can open it; ends: when access ends;
+// keep: whether the clinic may keep a copy (a separate permission, off unless turned on), or null where it does not apply
+function shareReview({whose,items,who,ends,keep}){
+  const dl=el('dl',{class:'wfacts review-facts'});
+  const row=(k,...v)=>dl.append(el('dt',{},k),el('dd',{},...v));
+  row('Whose papers',whose||'My papers');
+  row('What you share',el('ul',{class:'picked'},...items.map(t=>el('li',{},t))));
+  row('Who can open it',who);
+  row('When it ends',ends);
+  if(keep!==null&&keep!==undefined)row('Clinic may keep a copy',keep?'Yes, you allowed it':'No, not allowed');
+  return dl;
+}
+window.shareReview=shareReview;window.personName=personName;window.endsAt=endsAt;
 function closePhoto(){const v=document.getElementById('viewer');if(v)v.remove()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePhoto()});
 function tab(name){
@@ -736,7 +753,8 @@ function paint(){
   $('tilePhoto').disabled=!REC.photos&&!GUEST;$('tilePhotoSub').textContent=REC.photos||GUEST?'Kept exactly as taken':'Coming soon';
   $('toldAddBox').style.display=GUEST?'none':'';if(GUEST)$('pkNudge').style.display='none';
   const n=REC.docs.length+(REC.papers||[]).length;
-  $('homeTitle').textContent=REC.label?'Papers of '+REC.label.replace(/^papers of\s+/i,''):'Hello';
+  // whose papers lead: the person's name, or plainly "My papers" until the record has a name (never a bare "Hello")
+  const nm=personName();$('homeTitle').textContent=nm||(GUEST?'Hello':'My papers');$('whoseLbl').style.display=nm?'':'none';
   $('labelBtn').textContent=REC.label?'Change name':'Add a name for this record';
   $('firstUse').style.display=n?'none':'';
   $('tileShow').disabled=!REC.docs.length&&!GUEST;$('tileShowSub').textContent=REC.docs.length?'Choose papers, set the time':'Add a checked paper first';
@@ -744,13 +762,18 @@ function paint(){
   const fam=familyCards();if(fam)hc.append(fam);
   if(n){
     const live=SH.filter(s=>s.state==='live').length;
-    const ready=(REC.papers||[]).filter(p=>p.status==='ready').length;
-    hc.append(el('button',{class:'card',style:'width:100%;text-align:left;font-weight:400;color:var(--ink)',onclick:()=>tab('papers')},el('b',{},n+' paper'+(n>1?'s':'')),el('div',{class:'mute'},ready?ready+' ready to check':'Tap to see them')));
+    hc.append(recentCard(n));
     hc.append(el('button',{class:'card',style:'width:100%;text-align:left;font-weight:400;color:var(--ink)',...(GUEST?{'data-acct':''}:{}),onclick:()=>tab('share')},el('b',{},live?live+' active share'+(live>1?'s':''):'Nothing is being shared'),el('div',{class:'mute'},live?'Tap to see who looked':'Only you can see your papers')));
   }
   if(window.R2)R2.home(hc);
   if(window.R3)R3.home(hc);
   if(window.R4)R4.home(hc);
+  // Home's order: what waits for the patient (a check-in, a clinic's paper), then where a paper just went, then the
+  // newest paper, and the first-steps guide after them, so the paper itself is on the first screen of a small phone.
+  {const waits=[...hc.children].filter(e=>e.classList.contains('waiting')),top=waits[waits.length-1];
+   const place=n=>top?top.after(n):hc.prepend(n),rc=hc.querySelector(':scope > .recent');
+   if(rc)place(rc);
+   if(SAVED&&SAVED.person===REC.person){const sv=savedCard();rc?rc.before(sv):place(sv)}}
   paintTold();paintPin();
   const pl=$('papers');pl.replaceChildren();
   if(!n)pl.append(el('div',{class:'card mute'},'No papers yet. Photograph a paper from Home.'));
@@ -778,12 +801,47 @@ function paint(){
   }
   paintSeen();paintFind();
 }
+// Home leads with the newest paper itself: what it is, where it came from and the date on it, with the original a tap away.
+function openOriginal(id,mime){return mime==='application/pdf'
+  ?el('a',{class:'go',href:'/api/papers/'+id+'/original',target:'_blank',rel:'noopener'},'Open original')
+  :el('button',{class:'go',type:'button',onclick:()=>viewPhoto(id)},'Open original')}
+function recentCard(n){
+  const P=REC.papers||[],added=id=>{const p=P.find(x=>x.id===id);return p?p.added:''};
+  const c=[...REC.docs.map(d=>({d,at:added(d.paper)})),...P.filter(p=>p.status!=='confirmed').map(p=>({p,at:p.added}))].sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+  const card=el('div',{class:'card recent'},el('div',{class:'mute'},'Newest paper'));
+  if(c&&c.d){const d=c.d,pp=P.find(x=>x.id===d.paper);
+    if(pp&&pp.mime!=='application/pdf')card.append(el('img',{class:'thumb',alt:'',loading:'lazy',src:'/api/papers/'+pp.id+'/original'}));
+    card.append(el('div',{class:'t'},d.title),el('div',{class:'mute'},d.facility||'Source not written'),el('div',{class:'mute'},'Date on the paper: '+(d.date||'Not written on the paper')));
+    const acts=el('div',{class:'row'});if(pp)acts.append(openOriginal(pp.id,pp.mime));card.append(acts)}
+  else if(c&&c.p){const p=c.p,pdf=p.mime==='application/pdf';
+    if(!pdf)card.append(el('img',{class:'thumb',alt:'',loading:'lazy',src:'/api/papers/'+p.id+'/original'}));
+    card.append(el('div',{class:'t'},pdf?'PDF, kept exactly as sent':'Photo, not checked yet'),
+      el('div',{class:'mute'},p.from?'From '+(p.from.clinic||'a clinic'):'Photographed by you'),
+      el('div',{class:'mute'},p.from&&p.from.date?'Date on the paper: '+p.from.date:'Added on '+fmt(p.added)),
+      el('div',{class:'row'},openOriginal(p.id,p.mime)))}
+  card.append(el('button',{class:'orig',type:'button',onclick:()=>tab('papers')},n>1?'See all '+n+' papers':'See the paper'));
+  return card;
+}
+// After a paper from a clinic is added: whose papers it went to, and the original, exactly as sent.
+function savedCard(){
+  return el('div',{class:'card saved',role:'status'},el('b',{},'Saved to '+SAVED.name),
+    el('div',{class:'mute'},'From '+(SAVED.clinic||'a clinic')+'. Kept exactly as sent.'),
+    el('div',{class:'row'},openOriginal(SAVED.paper.id,SAVED.paper.mime),el('button',{class:'sec',type:'button',onclick:()=>{SAVED=null;paint()}},'OK')));
+}
+// Share just this one paper: the form opens with this paper picked and nothing else.
+function shareOnly(id){
+  if($('reviewCard').style.display!=='none')$('reviewBack').click();
+  document.querySelectorAll('#docs input,#meShare,#toldShare,#clinicSave').forEach(c=>{c.checked=false});
+  const cb=$('d-'+id);if(cb)cb.checked=true;
+  tab('share');$('make').scrollIntoView({block:'start'});$('review').focus();
+}
 function docCard(d){
   const card=el('div',{class:'card'});
   const body=el('div',{style:'display:none'},resultRows(d));
   card.append(el('div',{},d.origin==='sample'?el('span',{class:'chip'},'SAMPLE'):el('span',{class:'chip'},'Checked by you')),el('div',{class:'t',style:'margin-top:6px'},d.title),el('div',{class:'mute'},d.facility+' · ',d.date||el('span',{},'No date on the paper')),
     el('button',{class:'orig',type:'button',onclick:e=>{const o=body.style.display==='none';body.style.display=o?'':'none';e.target.textContent=o?'Hide what it says':'See what it says'}},'See what it says'),
-    d.paper?el('span',{},' · ',el('button',{class:'orig',type:'button',onclick:()=>viewPhoto(d.paper)},'See the photo')):'',body,
+    d.paper?el('span',{},' · ',el('button',{class:'orig',type:'button',onclick:()=>viewPhoto(d.paper)},'See the photo')):'',
+    el('div',{},el('button',{class:'sec',type:'button','data-acct':'',style:'margin-top:8px',onclick:()=>shareOnly(d.id)},'Share only this paper')),body,
     el('div',{},...deleteBox('/api/docs/'+d.id+'/delete',d.origin==='sample'?'Remove this SAMPLE page':'Delete this paper')));
   return card;
 }
@@ -791,22 +849,41 @@ function paintForm(){
   const n=REC.docs.length;
   const person=REC.person,samePerson=person===SHARE_PERSON;
   const picked=new Map([...$('docs').querySelectorAll('input')].map(input=>[input.id,input.checked]));
-  if(!samePerson){$('clinicSave').checked=false;$('meShare').checked=true;$('toldShare').checked=true;SHARE_PERSON=person}
+  if(!samePerson){$('clinicSave').checked=false;$('meShare').checked=false;$('toldShare').checked=false;SHARE_PERSON=person}
   $('docs').replaceChildren();
   const told=STATED().length,details=hasDet();$('toldPick').style.display=told?'':'none';$('mePick').style.display=details?'':'none';
   $('noPapers').style.display=n||told||details?'none':'';$('create').disabled=!(n||told||details);
-  REC.docs.forEach(d=>{const id='d-'+d.id,cb=el('input',{type:'checkbox',id});cb.checked=!samePerson||picked.get(id)===true;$('docs').append(el('label',{class:'opt',for:id},cb,el('span',{},d.title,el('br'),el('span',{class:'mute'},d.facility+' · ',d.date||el('span',{},'No date on the paper')))))});
+  REC.docs.forEach(d=>{const id='d-'+d.id,cb=el('input',{type:'checkbox',id});cb.checked=samePerson&&picked.get(id)===true;$('docs').append(el('label',{class:'opt',for:id},cb,el('span',{},d.title,el('br'),el('span',{class:'mute'},d.facility+' · ',d.date||el('span',{},'No date on the paper')))))});
 }
 async function setup(){
   REC=await api('/api/record');
   const mins=REC.testMode?[1,...REC.minutes]:REC.minutes;
   mins.forEach(m=>{const o=el('option',{value:m},LABEL[m]);if(m===15)o.selected=true;$('dur').append(o)});
+  const picks=()=>({docs:REC.docs.filter(d=>$('d-'+d.id)&&$('d-'+d.id).checked).map(d=>d.id),
+    stated:$('toldShare').checked&&STATED().length>0,details:$('meShare').checked&&hasDet()});
+  $('review').onclick=()=>{
+    const p=picks();
+    if(!p.docs.length&&!p.stated&&!p.details){$('makeErr').textContent='Choose what to share.';return}
+    $('makeErr').textContent='';$('reviewErr').textContent='';
+    const m=+$('dur').value,items=[...p.docs.map(id=>{const d=REC.docs.find(x=>x.id===id);return d.title+' · '+(d.date||'No date on the paper')}),
+      ...(p.details?['My details']:[]),...(p.stated?['Allergies you told Abhilekh']:[])];
+    $('reviewBody').replaceChildren(shareReview({whose:personName(),items,
+      who:'Anyone you show the code or link to, until it ends. The name you typed is only a label on your list; it does not lock the share to one person.',
+      ends:LABEL[m]+' from now, about '+endsAt(m)+'. You can stop it sooner.',keep:$('clinicSave').checked}));
+    $('reviewPin').append($('sharePinBox'),$('usePinInstead'));
+    $('make').style.display='none';$('reviewCard').style.display='';$('reviewCard').scrollIntoView({block:'start'});$('create').focus({preventScroll:true});
+  };
+  const backToForm=()=>{$('review').after($('sharePinBox'));$('sharePinBox').after($('usePinInstead'));$('reviewCard').style.display='none';$('make').style.display=''};
+  $('reviewBack').onclick=()=>{backToForm();$('review').focus()};
   $('create').onclick=async()=>{
-    const docs=REC.docs.filter(d=>$('d-'+d.id)&&$('d-'+d.id).checked).map(d=>d.id);
-    const stated=$('toldShare').checked&&STATED().length>0,details=$('meShare').checked&&hasDet();
-    if(!docs.length&&!stated&&!details){$('makeErr').textContent='Choose what to share.';return}
-    $('makeErr').textContent='';
-    try{await post('/api/shares',{docs,stated,details,allowClinicSave:$('clinicSave').checked,who:$('who').value.trim(),minutes:+$('dur').value,...await confirmAuth($('sharePin').value)});$('who').value='';$('sharePin').value='';$('clinicSave').checked=false;await load();if(window.R2)R2.afterCreate()}catch(e){$('makeErr').textContent=e.message;if(/Cancelled|PIN/.test(e.message)){PINMODE=true;shareMode()}}
+    const p=picks();
+    if(!p.docs.length&&!p.stated&&!p.details){backToForm();$('makeErr').textContent='Choose what to share.';return}
+    $('reviewErr').textContent='';
+    try{await post('/api/shares',{...p,allowClinicSave:$('clinicSave').checked,who:$('who').value.trim(),minutes:+$('dur').value,...await confirmAuth($('sharePin').value)});
+      $('who').value='';$('sharePin').value='';$('clinicSave').checked=false;
+      document.querySelectorAll('#docs input,#meShare,#toldShare').forEach(c=>{c.checked=false}); // the next share starts with nothing picked
+      backToForm();await load();if(window.R2)R2.afterCreate()}
+    catch(e){$('reviewErr').textContent=e.message;if(/Cancelled|PIN/.test(e.message)){PINMODE=true;shareMode()}}
   };
   paint();paintForm();
   await load();setInterval(()=>{if($('app').style.display!=='none')load()},10000); // pick up opens made on the doctor's phone

@@ -1,7 +1,8 @@
 // Click-through of the QR check-in button, with SAMPLE data only. Prints PASS/FAIL per step.
 // Needs jsdom, which the server does not use:  cd server && npm i --no-save jsdom@26 && node test/click/checkin-button.mjs
-// Pass: with a paper to share, "Share with this clinic" can be pressed and the desk gets the share, even after the page
-// refreshes itself; with nothing to share, the button stays off and nothing reaches the desk.
+// Pass: with a paper to share, the buttons can be pressed and the desk gets the share, even after the page refreshes
+// itself mid-PIN; with nothing to share, the button stays off and nothing reaches the desk. The check-in goes in two
+// steps: "Review what you share", then "Share with this clinic" on the check screen.
 import { start, wait, text, shown, PIN } from './harness.mjs';
 const repo = new URL('../../../', import.meta.url).pathname;
 export async function run() {
@@ -14,7 +15,7 @@ export async function run() {
   const checkin = async c => {
     const dom = await s.open('/?c=' + c.id); const w = dom.window, d = w.document;
     w.localStorage.setItem('abhLang', 'en'); if (w.i18n) w.i18n.set('en');
-    const go = await wait(() => [...d.querySelectorAll('.checkin button')].find(b => text(b) === 'Share with this clinic'), 6000);
+    const go = await wait(() => [...d.querySelectorAll('.checkin button')].find(b => text(b) === 'Review what you share' && shown(b)), 6000);
     return { dom, w, d, go };
   };
   const boxes = d => [...d.querySelectorAll('.checkin input[type=checkbox]')].filter(b => b.id !== 'ck-keep');
@@ -30,13 +31,14 @@ export async function run() {
     await wait(() => /Choose what to share/.test(text(d.querySelector('.checkin'))));
     ok('pressing it with nothing picked asks to choose, and shares nothing', (await desk.ask(c1.id, c1.secret)).state !== 'shared');
     boxes(d)[0].click();
+    go.click(); // Review what you share
+    go = await wait(() => [...d.querySelectorAll('.checkin button')].find(b => text(b) === 'Share with this clinic' && shown(b)));
     const pinBox = d.getElementById('ck-pin');
     pinBox.focus(); pinBox.value = PIN.slice(0, 3); pinBox.setSelectionRange(3, 3); // the patient is halfway through the PIN
     await w.load(); // the app refreshes itself every 10 seconds
     ok('through the refresh, the PIN box keeps the cursor, so typing goes on without a new tap', d.activeElement === pinBox && pinBox.isConnected && pinBox.selectionStart === 3, 'focused: ' + (d.activeElement && (d.activeElement.id || d.activeElement.tagName)));
     pinBox.value = PIN;
-    go = [...d.querySelectorAll('.checkin button')].find(b => text(b) === 'Share with this clinic');
-    ok('after the page refreshes itself, the pick and the PIN are still there', !!go && boxes(d)[0].checked && d.getElementById('ck-pin') === pinBox && pinBox.value === PIN);
+    ok('after the page refreshes itself, the pick, the check screen and the PIN are still there', boxes(d)[0].checked && shown(go) && d.getElementById('ck-pin') === pinBox && pinBox.value === PIN);
     go.click();
     let a; for (let i = 0; i < 80; i++) { a = await desk.ask(c1.id, c1.secret); if (a.state === 'shared') break; await new Promise(r => setTimeout(r, 50)); }
     ok('the desk gets the share', a.state === 'shared', a.state);
@@ -52,11 +54,11 @@ export async function run() {
     const mine = boxes(d).length;
     await s.call('/api/people', 'POST', { name: 'Aama (SAMPLE)' }); // opens Aama, who has no papers yet
     await w.load();
-    go = [...d.querySelectorAll('.checkin button')].find(b => text(b) === 'Share with this clinic');
+    go = [...d.querySelectorAll('.checkin button')].find(b => text(b) === 'Review what you share');
     ok('after a switch to Aama, the card lists Aama\'s papers (none) and the button is off', mine > 0 && boxes(d).length === 0 && go.disabled === true, mine + ' then ' + boxes(d).length);
     await s.call('/api/people/switch', 'POST', { person: me, pin: PIN });
     await w.load();
-    go = [...d.querySelectorAll('.checkin button')].find(b => text(b) === 'Share with this clinic');
+    go = [...d.querySelectorAll('.checkin button')].find(b => text(b) === 'Review what you share');
     ok('after switching back, the papers and the button are back', boxes(d).length === mine && !go.disabled);
     dom.window.close();
     // 3. A person with nothing to share: no papers, no allergies told, no details

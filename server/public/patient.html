@@ -81,7 +81,8 @@
 <div class="banner" id="paused" style="display:none"></div>
 <section id="tab-home" class="tab">
   <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" class="on">English</button><button type="button" data-lang="ne">नेपाली</button></div>
-  <div class="top"><div><h1 id="homeTitle">Hello</h1><button class="orig" id="labelBtn" type="button" data-acct>Add a name for this record</button> · <button class="orig" id="personBtn" type="button" data-acct>Family</button></div>
+  <div class="top"><div class="whose"><div class="mute" id="whoseLbl">Papers of</div><h1 id="homeTitle">Hello</h1>
+    <div class="whoseacts"><button class="sec switchp" id="personBtn" type="button" data-acct>Family</button> <button class="orig" id="labelBtn" type="button" data-acct>Add a name for this record</button></div></div>
     <button class="acct" id="acctBtn" type="button" data-acct aria-label="Account" aria-expanded="false">&#9776;</button></div>
   <div id="labelBox" style="display:none" class="card"><label class="mute" for="labelIn" style="display:block">A name for this record (only you and the doctors you share with see it)</label>
     <input type="text" id="labelIn" maxlength="40" placeholder="e.g. Papers of Aama"><div class="row"><button class="go" id="labelSave" type="button" style="margin-top:0">Save</button><button class="sec" id="labelCancel" type="button">Cancel</button></div></div>
@@ -89,7 +90,7 @@
     <p class="mute" style="margin:4px 0 8px">Sign in and share with your fingerprint or face instead of typing a PIN. Your device does the check; Abhilekh never sees it.</p>
     <button class="go" id="pkNudgeBtn" type="button" style="margin-top:0">Turn on fingerprint or face</button></div>
   <div class="tiles">
-    <button class="tile" id="tilePhoto" type="button" data-acct data-say><div class="big">&#128247;</div><b>Photograph a paper</b><span class="mute" id="tilePhotoSub">Kept exactly as taken</span></button>
+    <button class="tile" id="tilePhoto" type="button" data-acct data-say><div class="big">&#128247;</div><b>Add a paper</b><span class="mute" id="tilePhotoSub">Kept exactly as taken</span></button>
     <button class="tile" id="tileShow" type="button" data-acct data-say><div class="big">&#128241;</div><b>Show a doctor</b><span class="mute" id="tileShowSub"></span></button>
   </div>
   <div class="card" id="addPaper" style="display:none">
@@ -162,18 +163,28 @@
   <h2>New share</h2>
   <div id="noPapers" class="mute" style="display:none">Add a paper first. There is nothing to share yet.</div>
   <div id="docs"></div>
-  <label class="opt" id="mePick" for="meShare" style="display:none"><input type="checkbox" id="meShare" checked><span>My details<br><span class="mute">Date of birth and sex, shown as told by you</span></span></label>
-  <label class="opt" id="toldPick" for="toldShare" style="display:none"><input type="checkbox" id="toldShare" checked><span>Allergies you told Abhilekh<br><span class="mute">Shown as told by you, not from a paper</span></span></label>
+  <p class="mute" id="pickNote" style="margin:0 0 6px">Nothing is picked until you pick it.</p>
+  <label class="opt" id="mePick" for="meShare" style="display:none"><input type="checkbox" id="meShare"><span>My details<br><span class="mute">Date of birth and sex, shown as told by you</span></span></label>
+  <label class="opt" id="toldPick" for="toldShare" style="display:none"><input type="checkbox" id="toldShare"><span>Allergies you told Abhilekh<br><span class="mute">Shown as told by you, not from a paper</span></span></label>
+  <div class="mute keephead">A separate permission, off unless you turn it on</div>
   <label class="opt" for="clinicSave"><input type="checkbox" id="clinicSave"><span>Allow the clinic to keep a copy in Aangan<br><span class="mute">Shared text and results only. A saved copy stays in the clinic record after sharing stops.</span></span></label>
-  <label class="mute" for="who" style="display:block;margin-top:8px">Who is it for? (only for your own list, optional)</label>
+  <label class="mute" for="who" style="display:block;margin-top:8px">Who is it for? (a label for your own list, optional)</label>
   <input type="text" id="who" maxlength="80" placeholder="e.g. Dr. Namuna, Example Clinic">
   <label class="mute" for="dur" style="display:block;margin-top:8px">How long can they see it?</label>
   <select id="dur"></select>
   <div id="sharePinBox"><label class="mute" for="sharePin" id="sharePinLbl" style="display:block;margin-top:8px">Your PIN, to confirm</label>
   <input type="password" id="sharePin" inputmode="numeric" maxlength="6" autocomplete="current-password"></div>
   <button class="orig" id="usePinInstead" type="button" style="display:none;margin-top:6px">Use my PIN instead</button>
-  <button class="go" id="create">Create share link</button>
+  <button class="go" id="review" type="button">Review what you share</button>
   <div class="mute" id="makeErr" style="margin-top:6px;color:#a01212"></div>
+</div>
+<div class="card review" id="reviewCard" style="display:none" role="region" aria-label="Check before you share">
+  <h2>Check before you share</h2>
+  <div id="reviewBody"></div>
+  <div id="reviewPin"></div>
+  <button class="go" id="create" type="button">Create share link</button>
+  <button class="sec" id="reviewBack" type="button" style="width:100%;margin-top:8px">Change what I share</button>
+  <div class="mute" id="reviewErr" style="margin-top:6px;color:#a01212"></div>
 </div>
 <h2 id="shHead" style="display:none">Your shares</h2>
 <div id="shares"></div>
