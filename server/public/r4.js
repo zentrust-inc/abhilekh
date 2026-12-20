@@ -56,12 +56,19 @@ async function fetchOne(w){
 }
 async function accept(w,pkg,btn,msg){
   btn.disabled=true;msg.textContent='Adding…';
-  const person=REC.person,name=personName();let first=null;
+  // The person chosen on the first tap keeps the whole paper: a retry after an interruption goes to them even if another
+  // person is open now (the server holds the same rule), so a paper is never split between two people.
+  const bound=wGet().find(x=>x.id===w.id)||w;
+  const person=bound.person||REC.person,name=bound.person?bound.name:personName();let first=null;
+  if(!bound.person)wSet(wGet().map(x=>x.id===w.id?{...x,person,name}:x));
   try{
     for(const pg of pkg.pages){
       const r=await fetch('/api/papers',{method:'POST',body:pg.blob,headers:{'content-type':pg.mime,'x-abhilekh-upload':'1','x-abhilekh-sha256':pg.sha256,
         'x-abhilekh-from':w.id,'x-abhilekh-from-clinic':encodeURIComponent(pkg.clinic),
         ...(/^\d{4}-\d{2}-\d{2}$/.test(pkg.date||'')?{'x-abhilekh-from-date':pkg.date}:{}),...(person?{'x-abhilekh-person':person}:{})}});
+      if(r.status===409){const j=await r.json().catch(()=>({}));
+        if(j.person){wSet(wGet().map(x=>x.id===w.id?{...x,person:j.person,name:j.name||''}:x));KEEP.delete('w:'+w.id);paint()}
+        throw new Error(j.error||'Something went wrong.')}
       if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||'Something went wrong.')}
       const j=await r.json().catch(()=>({}));const kept=(j.papers||[]).find(x=>x.sha256===pg.sha256);
       if(!first&&kept)first={id:kept.id,mime:kept.mime};
@@ -93,9 +100,12 @@ function card(w){
     const pages=el('div',{class:'wpages'});
     p.pages.forEach((pg,i)=>{const u=URL.createObjectURL(pg.blob);
       pages.append(pg.mime==='application/pdf'?el('a',{class:'orig',href:u,target:'_blank',rel:'noopener'},'Open the PDF'+(p.pages.length>1?' ('+(i+1)+')':'')):el('img',{class:'crop',alt:'The page the clinic sent',src:u}))});
-    const who=personName()||'(no name yet)',msg=el('div',{class:'mute'});
-    const add=el('button',{class:'go',type:'button',onclick:e=>accept(w,p,e.target,msg)},'Add to my papers');
-    box.append(pages,el('p',{class:'mute',style:'margin:8px 0 4px'},'It will be added to the papers of '+who+'. To add it for someone else, switch person first.'),
+    const b=wGet().find(x=>x.id===w.id)||w,started=!!b.person;
+    const who=(started?b.name:personName())||'(no name yet)',msg=el('div',{class:'mute'});
+    const add=el('button',{class:'go',type:'button',onclick:e=>accept(w,p,e.target,msg)},started?'Add the rest to '+who:'Add to my papers');
+    box.append(pages,el('p',{class:'mute',style:'margin:8px 0 4px'},started
+      ?'Adding to the papers of '+who+' was started and stopped. The rest goes there too, even if another person is open now.'
+      :'It will be added to the papers of '+who+'. To add it for someone else, switch person first.'),
       add,el('button',{class:'orig',type:'button',onclick:e=>notMine(w,e.target)},'Not mine'),msg);
   });
   return box;

@@ -68,6 +68,15 @@ export function createHandover({ store, save, dir, now = () => Date.now(), perHo
     },
     // The account that opened it may add its pages; true while it is waiting.
     mayAdd(id, accountId) { const h = ID_RE.test(id) && store.handovers.find(x => x.id === id); return !!(h && live(h) && h.claimedBy === accountId); },
+    // The first page added fixes whose papers it goes to (an opaque person id on this account, nothing about the paper).
+    // A retry after an interruption must go to the same person, so a paper is never split between two people.
+    // Returns null when it may go to personId, or the person it is already going to.
+    bindTo(id, accountId, personId) {
+      const h = ID_RE.test(id) && store.handovers.find(x => x.id === id);
+      if (!h || h.claimedBy !== accountId) return null;
+      if (!h.addingTo) { h.addingTo = personId; save(); return null; }
+      return h.addingTo === personId ? null : h.addingTo;
+    },
     // Accepted or "Not mine": the locked copy is removed at once.
     done(id, accountId) {
       const h = ID_RE.test(id) && store.handovers.find(x => x.id === id);
