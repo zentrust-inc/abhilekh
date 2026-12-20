@@ -162,3 +162,58 @@ test('R4.2 the QR link keeps the key on the phone and takes it out of the addres
   assert.equal(replaced, '/');
   assert.equal(JSON.stringify(ctx.R4.wGet().map(x => [x.id, x.k])), JSON.stringify([[id, k]]));
 });
+
+test('R4.2 an interrupted Add, a switch of person and a retry: the whole paper goes to the first person, once', async () => {
+  // UI brief (20 Dec 2026), the pass condition: both originals in the intended profile, none in the other, no duplicates.
+  const s = await start();
+  const one = photoOf(170), two = photoOf(40);
+  const { json: { id } } = await s.clinic((await lock(pkgOf([one, two]))).body);
+  const a = await s.signUp('9841000111');
+  const me = (await a('/api/record')).json.person;
+  const aama = (await a('/api/people', 'POST', { name: 'Aama (SAMPLE)' })).json.person; // a second person, now open
+  await a('/api/handover/' + id, 'GET', undefined, {}, true);
+  const add = (buf, person) => a('/api/papers', 'POST', buf, { 'content-type': 'image/jpeg', 'x-abhilekh-upload': '1', 'x-abhilekh-sha256': sha(buf),
+    'x-abhilekh-from': id, 'x-abhilekh-from-clinic': encodeURIComponent('Udaharan Clinic (SAMPLE)'), 'x-abhilekh-person': person });
+  // Add starts for Aama; the first image is kept, then the connection drops
+  assert.equal((await add(one, aama)).status, 201);
+  // the patient switches to their own papers and presses Add again: refused, and told where the paper is going
+  const wrong = await add(two, me);
+  assert.equal(wrong.status, 409);
+  assert.equal(wrong.json.person, aama);
+  assert.match(wrong.json.error, /Aama \(SAMPLE\)/);
+  assert.equal((await add(one, me)).status, 409, 'not even the page that is already kept');
+  // the retry goes to Aama (as the phone now does by itself): the first image is already there, the second joins it
+  const again = await add(one, aama);
+  assert.equal(again.status, 200);
+  assert.equal(again.json.already, true);
+  assert.equal((await add(two, aama)).status, 201);
+  assert.equal((await a('/api/handover/' + id + '/done', 'POST', {})).status, 200);
+  const switchTo = async p => (await a('/api/people/switch', 'POST', { person: p, pin: PIN })).json;
+  const hers = (await switchTo(aama)).papers, mine = (await switchTo(me)).papers;
+  assert.deepEqual(hers.map(p => p.sha256).sort(), [sha(one), sha(two)].sort(), 'both originals, in the intended profile');
+  assert.equal(hers.length, 2, 'no duplicates');
+  assert.equal(mine.length, 0, 'none in the other profile');
+  for (const p of hers) assert.equal(p.from.clinic, 'Udaharan Clinic (SAMPLE)');
+  await s.close();
+});
+
+test('R4.2 a returned PDF opens again, byte for byte, under the person it was added to only', async () => {
+  const s = await start();
+  const { json: { id } } = await s.clinic((await lock(pkgOf([PDF]))).body);
+  const a = await s.signUp('9841000112');
+  const me = (await a('/api/record')).json.person;
+  const aama = (await a('/api/people', 'POST', { name: 'Aama (SAMPLE)' })).json.person;
+  await a('/api/handover/' + id, 'GET', undefined, {}, true);
+  const r = await a('/api/papers', 'POST', PDF, { 'content-type': 'application/pdf', 'x-abhilekh-upload': '1', 'x-abhilekh-sha256': sha(PDF),
+    'x-abhilekh-from': id, 'x-abhilekh-from-clinic': encodeURIComponent('Udaharan Clinic (SAMPLE)'), 'x-abhilekh-person': aama });
+  assert.equal(r.status, 201);
+  await a('/api/handover/' + id + '/done', 'POST', {});
+  const pdf = (await a('/api/people/switch', 'POST', { person: aama, pin: PIN })).json.papers.find(p => p.mime === 'application/pdf');
+  assert.ok(pdf, 'listed under Aama');
+  const orig = await a('/api/papers/' + pdf.id + '/original', 'GET', undefined, {}, true);
+  assert.equal(orig.status, 200);
+  assert.deepEqual(orig.buf, PDF, 'the original, exactly as the clinic sent it');
+  const mine = (await a('/api/people/switch', 'POST', { person: me, pin: PIN })).json.papers;
+  assert.equal(mine.length, 0, 'not under the other person');
+  await s.close();
+});
