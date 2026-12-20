@@ -325,6 +325,11 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         const hid = String(req.headers['x-abhilekh-from'] || '');
         const fromClinic = hid ? handover.mayAdd(hid, cur.account.id) : false;
         if (hid && !fromClinic) return [410, { error: 'This has ended. Ask the clinic to show the QR again.' }];
+        // A paper from a clinic goes to one person only: the one its first page went to (an interrupted Add, then a switch
+        // of person and a retry, must not split it between two people).
+        const boundTo = fromClinic ? handover.bindTo(hid, cur.account.id, r.id) : null;
+        if (boundTo) { const to = acct().people.find(p => p.id === boundTo);
+          return [409, { error: 'This paper is being added to the papers of ' + ((to && to.name) || 'another person') + '. The rest goes there too.', person: boundTo, name: (to && to.name) || '' }]; }
         if (!EXT[mime] && !(fromClinic && mime === 'application/pdf')) return [415, { error: 'Send a photo (JPEG, PNG, WebP or HEIC).' }];
         const buf = await readRaw(req, MAX_PHOTO);
         if (!buf) return [413, { error: 'This photo is larger than 15 MB.' }];
