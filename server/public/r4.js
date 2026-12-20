@@ -77,6 +77,10 @@ async function notMine(w,btn){
   try{await fetch('/api/handover/'+w.id+'/done',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})}catch(e){}
   wDrop(w.id);OPEN.delete(w.id);paint();
 }
+// Home is redrawn often (after every change, and every 10 seconds to pick up a doctor's opens). These cards are kept
+// across redraws, so what the patient has ticked, typed or started is not wiped while they are still choosing.
+const KEEP=new Map();
+const kept=(key,make)=>{if(!KEEP.has(key))KEEP.set(key,make());return KEEP.get(key)};
 function card(w){
   const box=el('div',{class:'card waiting'},el('b',{},'Waiting for you'),el('p',{class:'mute',style:'margin:4px 0 8px'},'Opening…'));
   fetchOne(w).then(o=>{
@@ -168,9 +172,11 @@ function checkinCard(c){
 function home(hc){
   if(GUEST||!REC.docs)return;
   const ws=wGet();
-  for(const w of ws.slice().reverse())hc.prepend(card(w));
+  const live=new Set([...ws.map(w=>'w:'+w.id)]);const c=cGet();if(c)live.add('c:'+c.id);
+  for(const k of [...KEEP.keys()])if(!live.has(k))KEEP.delete(k); // gone: added, Not mine, declined, shared or ended
+  for(const w of ws.slice().reverse())hc.prepend(kept('w:'+w.id,()=>card(w)));
   if(CDONE&&Date.now()<Date.parse(CDONE.expires))hc.prepend(el('div',{class:'card waiting checkin'},el('b',{},'Shared with '+(CDONE.clinic||'the clinic')),el('p',{class:'mute',style:'margin:4px 0 8px'},'Until '+fmt(CDONE.expires)+'. You can stop it any time under Share.')));
-  const c=cGet();if(c)hc.prepend(checkinCard(c));
+  if(c)hc.prepend(kept('c:'+c.id,()=>checkinCard(c)));
 }
 
 // ---- R4.4 SMART Health Links, for another health app or system ----

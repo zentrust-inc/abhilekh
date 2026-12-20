@@ -183,7 +183,7 @@ function endsAt(minutes){const t=new Date(Date.now()+minutes*6e4);return t.toLoc
 function shareReview({whose,items,who,ends,keep}){
   const dl=el('dl',{class:'wfacts review-facts'});
   const row=(k,...v)=>dl.append(el('dt',{},k),el('dd',{},...v));
-  row('Whose papers',whose||'(no name yet)');
+  row('Whose papers',whose||'My papers');
   row('What you share',el('ul',{class:'picked'},...items.map(t=>el('li',{},t))));
   row('Who can open it',who);
   row('When it ends',ends);
@@ -753,7 +753,8 @@ function paint(){
   $('tilePhoto').disabled=!REC.photos&&!GUEST;$('tilePhotoSub').textContent=REC.photos||GUEST?'Kept exactly as taken':'Coming soon';
   $('toldAddBox').style.display=GUEST?'none':'';if(GUEST)$('pkNudge').style.display='none';
   const n=REC.docs.length+(REC.papers||[]).length;
-  const nm=personName();$('homeTitle').textContent=nm||'Hello';$('whoseLbl').style.display=nm?'':'none';
+  // whose papers lead: the person's name, or plainly "My papers" until the record has a name (never a bare "Hello")
+  const nm=personName();$('homeTitle').textContent=nm||(GUEST?'Hello':'My papers');$('whoseLbl').style.display=nm?'':'none';
   $('labelBtn').textContent=REC.label?'Change name':'Add a name for this record';
   $('firstUse').style.display=n?'none':'';
   $('tileShow').disabled=!REC.docs.length&&!GUEST;$('tileShowSub').textContent=REC.docs.length?'Choose papers, set the time':'Add a checked paper first';
