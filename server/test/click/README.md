@@ -7,3 +7,4 @@ or FAIL for each step. They are not part of `npm test`, because they need jsdom,
     cd server && npm i --no-save jsdom@26
     node test/click/home-and-share.mjs en
     node test/click/home-and-share.mjs ne
+    node test/click/switch-person.mjs

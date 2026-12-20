@@ -67,7 +67,7 @@ async function accept(w,pkg,btn,msg){
         'x-abhilekh-from':w.id,'x-abhilekh-from-clinic':encodeURIComponent(pkg.clinic),
         ...(/^\d{4}-\d{2}-\d{2}$/.test(pkg.date||'')?{'x-abhilekh-from-date':pkg.date}:{}),...(person?{'x-abhilekh-person':person}:{})}});
       if(r.status===409){const j=await r.json().catch(()=>({}));
-        if(j.person){wSet(wGet().map(x=>x.id===w.id?{...x,person:j.person,name:j.name||''}:x));KEEP.delete('w:'+w.id);paint()}
+        if(j.person){wSet(wGet().map(x=>x.id===w.id?{...x,person:j.person,name:j.name||''}:x));KEEP.delete('w:'+w.id+'@'+REC.person);paint()}
         throw new Error(j.error||'Something went wrong.')}
       if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||'Something went wrong.')}
       const j=await r.json().catch(()=>({}));const kept=(j.papers||[]).find(x=>x.sha256===pg.sha256);
@@ -182,11 +182,13 @@ function checkinCard(c){
 function home(hc){
   if(GUEST||!REC.docs)return;
   const ws=wGet();
-  const live=new Set([...ws.map(w=>'w:'+w.id)]);const c=cGet();if(c)live.add('c:'+c.id);
-  for(const k of [...KEEP.keys()])if(!live.has(k))KEEP.delete(k); // gone: added, Not mine, declined, shared or ended
-  for(const w of ws.slice().reverse())hc.prepend(kept('w:'+w.id,()=>card(w)));
+  // Cards are kept between redraws, but only for the person whose papers are open: after a switch they are made again,
+  // so a card never names, lists or shares the papers of a person who is no longer open.
+  const who='@'+REC.person,live=new Set([...ws.map(w=>'w:'+w.id+who)]);const c=cGet();if(c)live.add('c:'+c.id+who);
+  for(const k of [...KEEP.keys()])if(!live.has(k))KEEP.delete(k); // gone: added, Not mine, declined, shared, ended or another person
+  for(const w of ws.slice().reverse())hc.prepend(kept('w:'+w.id+who,()=>card(w)));
   if(CDONE&&Date.now()<Date.parse(CDONE.expires))hc.prepend(el('div',{class:'card waiting checkin'},el('b',{},'Shared with '+(CDONE.clinic||'the clinic')),el('p',{class:'mute',style:'margin:4px 0 8px'},'Until '+fmt(CDONE.expires)+'. You can stop it any time under Share.')));
-  if(c)hc.prepend(kept('c:'+c.id,()=>checkinCard(c)));
+  if(c)hc.prepend(kept('c:'+c.id+who,()=>checkinCard(c)));
 }
 
 // ---- R4.4 SMART Health Links, for another health app or system ----
