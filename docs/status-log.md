@@ -2,6 +2,16 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 28 Dec 2026 (07:05 UTC, 12:50 Nepal time) — release check: two blockers found and fixed; live reader works
+
+- Walked a new patient's whole path in Chrome at phone size, Nepali and English, on a test copy: SMS code, PIN, photo, check, Ask, share, doctor's view, Stop, download, and sign-in after a restored database. All steps pass (SAMPLE only).
+- **Blocker 1: "Stop sharing now", "Delete this paper" and "Delete my account" had red words on red.** Fixed in #107; style.css and sw.js deployed (old copies in /home/data/deploy-backups/20261228-before-pr107/). Checked live.
+- **Blocker 2: the live Claude API key was not valid (HTTP 401), so no paper could be read.** Found by adding one SAMPLE page (test set v3, L22) to Dr. Shrestha's account. He made a new key and saved it in Azure; the app restarted at 07:03 UTC. The same page then read: all 5 values, units, ranges and the date match the answer key; 15 fields agreed, 3 to confirm, 5 for the patient to check.
+- Nothing had warned us the reader was down. Proposed: a small daily check that alerts Dr. Shrestha.
+- Backup: today's snapshot is identical to the live store (4 accounts, no real papers). A restore of the live app into a separate app is still not done.
+- #106 (a line and a link about Aangan in the app) is merged but its app files are not deployed.
+- Not checked: a real low-cost phone; a real SMS today; real spoken Nepali.
+
 ## 28 Dec 2026 (06:19 UTC, 12:04 Nepal time) — #99 and #102 to #104 deployed to the live app
 
 - Dr. Shrestha merged #102, #103 and #104 and said "Yes, deploy". Deployed main at cfd5349 to the Azure app abhilekh-share-sample. The full server suite passed on main first: 224 of 224.
