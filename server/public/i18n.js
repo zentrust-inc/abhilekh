@@ -3,6 +3,8 @@
 // Papers (titles, values, units, printed ranges, flags) are never translated: they are shown the way they are printed.
 (function(){
 const NE={
+"At your next visit, scan the clinic’s check-in QR with your phone camera. You choose what to share.":"अर्को भेटमा क्लिनिकले दर्ताका लागि देखाएको QR फोनको क्यामेराले स्क्यान गर्नुहोस्। के साझा गर्ने तपाईं आफैँ छान्नुहुन्छ।",
+"Try Aangan with sample patients":"काल्पनिक बिरामीका विवरण राखिएको आँगन चलाएर हेर्नुहोस्",
 // Sign-in
 "Can't reach Abhilekh right now. You are still signed in.":"अहिले अभिलेखमा पुग्न सकिएन। तपाईं अझै साइन इन हुनुहुन्छ।",
 "Try again":"पुनः प्रयास गर्नुहोस्",
