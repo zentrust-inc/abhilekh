@@ -861,6 +861,7 @@ function recentCard(n){
 function savedCard(){
   return el('div',{class:'card saved',role:'status'},el('b',{},'Saved to '+SAVED.name),
     el('div',{class:'mute'},'From '+(SAVED.clinic||'a clinic')+'. Kept exactly as sent.'),
+    el('p',{class:'mute'},'At your next visit, scan the clinic’s check-in QR with your phone camera. You choose what to share.'),
     el('div',{class:'row'},openOriginal(SAVED.paper.id,SAVED.paper.mime),el('button',{class:'sec',type:'button',onclick:()=>{SAVED=null;paint()}},'OK')));
 }
 // Share just this one paper: the form opens with this paper picked and nothing else.
