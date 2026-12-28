@@ -162,7 +162,7 @@ def footer(root):
     return f'''<footer class="foot">
   <div class="wrap">
     <p class="f-brand"><span lang="ne">अभिलेख</span> Abhilekh</p>
-    <p>[[तपाईंको स्वास्थ्यको इतिहास तपाईंसँगै हिँड्छ, प्लास्टिकको झोलामा होइन। || Your medical history follows you, not a plastic bag.]]</p>
+    <p>[[आफ्ना स्वास्थ्यका कागजात, एकै ठाउँमा। || Your medical papers, all in one place.]]</p>
     <nav class="f-links" aria-label="Footer">
       <a href="{root}patients/">[[बिरामी र परिवार || Patients and families]]</a>
       <a href="{root}clinics/">[[क्लिनिक र डाक्टर || Clinics and doctors]]</a>
