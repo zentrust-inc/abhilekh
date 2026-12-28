@@ -2,6 +2,16 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 28 Dec 2026 (06:19 UTC, 12:04 Nepal time) — #99 and #102 to #104 deployed to the live app
+
+- Dr. Shrestha merged #102, #103 and #104 and said "Yes, deploy". Deployed main at cfd5349 to the Azure app abhilekh-share-sample. The full server suite passed on main first: 224 of 224.
+- The 10 live files to be replaced matched the R4 deploy (84ca5c7) exactly. They were copied to /home/data/deploy-backups/20261228-before-pr99-104/ and each copy was read back and matched.
+- Uploaded 14 files from GitHub at cfd5349: server.mjs, handover.mjs and the new export.mjs; in public/, help.js, i18n.js, patient.html, patient.js, r2.js, r4.js, style.css, sw.js and the new ask.js, r5.js, zip.js. Each was read back and its SHA-256 matched.
+- No app setting changed. Restarted from the portal; the new version took over about 75 seconds later. The start-up log is clean.
+- Checked live, in the Demo: the menu opens in full; Ask answers "मेरो औषधि के के हो" from the SAMPLE prescription. Signed out, /api/me and the record download answer 401.
+- Not checked live: a signed-in account, the ZIP download, a real microphone, a real phone.
+- Rollback: copy the 10 files back, delete the 4 new ones, restart.
+
 ## 28 Dec 2026 — Empty menu found and fixed; whole-record download; Ask your papers (three pull requests, not deployed)
 
 - Dr. Shrestha asked to do what can be done to make Abhilekh better. The direction: screens will be replaced, the record must last. Nothing deployed; no live setting changed; SAMPLE data only.
