@@ -70,6 +70,10 @@ window.HELP = {
       "With a weak connection, take the photos with your phone’s camera first and add them in Abhilekh later, when the connection is good."] },
     { id: "keeppaper", q: "Do I still need to keep the paper?", a: [
       "Keep it if you can. Abhilekh keeps the photo exactly as taken and you can show it at any time, but a hospital or office may still ask for the original paper."] },
+    { id: "ask", q: "How do I ask my papers a question?", a: [
+      "On Home, tap Ask your papers and speak, or type in Find or ask under My papers. For example: What was my last sugar?",
+      "Abhilekh looks for the name of a test or medicine in your question and shows the lines of your checked papers that have it, exactly as printed. It never answers from anywhere else, and never says what a result means.",
+      "Your phone’s own speech service turns your voice into words. The sound may go to the company that makes the browser. It does not come to Abhilekh."] },
     { id: "export", q: "Can I save or print my own record?", a: [
       "Yes. Open the menu (top right), choose Download my record, then Make my copy. Abhilekh makes a copy of everything in the record, word for word, with every photo.",
       "Tap Save as PDF or print, then choose Save as PDF to keep it on your phone. Download the data file keeps the same record as a file other apps can read.",

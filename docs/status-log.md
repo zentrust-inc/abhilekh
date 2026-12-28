@@ -2,6 +2,17 @@
 
 Newest first. The full log, with entries before 6 Dec 2026, is the Drive doc "अभिलेख (Abhilekh) — status log" in Kakani-3 › Abhilekh.
 
+## 28 Dec 2026 — Empty menu found and fixed; whole-record download; Ask your papers (three pull requests, not deployed)
+
+- Dr. Shrestha asked to do what can be done to make Abhilekh better. The direction: screens will be replaced, the record must last. Nothing deployed; no live setting changed; SAMPLE data only.
+- **Live bug found: the patient's menu opens empty** (My details, PIN, Download, Help, Delete, Sign out unreachable). The style that hides the volunteer's printed sheet (R3.2) also hid the menu; both use the class `sheet`. The live style.css has the same rule (read 28 Dec). Fixed in #102, with a test. Deploy this first.
+- **Download my record, v2** (#103, contains #102): the data file now holds what the readers first found (labelled not checked), what she changed, where each value stands on the photo, and the full copy. New button: everything in one ZIP with every original photo, each checked against its SHA-256. Format: docs/record-file-v2.md.
+- **Ask your papers** (this pull request, contains #102 and #103): one microphone on Home and under My papers. The question is searched for a listed or printed name on the phone, with no AI; the answer is always lines of her checked papers, as printed. A question about someone else is not answered until she says so. The phone's speech service hears the voice; the page says so before first use.
+- R0.8 done: the share check screen and the full-screen QR now say a screenshot cannot be stopped. A Nepali result line that was partly in English is fixed.
+- Tests: 223 server tests pass, 1 skipped. Click-throughs pass in both languages. Chrome at 360 px, both languages, with a stand-in for the speech service.
+- Not checked: real spoken Nepali on a phone; printing the volunteer sheet; the live app signed in.
+- For Dr. Shrestha: review the list of spoken test names (HEARD in server/public/ask.js). Decide whether Abhilekh should load a record file back in, and whether those papers count as checked.
+
 ## 18 Dec 2026 (11:49 UTC, 17:34 Nepal time) — R4 deployed to the live app
 
 - Dr. Shrestha said "Deploy R4 to live". Deployed main at 84ca5c7 (R4: #92 to #97) to the Azure app abhilekh-share-sample. Full server suite passed on main first: 200 of 200 (Node 22, real jpeg-js).

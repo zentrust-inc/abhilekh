@@ -93,6 +93,7 @@
     <button class="tile" id="tilePhoto" type="button" data-acct data-say><div class="big">&#128247;</div><b>Add a paper</b><span class="mute" id="tilePhotoSub">Kept exactly as taken</span></button>
     <button class="tile" id="tileShow" type="button" data-acct data-say><div class="big">&#128241;</div><b>Show a doctor</b><span class="mute" id="tileShowSub"></span></button>
   </div>
+  <button class="askbig" type="button" data-ask data-say aria-pressed="false"><span class="big">&#127908;</span><span><b>Ask your papers</b><span class="mute">Speak: What was my last sugar?</span></span></button>
   <div class="card" id="addPaper" style="display:none">
     <b>Add a paper</b>
     <p class="mute" style="margin:4px 0 8px">The photo is kept exactly as taken: never straightened, cropped or changed. Abhilekh does not read it yet; reading comes next.</p>
@@ -131,10 +132,12 @@
   <h1>My papers</h1>
   <p class="sub">Each paper is shown the way it is printed. Dates keep the calendar printed on the paper; nothing is converted.</p>
   <div class="card find" id="findCard">
-    <label for="findIn"><b>Find a test or medicine</b></label>
-    <div class="findrow"><input type="search" id="findIn" maxlength="60" autocomplete="off" enterkeyhint="search" placeholder="e.g. HbA1c, Metformin, चिनी"><button class="sec" id="findClear" type="button" style="display:none">Clear</button></div>
+    <label for="findIn"><b>Find or ask</b></label>
+    <div class="findrow"><input type="search" id="findIn" maxlength="60" autocomplete="off" enterkeyhint="search" placeholder="e.g. HbA1c, Metformin, चिनी"><button class="sec" id="findClear" type="button" style="display:none">Clear</button><button class="sec mic" type="button" data-ask aria-pressed="false" aria-label="Ask by speaking">&#127908;</button></div>
+    <button class="go" id="askGo" type="button" style="display:none">Ask</button>
     <p class="mute" style="margin:6px 0 0">Finds the name exactly as printed on your checked papers, or a listed spelling of it. No guessing.</p>
   </div>
+  <div id="askOut" aria-live="polite"></div>
   <div id="findOut"></div>
   <div id="browse">
   <div class="card pin" id="pinCard"></div>
@@ -278,4 +281,4 @@
   <nav class="nav" id="nav"><button type="button" data-tab="home" class="on" data-say><i class="ni" aria-hidden="true">&#127968;</i>Home</button><button type="button" data-tab="papers" data-say><i class="ni" aria-hidden="true">&#128196;</i>My papers</button><button type="button" data-tab="share" data-acct data-say><i class="ni" aria-hidden="true">&#128273;</i>Sharing</button></nav>
 </div>
 </div>
-<script src="/qrcode.js"></script><script src="/help.js"></script><script src="/i18n.js"></script><script src="/medline.js"></script><script src="/find.js"></script><script src="/speak.js"></script><script src="/zip.js"></script><script src="/patient.js"></script><script src="/r2.js"></script><script src="/r3.js"></script><script src="/r4.js"></script></body></html>
+<script src="/qrcode.js"></script><script src="/help.js"></script><script src="/i18n.js"></script><script src="/medline.js"></script><script src="/find.js"></script><script src="/ask.js"></script><script src="/speak.js"></script><script src="/zip.js"></script><script src="/patient.js"></script><script src="/r2.js"></script><script src="/r3.js"></script><script src="/r4.js"></script><script src="/r5.js"></script></body></html>
