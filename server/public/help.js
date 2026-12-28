@@ -73,6 +73,7 @@ window.HELP = {
     { id: "export", q: "Can I save or print my own record?", a: [
       "Yes. Open the menu (top right), choose Download my record, then Make my copy. Abhilekh makes a copy of everything in the record, word for word, with every photo.",
       "Tap Save as PDF or print, then choose Save as PDF to keep it on your phone. Download the data file keeps the same record as a file other apps can read.",
+      "Download everything saves the data and every original photo together in one file. It also holds what the readers first found, what you changed, and where each value stands on the photo.",
       "Every page says it is a copy made by you, not by a hospital or lab."] },
     { id: 'mydetails', q: 'What are My details?', a: [
       'Your date of birth and sex, as you enter them, in the menu under My details. They are told by you, not taken from a paper.',

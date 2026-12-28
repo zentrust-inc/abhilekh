@@ -25,6 +25,7 @@ import { localOriginals, driveOriginals, EXT } from './originals.mjs';
 import { createReading, cropsOf } from './reading.mjs';
 import { createRegister } from './register.mjs';
 import { createRecordModel } from './record.mjs';
+import { buildExport } from './export.mjs';
 import { exchangeView } from './exchange.mjs';
 import { readingSettings, createReadyNotice } from './notice.mjs';
 import { createHandover, HANDOVER_MAX } from './handover.mjs';
@@ -201,7 +202,7 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
       if (req.method === 'GET' && path === '/healthz') return send(res, 200, { ok: true });
       if (req.method === 'GET' && path === '/') return file(res, 'patient.html');
       if (req.method === 'GET' && path === '/admin') return file(res, 'admin.html'); // the shell shows nothing; data only for ADMIN_ACCOUNTS
-      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/admin.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/find.js' || path === '/speak.js' || path === '/r2.js' || path === '/r3.js' || path === '/r4.js' || path === '/shl.js' || path === '/sw.js' || path === '/manifest.webmanifest' || path === '/bs-months.json' || path === '/icon.png')) return file(res, path.slice(1));
+      if (req.method === 'GET' && (path === '/style.css' || path === '/help.js' || path === '/qrcode.js' || path === '/admin.js' || path === '/doctor.js' || path === '/patient.js' || path === '/i18n.js' || path === '/medline.js' || path === '/find.js' || path === '/zip.js' || path === '/speak.js' || path === '/r2.js' || path === '/r3.js' || path === '/r4.js' || path === '/shl.js' || path === '/sw.js' || path === '/manifest.webmanifest' || path === '/bs-months.json' || path === '/icon.png')) return file(res, path.slice(1));
       if (req.method === 'GET' && /^\/s\/[a-z0-9]+$/.test(path)) return file(res, 'doctor.html'); // the shell shows nothing; data comes from /api/s/:id
 
       if (req.method === 'GET' && path === '/api/pack') return send(res, 200, PACK); // public: display settings only, no data
@@ -460,27 +461,11 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         return res.end(buf);
       }
       // --- Download my record (decided 26 Nov 2026; no PIN, owner's decision): the patient's own copy of the person in
-      // view (opening another person's papers already asks for the PIN). Exactly
-      // what the record holds, word for word: checked papers (and SAMPLE pages, labelled), papers not checked yet (photo
-      // only), and allergies told by the patient (labelled). Nothing derived is added (no register details, no crops).
-      // The phone turns it into a PDF ("Save as PDF") so Nepali script prints correctly; every page carries the stamp.
+      // view (opening another person's papers already asks for the PIN). Format v2 (export.mjs) is the whole record: what
+      // she confirmed, and beside it, labelled, what the readers found and where it stands on each photo.
       if (req.method === 'POST' && path === '/api/record/export') {
-        const r = mine(), made = new Date(now()).toISOString();
-        const photo = id => { const p = r.papers.find(x => x.id === id); return p ? { paper: p.id, sha256: p.sha256, mime: p.mime } : null; };
-        const checked = r.docs.map(d => ({
-          kind: d.origin === 'photo' ? 'checked' : 'sample', title: d.title || null, facility: d.facility || null, clinician: d.clinician || null,
-          date_as_written: d.date_as_written || null, confirmed_at: d.confirmedAt || null,
-          results: (d.results || []).map(x => ({ test: x.test ?? null, value: x.value ?? null, unit: x.unit ?? null, range: x.range ?? null, flag: x.flag ?? null })),
-          medicines: (d.medicines || []).map(m => ({ as_written: m.as_written ?? null, dose: m.dose ?? null, duration: m.duration ?? null })),
-          photo: d.paperId ? photo(d.paperId) : null }));
-        const unchecked = r.papers.filter(p => p.status !== 'confirmed').map(p => ({ kind: 'not_checked', status: p.status, added: p.added, photo: { paper: p.id, sha256: p.sha256, mime: p.mime } }));
-        return send(res, 200, {
-          format: 'abhilekh.export.v1', made_at: made,
-          stamp: 'Copy made by the patient on ' + made.slice(0, 10) + ' · from Abhilekh · Not institution-verified',
-          person: { name: r.name || null },
-          details_told: hasDetails(r) ? { ...detailsOf(r), source: 'Told by the patient · not from a paper' } : null,
-          allergies_told: ((r.stated && r.stated.allergies) || []).map(({ substance, reaction, added }) => ({ substance, reaction, added, source: 'Told by the patient · not from a paper' })),
-          papers: [...checked, ...unchecked] });
+        const r = mine();
+        return send(res, 200, buildExport(r, { madeAt: new Date(now()).toISOString(), details: hasDetails(r) ? detailsOf(r) : null }));
       }
 
       // --- My details (decided 26 Nov 2026): date of birth as picked (BS or AD, YYYY-MM-DD) and sex. No age. No PIN (like adding an allergy). Sending both empty clears them.
@@ -669,10 +654,10 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         try {
           const R = Array.isArray(b.results) ? b.results : [], M = Array.isArray(b.medicines) ? b.medicines : [];
           if (R.length !== rd.results.length || M.length !== rd.medicines.length) return send(res, 400, { error: 'Bad request.' });
-          results = rd.results.map((x, i) => R[i]?.removed ? null : ({ test: take(R[i].test, x.test, 'the test name'), value: take(R[i].value, x.value, 'the value of ' + (x.test.text || x.test.a || 'a test')), unit: take(R[i].unit, x.unit, 'the unit'), range: take(R[i].range, x.range, 'the printed range'), flag: take(R[i].flag, x.flag, 'the printed flag'), box: x.vregion?.box || null })).filter(Boolean);
+          results = rd.results.map((x, i) => R[i]?.removed ? null : ({ test: take(R[i].test, x.test, 'the test name'), value: take(R[i].value, x.value, 'the value of ' + (x.test.text || x.test.a || 'a test')), unit: take(R[i].unit, x.unit, 'the unit'), range: take(R[i].range, x.range, 'the printed range'), flag: take(R[i].flag, x.flag, 'the printed flag'), box: x.vregion?.box || null, row: i })).filter(Boolean);
           medicines = rd.medicines.map((x, i) => { if (M[i]?.removed) return null; const w = take(M[i].as_written, x.as_written, 'the medicine line');
             const reg = register.lookup(w); // looked up again on what the patient confirmed: exact name only
-            return { as_written: w, dose: take(M[i].dose, x.dose, 'the dose'), duration: take(M[i].duration, x.duration, 'the duration'), dda: reg ? 'on_register' : x.dda === 'on_register' ? 'not_found' : x.dda, register: reg, box: sameText(w, x.as_written) ? x.region?.box || null : null }; }).filter(Boolean);
+            return { as_written: w, dose: take(M[i].dose, x.dose, 'the dose'), duration: take(M[i].duration, x.duration, 'the duration'), dda: reg ? 'on_register' : x.dda === 'on_register' ? 'not_found' : x.dda, register: reg, box: sameText(w, x.as_written) ? x.region?.box || null : null, row: i }; }).filter(Boolean);
         } catch (e) { return send(res, e.status || 400, { error: e.status ? e.message : 'Bad request.' }); }
         // The image is the record: every line links to where it stands on the photo. A line the patient typed differently
         // from what the readers found keeps no link (the region was found for the readers' words, not hers).
@@ -684,9 +669,12 @@ export function createApp({ storePath, recordPath = join(HERE, 'data', 'sample-r
         const cropAt = i => crops[i] ? { img: crops[i] } : {};
         const doc = { id: 'd' + p.id.slice(1), paperId: p.id, origin: 'photo', kind: rd.kind || 'other', title: KIND_TITLE[rd.kind] || 'Paper', facility, clinician, patient: '', date_as_written: date,
           ...(crops[0] ? { date_img: crops[0] } : {}), ...(crops[1] ? { facility_img: crops[1] } : {}), ...(crops[2] ? { clinician_img: crops[2] } : {}),
-          results: results.map(({ box, ...x }, i) => ({ ...x, ...cropAt(3 + i) })),
-          medicines: medicines.map(({ box, ...x }, i) => ({ ...x, ...cropAt(3 + results.length + i) })), confirmedAt: new Date(now()).toISOString() };
+          results: results.map(({ box, row, ...x }, i) => ({ ...x, ...cropAt(3 + i) })),
+          medicines: medicines.map(({ box, row, ...x }, i) => ({ ...x, ...cropAt(3 + results.length + i) })), confirmedAt: new Date(now()).toISOString() };
         r.docs = r.docs.filter(d => d.paperId !== p.id); r.docs.push(doc);
+        // Which line of the reading each confirmed line came from, and where it stands on the photo. Kept with the paper, not
+        // with the checked copy, because a doctor's share sends the checked copy whole. Used only in her own copy (export.mjs).
+        p.lines = { results: results.map(({ box, row }) => ({ row, box })), medicines: medicines.map(({ box, row }) => ({ row, box })) };
         p.status = 'confirmed'; save();
         return send(res, 200, summary());
       }

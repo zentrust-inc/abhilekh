@@ -276,14 +276,47 @@ $('dlGo').onclick=async()=>{
   catch(e){err.textContent=e.message}
   finally{$('dlGo').disabled=false}
 };
+const saveBlob=(b,name)=>{const u=URL.createObjectURL(b),a=el('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+// Everything in one ZIP (28 Dec 2026): the data file and each original photo, byte for byte. Each photo is checked against
+// its SHA-256 before it goes in. If one cannot be fetched, no file is saved: a copy with a hole must not look complete.
+async function saveAll(x,btn,said){
+  btn.disabled=true;
+  try{
+    const z=abkZip.zipper(new Date(x.made_at)),enc=t=>new TextEncoder().encode(t),ph=[...new Map(x.papers.filter(p=>p.photo).map(p=>[p.photo.paper,p.photo])).values()];
+    z.add('record.json',enc(JSON.stringify(x,null,2)));
+    z.add('READ ME.txt',enc(README_COPY));
+    let n=0;
+    for(const p of ph){
+      n++;said.textContent='Photo '+n+' of '+ph.length;
+      let r=null;try{r=await fetch('/api/papers/'+p.paper+'/original')}catch(e){}
+      if(!r||!r.ok)throw new Error('A photo could not be fetched, so no file was saved. Check the internet and try again.');
+      const b=await r.blob(),bytes=new Uint8Array(await b.arrayBuffer());
+      const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(v=>v.toString(16).padStart(2,'0')).join('');
+      if(h!==p.sha256)throw new Error('A photo did not match the original, so no file was saved. Try again.');
+      z.add(p.file,bytes,b);
+    }
+    saveBlob(new Blob(z.parts(),{type:'application/zip'}),'abhilekh-record-'+x.made_at.slice(0,10)+'.zip');
+    said.textContent='Saved. It holds the data and every photo. Anyone who opens the file can read it, so keep it safe.';
+  }catch(e){said.textContent=e.message}
+  finally{btn.disabled=false}
+}
+const README_COPY='Abhilekh: a copy of one health record, made by the patient. Not verified by a hospital or lab.\r\n\r\n'
+  +'record.json: everything in the record. "results" and "medicines" are what the patient checked, as printed on the paper.\r\n'
+  +'"reading" is what the readers found before anyone checked it.\r\n'
+  +'photos: every original, exactly as taken. The photo is the record.\r\n'
+  +'The format is described at https://github.com/zentrust-inc/abhilekh/blob/main/docs/record-file-v2.md\r\n\r\n'
+  +'अभिलेख: बिरामीले आफैं बनाएको स्वास्थ्य अभिलेखको प्रतिलिपि। अस्पताल वा ल्याबले प्रमाणित गरेको होइन।\r\n'
+  +'record.json मा अभिलेखको सबै विवरण छ। photos मा हरेक कागजको मूल फोटो छ, खिचेजस्तै।\r\n';
 function printView(x){
   const d=$('printDoc');d.replaceChildren();if(d.parentNode!==document.body)document.body.append(d); // outside the app, so only the copy shows
   const stamp=t=>el('div',{class:'stamp'},t);
-  const save=()=>{const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(x,null,2)],{type:'application/json'})),download:'abhilekh-record-'+x.made_at.slice(0,10)+'.json'});document.body.append(a);a.click();a.remove()};
+  const save=()=>saveBlob(new Blob([JSON.stringify(x,null,2)],{type:'application/json'}),'abhilekh-record-'+x.made_at.slice(0,10)+'.json');
+  const said=el('p',{class:'mute ptools','role':'status','aria-live':'polite'});
   d.append(el('div',{class:'ptools'},el('button',{class:'go',type:'button',onclick:()=>print()},'Save as PDF or print'),
-    el('button',{class:'sec',type:'button',onclick:save},'Download the data file'),
+    el('button',{class:'sec',type:'button',onclick:e=>saveAll(x,e.currentTarget,said)},'Download everything (data and photos)'),
+    el('button',{class:'orig',type:'button',onclick:save},'Download the data file'),
     el('button',{class:'orig',type:'button',onclick:()=>{d.style.display='none';document.body.classList.remove('printing');d.replaceChildren()}},'Close')),
-    el('p',{class:'mute ptools'},'To make a PDF: tap “Save as PDF or print”, then choose “Save as PDF”.'),
+    el('p',{class:'mute ptools'},'To make a PDF: tap “Save as PDF or print”, then choose “Save as PDF”.'),said,
     stamp(x.stamp));
   const val=v=>v===null||v===''?'Not written on the paper':v;
   d.append(el('h1',{},'Health record'),el('p',{class:'pname'},x.person.name||''),
@@ -306,7 +339,7 @@ function printView(x){
     if(p.photo)s.append(el('img',{class:'pphoto',alt:'The original photo, as taken',src:'/api/papers/'+p.photo.paper+'/original'}));
     d.append(s);
   }
-  if(rest.length){d.append(el('h2',{},'Papers not checked yet'),el('p',{class:'mute'},'Only the photo. Nothing has been read from these papers.'));
+  if(rest.length){d.append(el('h2',{},'Papers not checked yet'),el('p',{class:'mute'},'Only the photo is printed here. You have not checked these papers yet.'));
     for(const p of rest)d.append(el('section',{class:'ppaper'},el('div',{class:'mute'},'Added on '+fmt(p.added)),p.photo.mime==='application/pdf'?el('p',{},'A PDF from a clinic, kept exactly as sent. Open it in Abhilekh to print it.'):el('img',{class:'pphoto',alt:'The original photo, as taken',src:'/api/papers/'+p.photo.paper+'/original'})))}
   document.body.classList.add('printing');d.style.display='';scrollTo(0,0);
 }
