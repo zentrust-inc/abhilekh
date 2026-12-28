@@ -432,7 +432,7 @@ const NE={
 "The original could not be fetched just now.":"अहिले मूल फोटो ल्याउन सकिएन।",
 "This original does not match what was kept.":"यो मूल फोटो राखिएकोसँग मिलेन।",
 "Download my record":"मेरो अभिलेख डाउनलोड गर्नुहोस्",
-"A copy of everything in this record, word for word, with every photo. Every page says it is a copy you made. Save it as a PDF, print it, or keep the data file.":"यस अभिलेखमा भएका सबै कुराको शब्दशः प्रतिलिपि, हरेक फोटोसहित। हरेक पानामा यो तपाईंले बनाएको प्रतिलिपि हो भनेर लेखिन्छ। PDF मा सेभ गर्नुहोस्, प्रिन्ट गर्नुहोस्, वा डाटा फाइल राख्नुहोस्।",
+"A copy of everything in this record, word for word, with every photo. Every page says it is a copy you made. Save it as a PDF, print it, or keep everything in one file.":"यस अभिलेखमा भएका सबै कुराको शब्दशः प्रतिलिपि, हरेक फोटोसहित। हरेक पानामा यो तपाईंले बनाएको प्रतिलिपि हो भनेर लेखिन्छ। PDF मा सेभ गर्नुहोस्, प्रिन्ट गर्नुहोस्, वा सबै एउटै फाइलमा राख्नुहोस्।",
 "Make my copy":"मेरो प्रतिलिपि बनाउनुहोस्",
 "Save as PDF or print":"PDF मा सेभ वा प्रिन्ट गर्नुहोस्",
 "Download the data file":"डाटा फाइल डाउनलोड गर्नुहोस्",
@@ -472,7 +472,13 @@ const NE={
 "Paper":"कागज",
 "Printed flag":"छापिएको चिनो",
 "Papers not checked yet":"अझै नजाँचिएका कागजात",
-"Only the photo. Nothing has been read from these papers.":"फोटो मात्र। यी कागजबाट केही पढिएको छैन।",
+"Only the photo is printed here. You have not checked these papers yet.":"यहाँ फोटो मात्र छापिन्छ। तपाईंले यी कागजात अझै जाँच्नुभएको छैन।",
+"Download everything (data and photos)":"सबै डाउनलोड गर्नुहोस् (डाटा र फोटो)",
+"A photo could not be fetched, so no file was saved. Check the internet and try again.":"एउटा फोटो ल्याउन सकिएन, त्यसैले कुनै फाइल सेभ भएन। इन्टरनेट जाँचेर पुनः प्रयास गर्नुहोस्।",
+"A photo did not match the original, so no file was saved. Try again.":"एउटा फोटो मूल फोटोसँग मिलेन, त्यसैले कुनै फाइल सेभ भएन। पुनः प्रयास गर्नुहोस्।",
+"This record is too large for one file.":"यो अभिलेख एउटै फाइलका लागि धेरै ठूलो छ।",
+"Saved. It holds the data and every photo. Anyone who opens the file can read it, so keep it safe.":"सेभ भयो। यसमा डाटा र हरेक फोटो छ। यो फाइल खोल्ने जोसुकैले पढ्न सक्छ, त्यसैले सुरक्षित राख्नुहोस्।",
+"Download everything saves the data and every original photo together in one file. It also holds what the readers first found, what you changed, and where each value stands on the photo.":"“सबै डाउनलोड गर्नुहोस्” ले डाटा र हरेक मूल फोटो एउटै फाइलमा सेभ गर्छ। रिडरले सुरुमा के पढे, तपाईंले के बदल्नुभयो र हरेक मान फोटोमा कहाँ छ भन्ने पनि त्यसमा हुन्छ।",
 "Yes. Open the menu (top right), choose Download my record, then Make my copy. Abhilekh makes a copy of everything in the record, word for word, with every photo.":"सक्नुहुन्छ। मेनु (माथि दायाँ) खोलेर “मेरो अभिलेख डाउनलोड गर्नुहोस्”, त्यसपछि “मेरो प्रतिलिपि बनाउनुहोस्” छान्नुहोस्। अभिलेखले सबै कुराको शब्दशः प्रतिलिपि, हरेक फोटोसहित बनाउँछ।",
 "Tap Save as PDF or print, then choose Save as PDF to keep it on your phone. Download the data file keeps the same record as a file other apps can read.":"फोनमा राख्न “PDF मा सेभ वा प्रिन्ट गर्नुहोस्” थिचेर “Save as PDF” छान्नुहोस्। “डाटा फाइल डाउनलोड गर्नुहोस्” ले उही अभिलेखलाई अरू एपले पढ्न सक्ने फाइलको रूपमा राख्छ।",
 "Every page says it is a copy made by you, not by a hospital or lab.":"हरेक पानामा यो अस्पताल वा ल्याबले होइन, तपाईंले बनाएको प्रतिलिपि हो भनेर लेखिन्छ।",
@@ -812,6 +818,7 @@ const WHO=x=>x==='this person'?'यो व्यक्ति':x;
 const ASK={"get a code by SMS":"SMS बाट कोड लिनुहोस्","get a code by email":"इमेलबाट कोड लिनुहोस्","sign in with Google again":"फेरि Google बाट साइन इन गर्नुहोस्"};
 const KIND=(k)=>k==='number'?'नम्बर':'ठेगाना';
 const PAT=[
+[/^Photo (\d+) of (\d+)$/,m=>'फोटो '+m[1]+' / '+m[2]],
 [/^Works until (.+)\.$/,m=>m[1]+' सम्म चल्छ।'],
 [/^Country pack: (.+) · (.+) · version (.+)$/,m=>'देशको प्याक: '+m[1]+' · '+m[2]+' · संस्करण '+m[3]],
 [/^(.+) typed a wrong passcode\. Nothing was shown\.$/,m=>m[1]+' ले गलत पासकोड लेख्नुभयो। केही देखाइएन।'],
