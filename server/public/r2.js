@@ -34,6 +34,7 @@ function show(id){
     el('div',{class:'mute'},s.who||'Doctor (no name given)'),
     qb,left,said,
     el('div',{class:'mute'},'The doctor scans it with their phone camera. They can look; they cannot download.'),
+    el('div',{class:'mute'},'A web page cannot stop a screenshot or a photo of the screen.'),
     stop,err,
     el('button',{class:'sec',type:'button',onclick:closeFs},'Close (keeps sharing)'));
   const o=fsBox('Show this to the doctor',body);
@@ -217,5 +218,5 @@ const sayMed=(row,m)=>sayBtn(row,l=>S.medicineWords(m,l));
 document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-say]');if(!t||!REC.voice||!SYN())return;
   const h=setTimeout(()=>speak(t.innerText.replace(/\s+/g,' ').trim()),650);const up=()=>{clearTimeout(h);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};addEventListener('pointerup',up);addEventListener('pointercancel',up)});
 
-window.R2={show,tile,afterCreate,card,whoLooked,printShare,home,view,edit,cardLines,sayResult,sayMed,closeFs};
+window.R2={show,tile,afterCreate,card,whoLooked,printShare,home,view,edit,cardLines,speak,sayResult,sayMed,closeFs};
 })();

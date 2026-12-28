@@ -180,12 +180,13 @@ function personName(){const p=(REC&&REC.people||[]).find(x=>x.id===REC.person);r
 function endsAt(minutes){const t=new Date(Date.now()+minutes*6e4);return t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
 // whose: the person whose papers these are; items: exactly what is picked; who: who can open it; ends: when access ends;
 // keep: whether the clinic may keep a copy (a separate permission, off unless turned on), or null where it does not apply
+const SCREENSHOT='A web page cannot stop a screenshot or a photo of the screen.'; // R0.8, said before she shares
 function shareReview({whose,items,who,ends,keep}){
   const dl=el('dl',{class:'wfacts review-facts'});
   const row=(k,...v)=>dl.append(el('dt',{},k),el('dd',{},...v));
   row('Whose papers',whose||'My papers');
   row('What you share',el('ul',{class:'picked'},...items.map(t=>el('li',{},t))));
-  row('Who can open it',who);
+  row('Who can open it',who,el('div',{class:'mute'},SCREENSHOT));
   row('When it ends',ends);
   if(keep!==null&&keep!==undefined)row('Clinic may keep a copy',keep?'Yes, you allowed it':'No, not allowed');
   return dl;
@@ -833,6 +834,7 @@ function paint(){
     for(const d of g.docs)pl.append(docCard(d));
   }
   paintSeen();paintFind();
+  document.dispatchEvent(new Event('abhPainted'));
 }
 // Home leads with the newest paper itself: what it is, where it came from and the date on it, with the original a tap away.
 function openOriginal(id,mime){return mime==='application/pdf'

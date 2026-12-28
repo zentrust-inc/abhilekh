@@ -121,7 +121,7 @@ body.doctor img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:no
 .authback{float:left;font-size:14px;padding:4px 0}
 
 /* R1, find and follow (18 Dec 2026). No colours for values: a printed flag keeps the same plain box as everywhere else. */
-.findrow{display:flex;gap:8px;margin-top:6px}.findrow input{flex:1;width:auto;padding:9px;border:1.5px solid var(--line);border-radius:8px}
+.findrow{display:flex;gap:8px;margin-top:6px}.findrow input{flex:1;min-width:0;width:auto;padding:9px;border:1.5px solid var(--line);border-radius:8px}
 .findrow .sec{flex:none}
 .yearhead{font-weight:700;font-size:15px;margin:16px 2px 8px;padding-bottom:4px;border-bottom:1.5px solid var(--line)}
 .sbs{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
@@ -190,3 +190,7 @@ a.go{display:block;text-align:center;text-decoration:none;padding:12px;border-ra
 .picked{margin:2px 0 0;padding-left:20px}.picked li{margin:2px 0}
 .keephead{margin:10px 0 0;padding-top:8px;border-top:1px dashed var(--line)}
 .decline{color:var(--ink);border-color:var(--line)}
+/* R5 ask my papers */
+.askbig{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;color:var(--ink);font-weight:400;min-height:64px}
+.askbig b,.askbig .mute{display:block}.askbig .big{font-size:30px}.mic{min-width:48px;font-size:20px}[data-ask].on{outline:3px solid #a01212;outline-offset:1px}
+.askq{font-size:18px;font-weight:600;margin:2px 0 8px;overflow-wrap:anywhere}
